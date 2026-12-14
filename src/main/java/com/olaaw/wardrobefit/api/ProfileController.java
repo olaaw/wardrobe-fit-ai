@@ -8,6 +8,9 @@ import com.olaaw.wardrobefit.persistence.UserProfileRepository;
 import com.olaaw.wardrobefit.persistence.WardrobeItemEntity;
 import com.olaaw.wardrobefit.persistence.WardrobeItemRepository;
 import com.olaaw.wardrobefit.service.FitRecommendationEngine;
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.Min;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -42,7 +45,7 @@ public class ProfileController {
     }
 
     @PutMapping
-    public ProfileResponse updateProfile(@RequestBody UpdateProfileRequest request) {
+    public ProfileResponse updateProfile(@Valid @RequestBody UpdateProfileRequest request) {
         UserProfile validated = new UserProfile(request.heightCm(), request.bodyType());
         UserProfileEntity entity = profileRepository.findById(1L)
                 .orElse(new UserProfileEntity(validated.heightCm(), validated.bodyType()));
@@ -67,7 +70,12 @@ public class ProfileController {
         return engine.suggestBestClothingChoices(wardrobe, profile);
     }
 
-    public record UpdateProfileRequest(Integer heightCm, BodyType bodyType) {
+    public record UpdateProfileRequest(
+            @Min(value = 130, message = "Height must be between 130 and 220 cm")
+            @Max(value = 220, message = "Height must be between 130 and 220 cm")
+            Integer heightCm,
+            BodyType bodyType
+    ) {
     }
 
     public record ProfileResponse(Integer heightCm, BodyType bodyType, List<String> bestClothingChoices) {

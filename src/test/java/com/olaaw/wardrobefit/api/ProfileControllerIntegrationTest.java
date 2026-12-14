@@ -1,0 +1,77 @@
+package com.olaaw.wardrobefit.api;
+
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.http.MediaType;
+import org.springframework.test.web.servlet.MockMvc;
+
+import static org.hamcrest.Matchers.containsString;
+import static org.hamcrest.Matchers.notNullValue;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+@SpringBootTest(properties = {
+        "spring.datasource.url=jdbc:h2:mem:profiletest;DB_CLOSE_DELAY=-1",
+        "wardrobe.ai.openai.api-key="
+})
+@AutoConfigureMockMvc
+class ProfileControllerIntegrationTest {
+
+    @Autowired
+    private MockMvc mockMvc;
+
+    @Test
+    void returnsDefaultProfileThenPersistsValidUpdates() throws Exception {
+        mockMvc.perform(get("/api/profile"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.bodyType").value("UNKNOWN"))
+                .andExpect(jsonPath("$.bestClothingChoices").isArray());
+
+        mockMvc.perform(put("/api/profile")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "heightCm": 168,
+                                  "bodyType": "PEAR"
+                                }
+                                """))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.heightCm").value(168))
+                .andExpect(jsonPath("$.bodyType").value("PEAR"))
+                .andExpect(jsonPath("$.bestClothingChoices", notNullValue()));
+
+        mockMvc.perform(get("/api/profile"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.heightCm").value(168))
+                .andExpect(jsonPath("$.bodyType").value("PEAR"));
+    }
+
+    @Test
+    void rejectsOutOfRangeHeightViaBeanValidation() throws Exception {
+        mockMvc.perform(put("/api/profile")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "heightCm": 110,
+                                  "bodyType": "PEAR"
+                                }
+                                """))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.error", containsString("heightCm:")));
+
+        mockMvc.perform(put("/api/profile")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "heightCm": 250,
+                                  "bodyType": "PEAR"
+                                }
+                                """))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.error", containsString("heightCm:")));
+    }
+}

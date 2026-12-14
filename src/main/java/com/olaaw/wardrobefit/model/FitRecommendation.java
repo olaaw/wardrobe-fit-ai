@@ -1,0 +1,30 @@
+package com.olaaw.wardrobefit.model;
+
+import java.util.List;
+import java.util.Objects;
+import java.util.Optional;
+
+/**
+ * Result of size prediction including margin of error and risk notes.
+ */
+public record FitRecommendation(
+        StandardSize recommendedSize,
+        StandardSize alternativeSize,
+        int confidencePercent,
+        ConfidenceLevel confidenceLevel,
+        List<String> riskNotes
+) {
+    public FitRecommendation {
+        Objects.requireNonNull(recommendedSize, "Recommended size cannot be null");
+        Objects.requireNonNull(confidenceLevel, "Confidence level cannot be null");
+        Objects.requireNonNull(riskNotes, "Risk notes cannot be null");
+        if (confidencePercent < 0 || confidencePercent > 100) {
+            throw new IllegalArgumentException("Confidence percent must be between 0 and 100");
+        }
+        riskNotes = List.copyOf(riskNotes);
+    }
+
+    public Optional<StandardSize> getAlternativeSize() {
+        return Optional.ofNullable(alternativeSize);
+    }
+}

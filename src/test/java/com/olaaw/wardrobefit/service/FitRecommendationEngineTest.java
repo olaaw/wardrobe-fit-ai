@@ -1,0 +1,112 @@
+package com.olaaw.wardrobefit.service;
+
+import com.olaaw.wardrobefit.model.ConfidenceLevel;
+import com.olaaw.wardrobefit.model.FabricStretch;
+import com.olaaw.wardrobefit.model.FitFeedback;
+import com.olaaw.wardrobefit.model.FitPreference;
+import com.olaaw.wardrobefit.model.FitRecommendation;
+import com.olaaw.wardrobefit.model.GarmentCategory;
+import com.olaaw.wardrobefit.model.GarmentCut;
+import com.olaaw.wardrobefit.model.ReferenceGarment;
+import com.olaaw.wardrobefit.model.StandardSize;
+import com.olaaw.wardrobefit.model.TargetProduct;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+
+import java.util.List;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+class FitRecommendationEngineTest {
+
+    private FitRecommendationEngine engine;
+
+    @BeforeEach
+    void setUp() {
+        engine = new FitRecommendationEngine(new BrandSizingRegistry());
+    }
+
+    @Test
+    void throwsWhenWardrobeIsEmpty() {
+        TargetProduct target = new TargetProduct(
+                "Mohito", "Sukienka", GarmentCategory.DRESS, GarmentCut.REGULAR, FabricStretch.LOW
+        );
+
+        assertThrows(IllegalArgumentException.class, () ->
+                engine.recommend(List.of(), FitPreference.REGULAR, target)
+        );
+    }
+
+    @Test
+    void recommendsExactSizeWithHighConfidenceForConsistentWardrobe() {
+        List<ReferenceGarment> wardrobe = List.of(
+                new ReferenceGarment("Mohito", GarmentCategory.DRESS, StandardSize.M, FitFeedback.PERFECT),
+                new ReferenceGarment("Reserved", GarmentCategory.DRESS, StandardSize.M, FitFeedback.PERFECT),
+                new ReferenceGarment("Mohito", GarmentCategory.TOP, StandardSize.M, FitFeedback.PERFECT)
+        );
+        TargetProduct target = new TargetProduct(
+                "Mohito", "Sukienka dzianinowa", GarmentCategory.DRESS, GarmentCut.REGULAR, FabricStretch.HIGH
+        );
+
+        FitRecommendation result = engine.recommend(wardrobe, FitPreference.REGULAR, target);
+
+        assertEquals(StandardSize.M, result.recommendedSize());
+        assertTrue(result.getAlternativeSize().isEmpty());
+        assertEquals(ConfidenceLevel.HIGH, result.confidenceLevel());
+    }
+
+    @Test
+    void sizesUpAndAddsRiskNoteForRigidSlimDress() {
+        List<ReferenceGarment> wardrobe = List.of(
+                new ReferenceGarment("Mohito", GarmentCategory.DRESS, StandardSize.M, FitFeedback.SLIGHTLY_TIGHT),
+                new ReferenceGarment("Reserved", GarmentCategory.TOP, StandardSize.M, FitFeedback.PERFECT),
+                new ReferenceGarment("Mohito", GarmentCategory.BLAZER, StandardSize.M, FitFeedback.PERFECT)
+        );
+        TargetProduct rigidSlimDress = new TargetProduct(
+                "Mohito", "Sukienka ołówkowa", GarmentCategory.DRESS, GarmentCut.SLIM, FabricStretch.NONE
+        );
+
+        FitRecommendation result = engine.recommend(wardrobe, FitPreference.REGULAR, rigidSlimDress);
+
+        assertEquals(StandardSize.L, result.recommendedSize());
+        assertFalse(result.riskNotes().isEmpty());
+        assertTrue(result.riskNotes().stream().anyMatch(note -> note.contains("Brak elastanu")));
+    }
+
+    @Test
+    void lowersConfidenceAndWarnsForUnknownBrandAndSmallWardrobe() {
+        List<ReferenceGarment> wardrobe = List.of(
+                new ReferenceGarment("Mohito", GarmentCategory.TOP, StandardSize.S, FitFeedback.PERFECT)
+        );
+        TargetProduct unknownBrandDress = new TargetProduct(
+                "LocalBoutique", "Sukienka letnia", GarmentCategory.DRESS, GarmentCut.REGULAR, FabricStretch.LOW
+        );
+
+        FitRecommendation result = engine.recommend(wardrobe, FitPreference.REGULAR, unknownBrandDress);
+
+        assertTrue(result.confidencePercent() < 60);
+        assertEquals(ConfidenceLevel.LOW, result.confidenceLevel());
+        assertTrue(result.riskNotes().stream().anyMatch(note -> note.contains("Nieznana marka")));
+        assertTrue(result.riskNotes().stream().anyMatch(note -> note.contains("Mała liczba ubrań")));
+    }
+
+    @Test
+    void accountsForOversizeCutAndRelaxedOrFittedPreference() {
+        List<ReferenceGarment> wardrobe = List.of(
+                new ReferenceGarment("Mohito", GarmentCategory.TOP, StandardSize.M, FitFeedback.PERFECT),
+                new ReferenceGarment("Reserved", GarmentCategory.TOP, StandardSize.M, FitFeedback.PERFECT),
+                new ReferenceGarment("Mohito", GarmentCategory.DRESS, StandardSize.M, FitFeedback.PERFECT)
+        );
+        TargetProduct oversizeShirt = new TargetProduct(
+                "Mohito", "Koszula oversize", GarmentCategory.TOP, GarmentCut.OVERSIZE, FabricStretch.LOW
+        );
+
+        FitRecommendation fittedResult = engine.recommend(wardrobe, FitPreference.FITTED, oversizeShirt);
+
+        assertEquals(StandardSize.S, fittedResult.recommendedSize());
+        assertEquals(StandardSize.M, fittedResult.getAlternativeSize().orElse(null));
+    }
+}

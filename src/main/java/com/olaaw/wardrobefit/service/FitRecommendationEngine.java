@@ -88,10 +88,11 @@ public class FitRecommendationEngine {
         StandardSize alternativeSize = resolveAlternativeSize(adjustedRank, recommendedSize);
 
         int confidencePercent = calculateConfidence(wardrobe, historySignals, target, adjustedRank, recommendedSize);
+        ConfidenceLevel confidenceLevel = ConfidenceLevel.fromPercent(confidencePercent);
         String tightAreaHint = findTightAreaHint(wardrobe);
 
         String primaryFitDescription = buildPrimaryFitDescription(
-                recommendedSize, alternativeSize, target, tightAreaHint
+                recommendedSize, alternativeSize, confidenceLevel, target, tightAreaHint
         );
         String alternativeFitDescription = buildAlternativeFitDescription(
                 recommendedSize, alternativeSize, target, tightAreaHint
@@ -104,7 +105,7 @@ public class FitRecommendationEngine {
                 recommendedSize,
                 alternativeSize,
                 confidencePercent,
-                ConfidenceLevel.fromPercent(confidencePercent),
+                confidenceLevel,
                 primaryFitDescription,
                 alternativeFitDescription,
                 styleMatchAdvice,
@@ -395,11 +396,15 @@ public class FitRecommendationEngine {
     private String buildPrimaryFitDescription(
             StandardSize recommendedSize,
             StandardSize alternativeSize,
+            ConfidenceLevel confidenceLevel,
             TargetProduct target,
             String tightAreaHint
     ) {
         String label = recommendedSize.displayLabel();
         if (alternativeSize == null) {
+            if (confidenceLevel == ConfidenceLevel.LOW) {
+                return label + ": najbardziej prawdopodobny wybór przy obecnych danych (sprawdź uwagi poniżej).";
+            }
             return label + ": pewne, komfortowe dopasowanie do Twojej szafy i stylu.";
         }
 
@@ -457,8 +462,13 @@ public class FitRecommendationEngine {
             }
         }
 
-        if (effectiveBodyType == BodyType.INVERTED_TRIANGLE && silhouette == GarmentSilhouette.WRAP) {
-            return prefix + "świetny fason kopertowy — dobrze układa się w biuście i równoważy ramiona.";
+        if (effectiveBodyType == BodyType.INVERTED_TRIANGLE) {
+            if (silhouette == GarmentSilhouette.WRAP) {
+                return prefix + "świetny fason kopertowy — dobrze układa się w biuście i równoważy ramiona.";
+            }
+            if (silhouette == GarmentSilhouette.FITTED_PENCIL && target.stretch() == FabricStretch.NONE) {
+                return prefix + "dopasowany fason bez elastanu może być wymagający w biuście — bezpieczniejszy będzie krój kopertowy lub z dodatkiem elastanu.";
+            }
         }
 
         if (effectiveBodyType == BodyType.APPLE

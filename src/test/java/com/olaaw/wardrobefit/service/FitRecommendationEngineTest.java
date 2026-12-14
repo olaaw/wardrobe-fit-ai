@@ -94,6 +94,7 @@ class FitRecommendationEngineTest {
 
         assertTrue(result.confidencePercent() < 60);
         assertEquals(ConfidenceLevel.LOW, result.confidenceLevel());
+        assertFalse(result.primaryFitDescription().contains("pewne"));
         assertTrue(result.riskNotes().stream().anyMatch(note -> note.contains("Nieznana marka")));
         assertTrue(result.riskNotes().stream().anyMatch(note -> note.contains("Mała liczba ubrań")));
     }

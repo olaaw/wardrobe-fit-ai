@@ -161,4 +161,28 @@ class FitRecommendationEngineTest {
         assertTrue(bestChoices.stream().anyMatch(s -> s.contains("rozkloszowane")));
         assertTrue(bestChoices.stream().anyMatch(s -> s.contains("160 cm")));
     }
+
+    @Test
+    void separatesUpperAndLowerBodySizes() {
+        List<ReferenceGarment> wardrobe = List.of(
+                new ReferenceGarment("Mohito", GarmentCategory.TOP, StandardSize.S, FitFeedback.PERFECT),
+                new ReferenceGarment("Reserved", GarmentCategory.BLAZER, StandardSize.S, FitFeedback.PERFECT),
+                new ReferenceGarment("Mohito", GarmentCategory.TROUSERS, StandardSize.M, FitFeedback.PERFECT),
+                new ReferenceGarment("Zara", GarmentCategory.SKIRT, StandardSize.M, FitFeedback.PERFECT)
+        );
+        TargetProduct blazer = new TargetProduct(
+                "Mohito", "Marynarka", GarmentCategory.BLAZER, GarmentCut.REGULAR, FabricStretch.LOW
+        );
+        TargetProduct trousers = new TargetProduct(
+                "Mohito", "Spodnie", GarmentCategory.TROUSERS, GarmentCut.REGULAR, FabricStretch.LOW
+        );
+        TargetProduct pencilDress = new TargetProduct(
+                "Mohito", "Sukienka ołówkowa", GarmentCategory.DRESS,
+                GarmentCut.REGULAR, FabricStretch.LOW, GarmentSilhouette.FITTED_PENCIL, null
+        );
+
+        assertEquals(StandardSize.S, engine.recommend(wardrobe, FitPreference.REGULAR, blazer).recommendedSize());
+        assertEquals(StandardSize.M, engine.recommend(wardrobe, FitPreference.REGULAR, trousers).recommendedSize());
+        assertEquals(StandardSize.M, engine.recommend(wardrobe, FitPreference.REGULAR, pencilDress).recommendedSize());
+    }
 }

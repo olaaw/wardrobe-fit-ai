@@ -227,24 +227,86 @@ public class FitRecommendationEngine {
             List<ReferenceGarment> historySignals,
             TargetProduct target
     ) {
+        GarmentCategory.BodyZone targetZone = target.category().getBodyZone();
+        List<ReferenceGarment> allSignals = new ArrayList<>(wardrobe.size() + historySignals.size());
+        allSignals.addAll(wardrobe);
+        allSignals.addAll(historySignals);
+
+        boolean hasMatchingZoneOrDress = switch (targetZone) {
+            case UPPER -> allSignals.stream().anyMatch(g ->
+                    g.category().getBodyZone() == GarmentCategory.BodyZone.UPPER
+                            || g.category().getBodyZone() == GarmentCategory.BodyZone.FULL_BODY);
+            case LOWER -> allSignals.stream().anyMatch(g ->
+                    g.category().getBodyZone() == GarmentCategory.BodyZone.LOWER
+                            || g.category().getBodyZone() == GarmentCategory.BodyZone.FULL_BODY);
+            case FULL_BODY -> true;
+        };
+
         double weightedSum = 0.0;
         double totalWeight = 0.0;
 
         for (ReferenceGarment garment : wardrobe) {
-            double weight = computeWeight(garment, target, 1.0);
+            double zoneFactor = computeZoneFactor(garment.category().getBodyZone(), targetZone, hasMatchingZoneOrDress);
+            if (zoneFactor == 0.0) {
+                continue;
+            }
+            double weight = computeWeight(garment, target, 1.0) * zoneFactor;
             double normalizedRank = garment.effectiveSizeRank() - brandRegistry.getBrandOffset(garment.brand());
             weightedSum += normalizedRank * weight;
             totalWeight += weight;
         }
 
         for (ReferenceGarment historical : historySignals) {
-            double weight = computeWeight(historical, target, 1.3);
+            double zoneFactor = computeZoneFactor(historical.category().getBodyZone(), targetZone, hasMatchingZoneOrDress);
+            if (zoneFactor == 0.0) {
+                continue;
+            }
+            double weight = computeWeight(historical, target, 1.3) * zoneFactor;
             double normalizedRank = historical.effectiveSizeRank() - brandRegistry.getBrandOffset(historical.brand());
             weightedSum += normalizedRank * weight;
             totalWeight += weight;
         }
 
-        return weightedSum / totalWeight;
+        if (targetZone == GarmentCategory.BodyZone.FULL_BODY && target.silhouette() == GarmentSilhouette.FITTED_PENCIL) {
+            double upperAvg = averageZoneRank(allSignals, GarmentCategory.BodyZone.UPPER);
+            double lowerAvg = averageZoneRank(allSignals, GarmentCategory.BodyZone.LOWER);
+            double maxZone = Math.max(upperAvg, lowerAvg);
+            if (maxZone > 0.0 && totalWeight > 0.0) {
+                double currentAvg = weightedSum / totalWeight;
+                return Math.max(currentAvg, maxZone);
+            }
+        }
+
+        return totalWeight > 0.0 ? weightedSum / totalWeight : 3.0;
+    }
+
+    private double computeZoneFactor(
+            GarmentCategory.BodyZone garmentZone,
+            GarmentCategory.BodyZone targetZone,
+            boolean hasMatchingZoneOrDress
+    ) {
+        if (!hasMatchingZoneOrDress) {
+            return 1.0;
+        }
+        if (targetZone == GarmentCategory.BodyZone.FULL_BODY) {
+            return garmentZone == GarmentCategory.BodyZone.FULL_BODY ? 1.5 : 1.0;
+        }
+        if (garmentZone == targetZone) {
+            return 1.5;
+        }
+        if (garmentZone == GarmentCategory.BodyZone.FULL_BODY) {
+            return 0.6;
+        }
+        // Opposite zone (e.g. UPPER when predicting LOWER) does not distort the target zone.
+        return 0.0;
+    }
+
+    private double averageZoneRank(List<ReferenceGarment> items, GarmentCategory.BodyZone zone) {
+        return items.stream()
+                .filter(g -> g.category().getBodyZone() == zone)
+                .mapToDouble(g -> g.effectiveSizeRank() - brandRegistry.getBrandOffset(g.brand()))
+                .average()
+                .orElse(0.0);
     }
 
     private double computeWeight(ReferenceGarment garment, TargetProduct target, double baseWeight) {
@@ -455,6 +517,15 @@ public class FitRecommendationEngine {
                 || historySignals.stream().anyMatch(g -> g.category() == target.category());
         if (!hasSameCategory) {
             notes.add("Brak ubrań z tej samej kategorii w Twojej szafie referencyjnej.");
+        }
+
+        GarmentCategory.BodyZone targetZone = target.category().getBodyZone();
+        if (targetZone == GarmentCategory.BodyZone.UPPER
+                && wardrobe.stream().noneMatch(g -> g.category().getBodyZone() != GarmentCategory.BodyZone.LOWER)) {
+            notes.add("W szafie masz na razie tylko dół (spodnie/spódnice) — wynik dla góry może być mniej dokładny.");
+        } else if (targetZone == GarmentCategory.BodyZone.LOWER
+                && wardrobe.stream().noneMatch(g -> g.category().getBodyZone() != GarmentCategory.BodyZone.UPPER)) {
+            notes.add("W szafie masz na razie tylko górę (bluzki/marynarki) — wynik dla dołu może być mniej dokładny.");
         }
 
         if (wardrobe.size() + historySignals.size() < 3) {

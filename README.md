@@ -1,32 +1,48 @@
 # Wardrobe Fit AI
 
-A smart clothing size and fit recommendation engine that predicts the right size **without measuring yourself with a tape measure** — using reference garments already in your wardrobe, fabric composition, garment cut, and an explicit **confidence / margin-of-error** score.
+A smart clothing size and fit recommendation web application that predicts the right size **without measuring yourself with a tape measure** — using reference garments already in your wardrobe, fabric composition, garment cut, and an explicit **confidence / margin-of-error** score.
 
 ## Problem Statement
 Online shoppers frequently return clothes because:
 - sizing varies drastically between brands (and even within a single brand depending on cut and fabric stretch),
 - taking body measurements is inconvenient and error-prone,
-- traditional size tables ignore how a specific garment actually fits in problem areas (bust, waist, hips, length).
+- traditional size tables ignore how a specific garment actually fits.
 
-## Core Idea
-1. **No-tape user profile:** Users provide 3–5 reference garments from their wardrobe (brand, category, size, and how it fits — e.g. *fits well*, *tight in hips*, *loose in waist*).
-2. **Product & fabric context:** Recommendations account for garment cut (`SLIM`, `REGULAR`, `OVERSIZE`) and stretch (`NONE`, `LOW`, `HIGH`).
-3. **Transparent margin of error:** Instead of a blind *"Buy M"*, the engine outputs a recommended size, a confidence percentage, and concrete risk notes (e.g. *"85% confidence — no elastane, may feel snug in the hips"*).
+## Key Features
+1. **No-tape wardrobe profile:** Save 2–5 reference garments from your wardrobe (brand, category, size, and how it fits).
+2. **Automatic product description parsing (AI + offline fallback):** Paste a raw store product description (e.g. *"Mohito sukienka ołówkowa dopasowana, 98% bawełna, 2% elastan"*). Uses an OpenAI-compatible LLM when `OPENAI_API_KEY` is set, with a deterministic Polish/English rule-based fallback offline.
+3. **Transparent margin of error:** Outputs a primary recommended size, an optional borderline alternative size, a confidence percentage (`HIGH` / `MEDIUM` / `LOW`), and concrete risk notes.
+4. **Fit & return tracking:** Persists wardrobe items and recommendation history in an H2 database, allowing users to mark real-world fit outcomes (`PASUJE` / `ZWROT`).
 
-## Roadmap
-- [x] **Stage 0:** Project setup (Java 21, Maven, JUnit 5, GitHub)
-- [ ] **Stage 1:** Core sizing & fit recommendation engine (Java Core + JUnit 5 unit tests)
-- [ ] **Stage 2:** REST API & persistence (Spring Boot, validation, SQL / JPA)
-- [ ] **Stage 3:** AI layer (extracting cut/fabric/model metadata from store product descriptions)
-- [ ] **Stage 4:** Simple web UI / browser extension for real-user testing
-
-## Tech Stack (Planned)
+## Tech Stack
 - **Language:** Java 21 LTS
-- **Build & Test:** Maven, JUnit 5
-- **Backend (Stage 2+):** Spring Boot, Spring Data JPA
-- **AI Integration (Stage 3+):** LLM API integration
+- **Framework:** Spring Boot 3.4 (Web, Data JPA, Validation)
+- **Database:** H2 (file-based persistence in `./data/` + H2 Console)
+- **AI Integration:** `java.net.http.HttpClient` + Jackson (OpenAI Chat Completions JSON mode with offline fallback)
+- **Testing:** JUnit 5, Spring MockMvc integration tests
+- **Frontend:** Vanilla HTML/CSS/JS served from Spring Boot static resources
 
 ## Running Locally
 ```bash
+mvn spring-boot:run
+```
+Then open: `http://localhost:8080`
+
+Optional AI mode (PowerShell):
+```powershell
+$env:OPENAI_API_KEY="your-api-key"
+mvn spring-boot:run
+```
+
+## Running Tests
+```bash
 mvn test
 ```
+
+## Main API Endpoints
+- `GET /api/wardrobe` — list saved reference garments
+- `POST /api/wardrobe` — add a reference garment
+- `DELETE /api/wardrobe/{id}` — remove a reference garment
+- `POST /api/recommendations` — calculate size recommendation from raw description or structured fields
+- `GET /api/recommendations/history` — view recommendation history
+- `PATCH /api/recommendations/{id}/outcome` — record real-world fit/return outcome

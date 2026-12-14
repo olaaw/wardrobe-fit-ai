@@ -1,0 +1,114 @@
+package com.olaaw.wardrobefit.api;
+
+import com.olaaw.wardrobefit.ai.ProductDescriptionParser;
+import com.olaaw.wardrobefit.ai.SmartProductDescriptionParser;
+import com.olaaw.wardrobefit.model.FabricStretch;
+import com.olaaw.wardrobefit.model.FitPreference;
+import com.olaaw.wardrobefit.model.FitRecommendation;
+import com.olaaw.wardrobefit.model.GarmentCategory;
+import com.olaaw.wardrobefit.model.GarmentCut;
+import com.olaaw.wardrobefit.model.ReferenceGarment;
+import com.olaaw.wardrobefit.model.TargetProduct;
+import com.olaaw.wardrobefit.persistence.RecommendationHistoryEntity;
+import com.olaaw.wardrobefit.persistence.RecommendationHistoryRepository;
+import com.olaaw.wardrobefit.persistence.WardrobeItemEntity;
+import com.olaaw.wardrobefit.persistence.WardrobeItemRepository;
+import com.olaaw.wardrobefit.service.FitRecommendationEngine;
+import jakarta.persistence.EntityNotFoundException;
+import jakarta.validation.Valid;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PatchMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
+
+import java.util.List;
+
+@RestController
+@RequestMapping("/api/recommendations")
+public class RecommendationController {
+
+    private final WardrobeItemRepository wardrobeRepository;
+    private final RecommendationHistoryRepository historyRepository;
+    private final FitRecommendationEngine engine;
+    private final ProductDescriptionParser descriptionParser;
+
+    public RecommendationController(
+            WardrobeItemRepository wardrobeRepository,
+            RecommendationHistoryRepository historyRepository,
+            FitRecommendationEngine engine,
+            ProductDescriptionParser descriptionParser
+    ) {
+        this.wardrobeRepository = wardrobeRepository;
+        this.historyRepository = historyRepository;
+        this.engine = engine;
+        this.descriptionParser = descriptionParser;
+    }
+
+    @PostMapping
+    public RecommendationResponse recommend(@RequestBody RecommendationRequest request) {
+        List<ReferenceGarment> wardrobe = wardrobeRepository.findAllByOrderByCreatedAtDesc()
+                .stream()
+                .map(WardrobeItemEntity::toDomain)
+                .toList();
+
+        if (wardrobe.isEmpty()) {
+            throw new IllegalArgumentException("Najpierw dodaj przynajmniej 1 ubranie ze swojej szafy.");
+        }
+
+        TargetProduct target = resolveTargetProduct(request);
+        FitPreference preference = request.preference() != null ? request.preference() : FitPreference.REGULAR;
+
+        FitRecommendation recommendation = engine.recommend(wardrobe, preference, target);
+
+        RecommendationHistoryEntity saved = historyRepository.save(new RecommendationHistoryEntity(
+                target.brand(),
+                target.name(),
+                target.category(),
+                target.cut(),
+                target.stretch(),
+                recommendation.recommendedSize(),
+                recommendation.alternativeSize(),
+                recommendation.confidencePercent(),
+                recommendation.confidenceLevel()
+        ));
+
+        String parserMode = (descriptionParser instanceof SmartProductDescriptionParser smart && smart.isAiEnabled())
+                ? "AI_LLM"
+                : "RULE_BASED";
+
+        return new RecommendationResponse(saved.getId(), target, recommendation, parserMode);
+    }
+
+    @GetMapping("/history")
+    public List<RecommendationHistoryEntity> history() {
+        return historyRepository.findAllByOrderByCreatedAtDesc();
+    }
+
+    @PatchMapping("/{id}/outcome")
+    public RecommendationHistoryEntity updateOutcome(
+            @PathVariable Long id,
+            @Valid @RequestBody OutcomeUpdateRequest request
+    ) {
+        RecommendationHistoryEntity entity = historyRepository.findById(id)
+                .orElseThrow(() -> new EntityNotFoundException("Recommendation not found: " + id));
+        entity.setActualOutcome(request.outcome().trim());
+        return historyRepository.save(entity);
+    }
+
+    private TargetProduct resolveTargetProduct(RecommendationRequest request) {
+        if (request.rawDescription() != null && !request.rawDescription().isBlank()) {
+            return descriptionParser.parse(request.rawDescription());
+        }
+
+        return new TargetProduct(
+                request.brand(),
+                request.name() != null && !request.name().isBlank() ? request.name() : "Produkt ze sklepu",
+                request.category() != null ? request.category() : GarmentCategory.TOP,
+                request.cut() != null ? request.cut() : GarmentCut.REGULAR,
+                request.stretch() != null ? request.stretch() : FabricStretch.LOW
+        );
+    }
+}

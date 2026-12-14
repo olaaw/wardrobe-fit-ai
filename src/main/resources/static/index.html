@@ -1,0 +1,329 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Wardrobe Fit AI — Dobierz rozmiar bez miarki</title>
+    <style>
+        :root {
+            --bg: #f6f5f2;
+            --card: #ffffff;
+            --text: #1f2421;
+            --muted: #646b67;
+            --accent: #2d5a4c;
+            --accent-hover: #214439;
+            --border: #e3e1dc;
+            --high: #1f7a4c;
+            --medium: #b87314;
+            --low: #b63b3b;
+        }
+        * { box-sizing: border-box; }
+        body {
+            margin: 0;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            line-height: 1.5;
+        }
+        header {
+            background: var(--card);
+            border-bottom: 1px solid var(--border);
+            padding: 18px 24px;
+        }
+        header h1 { margin: 0; font-size: 1.35rem; }
+        header p { margin: 4px 0 0; color: var(--muted); font-size: 0.92rem; }
+        main {
+            max-width: 1080px;
+            margin: 24px auto;
+            padding: 0 16px;
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+        }
+        @media (max-width: 820px) {
+            main { grid-template-columns: 1fr; }
+        }
+        .card {
+            background: var(--card);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 20px;
+        }
+        .card.full { grid-column: 1 / -1; }
+        h2 { margin: 0 0 12px; font-size: 1.1rem; }
+        label { display: block; font-size: 0.85rem; color: var(--muted); margin: 10px 0 4px; }
+        input, select, textarea {
+            width: 100%;
+            padding: 9px 11px;
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            font-size: 0.95rem;
+            font-family: inherit;
+        }
+        textarea { min-height: 76px; resize: vertical; }
+        .row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+        button {
+            margin-top: 14px;
+            padding: 10px 16px;
+            border: none;
+            border-radius: 8px;
+            background: var(--accent);
+            color: #fff;
+            font-weight: 600;
+            cursor: pointer;
+            font-size: 0.95rem;
+        }
+        button:hover { background: var(--accent-hover); }
+        button.secondary {
+            background: #efede8;
+            color: var(--text);
+            padding: 5px 10px;
+            font-size: 0.8rem;
+            margin-top: 0;
+        }
+        .list { margin-top: 14px; display: flex; flex-direction: column; gap: 8px; }
+        .item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 10px 12px;
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            font-size: 0.9rem;
+        }
+        .result-box {
+            margin-top: 16px;
+            padding: 16px;
+            border-radius: 10px;
+            border: 1px solid var(--border);
+            background: #faf9f6;
+        }
+        .size-big { font-size: 1.8rem; font-weight: 700; }
+        .badge {
+            display: inline-block;
+            padding: 3px 9px;
+            border-radius: 999px;
+            color: #fff;
+            font-size: 0.8rem;
+            font-weight: 600;
+            margin-left: 8px;
+        }
+        .HIGH { background: var(--high); }
+        .MEDIUM { background: var(--medium); }
+        .LOW { background: var(--low); }
+        .error { color: var(--low); margin-top: 10px; font-size: 0.9rem; }
+        ul { margin: 8px 0 0 18px; padding: 0; }
+        .muted { color: var(--muted); font-size: 0.85rem; }
+    </style>
+</head>
+<body>
+<header>
+    <h1>Wardrobe Fit AI</h1>
+    <p>Dobierz rozmiar ubrań na podstawie swojej szafy — bez mierzenia się centymetrem, z jawnym marginesem błędu.</p>
+</header>
+
+<main>
+    <section class="card">
+        <h2>1. Twoja szafa referencyjna</h2>
+        <p class="muted">Dodaj 2–5 ubrań, które już masz i wiesz, jak na Tobie leżą.</p>
+
+        <form id="wardrobeForm">
+            <div class="row">
+                <div>
+                    <label>Marka</label>
+                    <input id="wBrand" placeholder="np. Mohito, Zara, Reserved" required>
+                </div>
+                <div>
+                    <label>Kategoria</label>
+                    <select id="wCategory">
+                        <option value="DRESS">Sukienka</option>
+                        <option value="TOP">Bluzka / Koszula</option>
+                        <option value="BLAZER">Marynarka</option>
+                        <option value="TROUSERS">Spodnie</option>
+                        <option value="SKIRT">Spódnica</option>
+                        <option value="COAT">Płaszcz</option>
+                    </select>
+                </div>
+            </div>
+            <div class="row">
+                <div>
+                    <label>Rozmiar</label>
+                    <select id="wSize">
+                        <option value="XS">XS</option>
+                        <option value="S">S</option>
+                        <option value="M" selected>M</option>
+                        <option value="L">L</option>
+                        <option value="XL">XL</option>
+                    </select>
+                </div>
+                <div>
+                    <label>Jak leży?</label>
+                    <select id="wFeedback">
+                        <option value="TOO_TIGHT">Za ciasne</option>
+                        <option value="SLIGHTLY_TIGHT">Lekko za ciasne</option>
+                        <option value="PERFECT" selected>Idealne</option>
+                        <option value="SLIGHTLY_LOOSE">Lekko za luźne</option>
+                        <option value="TOO_LOOSE">Za luźne</option>
+                    </select>
+                </div>
+            </div>
+            <button type="submit">Dodaj do szafy</button>
+        </form>
+
+        <div id="wardrobeList" class="list"></div>
+    </section>
+
+    <section class="card">
+        <h2>2. Sprawdź produkt ze sklepu</h2>
+        <p class="muted">Wklej opis ze strony sklepu (np. Mohito) — system sam wykryje markę, krój i elastan.</p>
+
+        <form id="recommendForm">
+            <label>Opis produktu ze sklepu</label>
+            <textarea id="rawDescription" placeholder="np. Mohito sukienka ołówkowa dopasowana, 98% bawełna, 2% elastan"></textarea>
+
+            <label>Jak lubisz nosić ubrania?</label>
+            <select id="preference">
+                <option value="FITTED">Bardziej dopasowane</option>
+                <option value="REGULAR" selected>Standardowo</option>
+                <option value="RELAXED">Luźniejsze</option>
+            </select>
+
+            <button type="submit">Dobierz rozmiar</button>
+        </form>
+
+        <div id="recommendError" class="error"></div>
+        <div id="recommendResult"></div>
+    </section>
+
+    <section class="card full">
+        <h2>3. Historia rekomendacji i dopasowania</h2>
+        <div id="historyList" class="list"></div>
+    </section>
+</main>
+
+<script>
+    const feedbackLabels = {
+        TOO_TIGHT: 'za ciasne',
+        SLIGHTLY_TIGHT: 'lekko za ciasne',
+        PERFECT: 'idealne',
+        SLIGHTLY_LOOSE: 'lekko za luźne',
+        TOO_LOOSE: 'za luźne'
+    };
+
+    async function loadWardrobe() {
+        const res = await fetch('/api/wardrobe');
+        const items = await res.json();
+        const container = document.getElementById('wardrobeList');
+        container.innerHTML = items.length ? '' : '<p class="muted">Brak ubrań w szafie.</p>';
+        items.forEach(item => {
+            const div = document.createElement('div');
+            div.className = 'item';
+            div.innerHTML = `
+                <span><strong>${item.brand}</strong> · ${item.category} · <strong>${item.size}</strong> (${feedbackLabels[item.fitFeedback]})</span>
+                <button class="secondary" onclick="deleteWardrobe(${item.id})">Usuń</button>
+            `;
+            container.appendChild(div);
+        });
+    }
+
+    async function deleteWardrobe(id) {
+        await fetch(`/api/wardrobe/${id}`, { method: 'DELETE' });
+        loadWardrobe();
+    }
+
+    async function loadHistory() {
+        const res = await fetch('/api/recommendations/history');
+        const items = await res.json();
+        const container = document.getElementById('historyList');
+        container.innerHTML = items.length ? '' : '<p class="muted">Brak zapisanych rekomendacji.</p>';
+        items.forEach(item => {
+            const div = document.createElement('div');
+            div.className = 'item';
+            const outcome = item.actualOutcome ? ` · Wynik: <strong>${item.actualOutcome}</strong>` : '';
+            div.innerHTML = `
+                <span>
+                    <strong>${item.targetBrand}</strong> — ${item.targetName}
+                    → <strong>${item.recommendedSize}</strong> (${item.confidencePercent}% ${item.confidenceLevel})${outcome}
+                </span>
+                <span>
+                    <button class="secondary" onclick="markOutcome(${item.id}, 'PASUJE')">Pasuje</button>
+                    <button class="secondary" onclick="markOutcome(${item.id}, 'ZWROT')">Zwrot</button>
+                </span>
+            `;
+            container.appendChild(div);
+        });
+    }
+
+    async function markOutcome(id, outcome) {
+        await fetch(`/api/recommendations/${id}/outcome`, {
+            method: 'PATCH',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ outcome })
+        });
+        loadHistory();
+    }
+
+    document.getElementById('wardrobeForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        await fetch('/api/wardrobe', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                brand: document.getElementById('wBrand').value,
+                category: document.getElementById('wCategory').value,
+                size: document.getElementById('wSize').value,
+                fitFeedback: document.getElementById('wFeedback').value
+            })
+        });
+        document.getElementById('wBrand').value = '';
+        loadWardrobe();
+    });
+
+    document.getElementById('recommendForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const errorBox = document.getElementById('recommendError');
+        const resultBox = document.getElementById('recommendResult');
+        errorBox.textContent = '';
+        resultBox.innerHTML = '';
+
+        const res = await fetch('/api/recommendations', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                rawDescription: document.getElementById('rawDescription').value,
+                preference: document.getElementById('preference').value
+            })
+        });
+
+        const data = await res.json();
+        if (!res.ok) {
+            errorBox.textContent = data.error || 'Wystąpił błąd';
+            return;
+        }
+
+        const rec = data.recommendation;
+        const alt = rec.alternativeSize ? ` (alternatywa: <strong>${rec.alternativeSize}</strong>)` : '';
+        const notes = rec.riskNotes.length
+            ? `<ul>${rec.riskNotes.map(n => `<li>${n}</li>`).join('')}</ul>`
+            : '<p class="muted">Brak dodatkowych ryzyk.</p>';
+
+        resultBox.innerHTML = `
+            <div class="result-box">
+                <div>
+                    <span class="size-big">${rec.recommendedSize}</span>${alt}
+                    <span class="badge ${rec.confidenceLevel}">${rec.confidencePercent}% ${rec.confidenceLevel}</span>
+                </div>
+                <p class="muted">
+                    Wykryto: ${data.analyzedProduct.brand} · ${data.analyzedProduct.category} · krój ${data.analyzedProduct.cut} · elastyczność ${data.analyzedProduct.stretch} (${data.parserMode})
+                </p>
+                ${notes}
+            </div>
+        `;
+        loadHistory();
+    });
+
+    loadWardrobe();
+    loadHistory();
+</script>
+</body>
+</html>

@@ -1,0 +1,15 @@
+package com.olaaw.wardrobefit.api;
+
+import com.olaaw.wardrobefit.model.FitFeedback;
+import com.olaaw.wardrobefit.model.GarmentCategory;
+import com.olaaw.wardrobefit.model.StandardSize;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
+
+public record AddWardrobeItemRequest(
+        @NotBlank(message = "Brand is required") String brand,
+        @NotNull(message = "Category is required") GarmentCategory category,
+        @NotNull(message = "Size is required") StandardSize size,
+        @NotNull(message = "Fit feedback is required") FitFeedback fitFeedback
+) {
+}

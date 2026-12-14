@@ -8,6 +8,7 @@ import com.olaaw.wardrobefit.model.GarmentCut;
 import com.olaaw.wardrobefit.model.TargetProduct;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Primary;
 import org.springframework.stereotype.Service;
@@ -43,6 +44,7 @@ public class SmartProductDescriptionParser implements ProductDescriptionParser {
     private final String model;
     private final String baseUrl;
 
+    @Autowired
     public SmartProductDescriptionParser(
             RuleBasedProductDescriptionParser fallbackParser,
             ObjectMapper objectMapper,
@@ -50,9 +52,27 @@ public class SmartProductDescriptionParser implements ProductDescriptionParser {
             @Value("${wardrobe.ai.openai.model:gpt-4o-mini}") String model,
             @Value("${wardrobe.ai.openai.base-url:https://api.openai.com/v1}") String baseUrl
     ) {
+        this(
+                fallbackParser,
+                objectMapper,
+                HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(10)).build(),
+                apiKey,
+                model,
+                baseUrl
+        );
+    }
+
+    SmartProductDescriptionParser(
+            RuleBasedProductDescriptionParser fallbackParser,
+            ObjectMapper objectMapper,
+            HttpClient httpClient,
+            String apiKey,
+            String model,
+            String baseUrl
+    ) {
         this.fallbackParser = fallbackParser;
         this.objectMapper = objectMapper;
-        this.httpClient = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(10)).build();
+        this.httpClient = httpClient;
         this.apiKey = apiKey == null ? "" : apiKey.trim();
         this.model = model;
         this.baseUrl = baseUrl;
@@ -101,15 +121,48 @@ public class SmartProductDescriptionParser implements ProductDescriptionParser {
         }
 
         JsonNode root = objectMapper.readTree(response.body());
-        String content = root.path("choices").get(0).path("message").path("content").asText();
+        JsonNode choices = root.path("choices");
+        if (!choices.isArray() || choices.isEmpty()) {
+            throw new IllegalStateException("OpenAI API returned empty choices");
+        }
+
+        String content = choices.get(0).path("message").path("content").asText("");
+        if (content.isBlank()) {
+            throw new IllegalStateException("OpenAI API returned blank content");
+        }
+
         JsonNode parsed = objectMapper.readTree(content);
 
         return new TargetProduct(
-                parsed.path("brand").asText("Unknown"),
-                parsed.path("name").asText("Product"),
-                GarmentCategory.valueOf(parsed.path("category").asText("TOP")),
-                GarmentCut.valueOf(parsed.path("cut").asText("REGULAR")),
-                FabricStretch.valueOf(parsed.path("stretch").asText("LOW"))
+                readTextOrDefault(parsed, "brand", "Unknown"),
+                readTextOrDefault(parsed, "name", "Product"),
+                parseEnumOrDefault(GarmentCategory.class, parsed.path("category"), GarmentCategory.TOP),
+                parseEnumOrDefault(GarmentCut.class, parsed.path("cut"), GarmentCut.REGULAR),
+                parseEnumOrDefault(FabricStretch.class, parsed.path("stretch"), FabricStretch.LOW)
         );
+    }
+
+    private static String readTextOrDefault(JsonNode node, String field, String fallback) {
+        JsonNode child = node.path(field);
+        if (child.isMissingNode() || child.isNull()) {
+            return fallback;
+        }
+        String value = child.asText("").trim();
+        return value.isEmpty() ? fallback : value;
+    }
+
+    private static <E extends Enum<E>> E parseEnumOrDefault(Class<E> enumType, JsonNode node, E fallback) {
+        if (node.isMissingNode() || node.isNull()) {
+            return fallback;
+        }
+        String raw = node.asText("").trim().toUpperCase();
+        if (raw.isEmpty()) {
+            return fallback;
+        }
+        try {
+            return Enum.valueOf(enumType, raw);
+        } catch (IllegalArgumentException ex) {
+            return fallback;
+        }
     }
 }

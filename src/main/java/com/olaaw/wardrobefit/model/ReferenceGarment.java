@@ -9,8 +9,13 @@ public record ReferenceGarment(
         String brand,
         GarmentCategory category,
         StandardSize size,
-        FitFeedback fitFeedback
+        FitFeedback fitFeedback,
+        FitArea fitArea
 ) {
+    public ReferenceGarment(String brand, GarmentCategory category, StandardSize size, FitFeedback fitFeedback) {
+        this(brand, category, size, fitFeedback, FitArea.GENERAL);
+    }
+
     public ReferenceGarment {
         if (brand == null || brand.isBlank()) {
             throw new IllegalArgumentException("Brand cannot be blank");
@@ -18,6 +23,7 @@ public record ReferenceGarment(
         Objects.requireNonNull(category, "Category cannot be null");
         Objects.requireNonNull(size, "Size cannot be null");
         Objects.requireNonNull(fitFeedback, "Fit feedback cannot be null");
+        fitArea = fitArea != null ? fitArea : FitArea.GENERAL;
         brand = brand.trim();
     }
 

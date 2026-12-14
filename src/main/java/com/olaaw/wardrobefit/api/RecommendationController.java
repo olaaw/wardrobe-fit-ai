@@ -3,6 +3,8 @@ package com.olaaw.wardrobefit.api;
 import com.olaaw.wardrobefit.ai.ProductDescriptionParser;
 import com.olaaw.wardrobefit.ai.SmartProductDescriptionParser;
 import com.olaaw.wardrobefit.model.FabricStretch;
+import com.olaaw.wardrobefit.model.FitArea;
+import com.olaaw.wardrobefit.model.FitFeedback;
 import com.olaaw.wardrobefit.model.FitPreference;
 import com.olaaw.wardrobefit.model.FitRecommendation;
 import com.olaaw.wardrobefit.model.GarmentCategory;
@@ -25,6 +27,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.util.List;
+import java.util.Objects;
 
 @RestController
 @RequestMapping("/api/recommendations")
@@ -58,10 +61,16 @@ public class RecommendationController {
             throw new IllegalArgumentException("Najpierw dodaj przynajmniej 1 ubranie ze swojej szafy.");
         }
 
+        List<ReferenceGarment> learnedHistory = historyRepository.findAllByOrderByCreatedAtDesc()
+                .stream()
+                .map(this::toLearnedSignal)
+                .filter(Objects::nonNull)
+                .toList();
+
         TargetProduct target = resolveTargetProduct(request);
         FitPreference preference = request.preference() != null ? request.preference() : FitPreference.REGULAR;
 
-        FitRecommendation recommendation = engine.recommend(wardrobe, preference, target);
+        FitRecommendation recommendation = engine.recommend(wardrobe, learnedHistory, preference, target);
 
         RecommendationHistoryEntity saved = historyRepository.save(new RecommendationHistoryEntity(
                 target.brand(),
@@ -96,6 +105,28 @@ public class RecommendationController {
                 .orElseThrow(() -> new EntityNotFoundException("Recommendation not found: " + id));
         entity.setActualOutcome(request.outcome().trim());
         return historyRepository.save(entity);
+    }
+
+    private ReferenceGarment toLearnedSignal(RecommendationHistoryEntity entry) {
+        if (entry.getActualOutcome() == null) {
+            return null;
+        }
+        FitFeedback feedback = switch (entry.getActualOutcome().toUpperCase()) {
+            case "PASUJE" -> FitFeedback.PERFECT;
+            case "ZA_CIASNE" -> FitFeedback.TOO_TIGHT;
+            case "ZA_LUZNE" -> FitFeedback.TOO_LOOSE;
+            default -> null;
+        };
+        if (feedback == null) {
+            return null;
+        }
+        return new ReferenceGarment(
+                entry.getTargetBrand(),
+                entry.getCategory(),
+                entry.getRecommendedSize(),
+                feedback,
+                FitArea.GENERAL
+        );
     }
 
     private TargetProduct resolveTargetProduct(RecommendationRequest request) {

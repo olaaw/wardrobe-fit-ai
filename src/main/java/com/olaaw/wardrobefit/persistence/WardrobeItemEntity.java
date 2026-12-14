@@ -1,5 +1,6 @@
 package com.olaaw.wardrobefit.persistence;
 
+import com.olaaw.wardrobefit.model.FitArea;
 import com.olaaw.wardrobefit.model.FitFeedback;
 import com.olaaw.wardrobefit.model.GarmentCategory;
 import com.olaaw.wardrobefit.model.ReferenceGarment;
@@ -42,26 +43,45 @@ public class WardrobeItemEntity {
     @Column(nullable = false)
     private FitFeedback fitFeedback;
 
+    @Enumerated(EnumType.STRING)
+    private FitArea fitArea;
+
     @Column(nullable = false, updatable = false)
     private Instant createdAt;
 
     protected WardrobeItemEntity() {
     }
 
-    public WardrobeItemEntity(String brand, GarmentCategory category, StandardSize size, FitFeedback fitFeedback) {
+    public WardrobeItemEntity(
+            String brand,
+            GarmentCategory category,
+            StandardSize size,
+            FitFeedback fitFeedback,
+            FitArea fitArea
+    ) {
         this.brand = brand;
         this.category = category;
         this.size = size;
         this.fitFeedback = fitFeedback;
+        this.fitArea = fitArea != null ? fitArea : FitArea.GENERAL;
     }
 
     @PrePersist
     void onCreate() {
         this.createdAt = Instant.now();
+        if (this.fitArea == null) {
+            this.fitArea = FitArea.GENERAL;
+        }
     }
 
     public ReferenceGarment toDomain() {
-        return new ReferenceGarment(brand, category, size, fitFeedback);
+        return new ReferenceGarment(
+                brand,
+                category,
+                size,
+                fitFeedback,
+                fitArea != null ? fitArea : FitArea.GENERAL
+        );
     }
 
     public Long getId() {
@@ -82,6 +102,10 @@ public class WardrobeItemEntity {
 
     public FitFeedback getFitFeedback() {
         return fitFeedback;
+    }
+
+    public FitArea getFitArea() {
+        return fitArea != null ? fitArea : FitArea.GENERAL;
     }
 
     public Instant getCreatedAt() {

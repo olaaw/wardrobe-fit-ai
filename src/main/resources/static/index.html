@@ -120,7 +120,7 @@
             border: 1px solid var(--border);
             background: #faf9f6;
         }
-        .size-big { font-size: 1.8rem; font-weight: 700; }
+        .size-big { font-size: 1.7rem; font-weight: 700; }
         .badge {
             display: inline-block;
             padding: 3px 9px;
@@ -133,15 +133,34 @@
         .HIGH { background: var(--high); }
         .MEDIUM { background: var(--medium); }
         .LOW { background: var(--low); }
+        .fit-compare {
+            margin: 12px 0;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+        .fit-option {
+            padding: 9px 11px;
+            border-radius: 8px;
+            background: #ffffff;
+            border: 1px solid var(--border);
+            font-size: 0.9rem;
+        }
+        .fit-option.primary {
+            border-left: 4px solid var(--accent);
+        }
+        .fit-option.alt {
+            border-left: 4px solid var(--medium);
+        }
         .error { color: var(--low); margin-top: 10px; font-size: 0.9rem; }
-        ul { margin: 8px 0 0 18px; padding: 0; }
+        ul { margin: 8px 0 0 18px; padding: 0; font-size: 0.88rem; }
         .muted { color: var(--muted); font-size: 0.85rem; }
     </style>
 </head>
 <body>
 <header>
     <h1>Wardrobe Fit AI</h1>
-    <p>Dobierz rozmiar ubrań na podstawie swojej szafy — bez mierzenia się centymetrem, z jawnym marginesem błędu.</p>
+    <p>Dobierz rozmiar ubrań na podstawie swojej szafy — bez mierzenia się centymetrem, z opisem odczuć na sylwetce.</p>
 </header>
 
 <main>
@@ -171,11 +190,11 @@
                 <div>
                     <label>Rozmiar</label>
                     <select id="wSize">
-                        <option value="XS">XS</option>
-                        <option value="S">S</option>
-                        <option value="M" selected>M</option>
-                        <option value="L">L</option>
-                        <option value="XL">XL</option>
+                        <option value="XS">XS (34)</option>
+                        <option value="S">S (36)</option>
+                        <option value="M" selected>M (38)</option>
+                        <option value="L">L (40)</option>
+                        <option value="XL">XL (42)</option>
                     </select>
                 </div>
                 <div>
@@ -189,6 +208,14 @@
                     </select>
                 </div>
             </div>
+            <label>Gdzie to czuć najbardziej? (opcjonalnie)</label>
+            <select id="wFitArea">
+                <option value="GENERAL" selected>Ogólnie / wszędzie</option>
+                <option value="BUST">W biuście</option>
+                <option value="WAIST">W talii</option>
+                <option value="HIPS">W biodrach</option>
+                <option value="LENGTH">Na długość</option>
+            </select>
             <button type="submit">Dodaj do szafy</button>
         </form>
 
@@ -265,7 +292,8 @@
     </section>
 
     <section class="card full">
-        <h2>3. Historia rekomendacji i dopasowania</h2>
+        <h2>3. Historia rekomendacji (uczenie na Twoich wyborach)</h2>
+        <p class="muted">Oznacz, jak leżał zakup — aplikacja wykorzysta to przy kolejnych rekomendacjach.</p>
         <div id="historyList" class="list"></div>
     </section>
 </main>
@@ -273,12 +301,28 @@
 <script>
     let activeMode = 'MANUAL';
 
+    const sizeLabels = {
+        XS: 'XS (34)',
+        S: 'S (36)',
+        M: 'M (38)',
+        L: 'L (40)',
+        XL: 'XL (42)'
+    };
+
     const feedbackLabels = {
         TOO_TIGHT: 'za ciasne',
         SLIGHTLY_TIGHT: 'lekko za ciasne',
         PERFECT: 'idealne',
         SLIGHTLY_LOOSE: 'lekko za luźne',
         TOO_LOOSE: 'za luźne'
+    };
+
+    const areaLabels = {
+        GENERAL: '',
+        BUST: ' · w biuście',
+        WAIST: ' · w talii',
+        HIPS: ' · w biodrach',
+        LENGTH: ' · na długość'
     };
 
     const tabManual = document.getElementById('tabManual');
@@ -310,8 +354,9 @@
         items.forEach(item => {
             const div = document.createElement('div');
             div.className = 'item';
+            const area = areaLabels[item.fitArea || 'GENERAL'] || '';
             div.innerHTML = `
-                <span><strong>${item.brand}</strong> · ${item.category} · <strong>${item.size}</strong> (${feedbackLabels[item.fitFeedback]})</span>
+                <span><strong>${item.brand}</strong> · ${item.category} · <strong>${sizeLabels[item.size] || item.size}</strong> (${feedbackLabels[item.fitFeedback]}${area})</span>
                 <button class="secondary" onclick="deleteWardrobe(${item.id})">Usuń</button>
             `;
             container.appendChild(div);
@@ -335,10 +380,12 @@
             div.innerHTML = `
                 <span>
                     <strong>${item.targetBrand}</strong> — ${item.targetName}
-                    → <strong>${item.recommendedSize}</strong> (${item.confidencePercent}% ${item.confidenceLevel})${outcome}
+                    → <strong>${sizeLabels[item.recommendedSize] || item.recommendedSize}</strong> (${item.confidencePercent}% ${item.confidenceLevel})${outcome}
                 </span>
                 <span>
                     <button class="secondary" onclick="markOutcome(${item.id}, 'PASUJE')">Pasuje</button>
+                    <button class="secondary" onclick="markOutcome(${item.id}, 'ZA_CIASNE')">Za ciasne</button>
+                    <button class="secondary" onclick="markOutcome(${item.id}, 'ZA_LUZNE')">Za luźne</button>
                     <button class="secondary" onclick="markOutcome(${item.id}, 'ZWROT')">Zwrot</button>
                 </span>
             `;
@@ -364,7 +411,8 @@
                 brand: document.getElementById('wBrand').value,
                 category: document.getElementById('wCategory').value,
                 size: document.getElementById('wSize').value,
-                fitFeedback: document.getElementById('wFeedback').value
+                fitFeedback: document.getElementById('wFeedback').value,
+                fitArea: document.getElementById('wFitArea').value
             })
         });
         document.getElementById('wBrand').value = '';
@@ -405,20 +453,27 @@
         }
 
         const rec = data.recommendation;
-        const alt = rec.alternativeSize ? ` (alternatywa: <strong>${rec.alternativeSize}</strong>)` : '';
+        const sizeLabel = sizeLabels[rec.recommendedSize] || rec.recommendedSize;
+        const altBlock = rec.alternativeFitDescription
+            ? `<div class="fit-option alt">${rec.alternativeFitDescription}</div>`
+            : '';
         const notes = rec.riskNotes.length
             ? `<ul>${rec.riskNotes.map(n => `<li>${n}</li>`).join('')}</ul>`
-            : '<p class="muted">Brak dodatkowych ryzyk.</p>';
+            : '';
 
         resultBox.innerHTML = `
             <div class="result-box">
                 <div>
-                    <span class="size-big">${rec.recommendedSize}</span>${alt}
+                    <span class="size-big">${sizeLabel}</span>
                     <span class="badge ${rec.confidenceLevel}">${rec.confidencePercent}% ${rec.confidenceLevel}</span>
                 </div>
                 <p class="muted">
                     Produkt: ${data.analyzedProduct.brand} · ${data.analyzedProduct.category} · krój ${data.analyzedProduct.cut} · elastyczność ${data.analyzedProduct.stretch}
                 </p>
+                <div class="fit-compare">
+                    <div class="fit-option primary">${rec.primaryFitDescription}</div>
+                    ${altBlock}
+                </div>
                 ${notes}
             </div>
         `;

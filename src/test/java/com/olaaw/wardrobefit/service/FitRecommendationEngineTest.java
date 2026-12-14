@@ -2,6 +2,7 @@ package com.olaaw.wardrobefit.service;
 
 import com.olaaw.wardrobefit.model.ConfidenceLevel;
 import com.olaaw.wardrobefit.model.FabricStretch;
+import com.olaaw.wardrobefit.model.FitArea;
 import com.olaaw.wardrobefit.model.FitFeedback;
 import com.olaaw.wardrobefit.model.FitPreference;
 import com.olaaw.wardrobefit.model.FitRecommendation;
@@ -17,6 +18,7 @@ import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -108,5 +110,28 @@ class FitRecommendationEngineTest {
 
         assertEquals(StandardSize.S, fittedResult.recommendedSize());
         assertEquals(StandardSize.M, fittedResult.getAlternativeSize().orElse(null));
+        assertNotNull(fittedResult.primaryFitDescription());
+        assertNotNull(fittedResult.alternativeFitDescription());
+        assertTrue(fittedResult.alternativeFitDescription().contains("luźniejsze"));
+    }
+
+    @Test
+    void incorporatesFitAreaAndLearnedHistorySignals() {
+        List<ReferenceGarment> wardrobe = List.of(
+                new ReferenceGarment("Mohito", GarmentCategory.DRESS, StandardSize.M, FitFeedback.SLIGHTLY_TIGHT, FitArea.HIPS),
+                new ReferenceGarment("Reserved", GarmentCategory.TOP, StandardSize.M, FitFeedback.PERFECT)
+        );
+        List<ReferenceGarment> history = List.of(
+                new ReferenceGarment("Mohito", GarmentCategory.DRESS, StandardSize.L, FitFeedback.PERFECT)
+        );
+        TargetProduct target = new TargetProduct(
+                "Mohito", "Sukienka", GarmentCategory.DRESS, GarmentCut.SLIM, FabricStretch.NONE
+        );
+
+        FitRecommendation result = engine.recommend(wardrobe, history, FitPreference.REGULAR, target);
+
+        assertEquals(StandardSize.L, result.recommendedSize());
+        assertTrue(result.riskNotes().stream().anyMatch(note -> note.contains("w biodrach")));
+        assertTrue(result.riskNotes().stream().anyMatch(note -> note.contains("historię")));
     }
 }

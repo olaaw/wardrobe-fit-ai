@@ -1,5 +1,13 @@
 const API_BASE = 'http://localhost:8080';
 
+const sizeLabels = {
+    XS: 'XS (34)',
+    S: 'S (36)',
+    M: 'M (38)',
+    L: 'L (40)',
+    XL: 'XL (42)'
+};
+
 function extractProductTextFromPage() {
     const host = window.location.hostname.replace(/^www\./, '');
     const h1 = document.querySelector('h1')?.innerText?.trim() || '';
@@ -35,7 +43,7 @@ async function prefillFromActiveTab() {
             textarea.value = results[0].result;
         }
     } catch {
-        // Ignore pages where scripting is restricted (e.g. chrome:// URLs)
+        // Ignore pages where scripting is restricted
     }
 }
 
@@ -67,18 +75,23 @@ document.getElementById('checkBtn').addEventListener('click', async () => {
         }
 
         const rec = data.recommendation;
-        const alt = rec.alternativeSize ? ` (lub ${rec.alternativeSize})` : '';
+        const sizeLabel = sizeLabels[rec.recommendedSize] || rec.recommendedSize;
+        const altBlock = rec.alternativeFitDescription
+            ? `<p class="fit-note alt">${rec.alternativeFitDescription}</p>`
+            : '';
         const notes = rec.riskNotes.length
             ? `<ul>${rec.riskNotes.map(n => `<li>${n}</li>`).join('')}</ul>`
-            : '<p class="muted">Brak dodatkowych ryzyk.</p>';
+            : '';
 
         resultBox.innerHTML = `
             <div class="result">
                 <div class="size-row">
-                    <span class="size-big">${rec.recommendedSize}${alt}</span>
+                    <span class="size-big">${sizeLabel}</span>
                     <span class="badge ${rec.confidenceLevel}">${rec.confidencePercent}% ${rec.confidenceLevel}</span>
                 </div>
                 <p class="muted">${data.analyzedProduct.brand} · ${data.analyzedProduct.category} · ${data.analyzedProduct.cut} · ${data.analyzedProduct.stretch}</p>
+                <p class="fit-note primary">${rec.primaryFitDescription}</p>
+                ${altBlock}
                 ${notes}
             </div>
         `;

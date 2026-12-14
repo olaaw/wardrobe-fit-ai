@@ -1,5 +1,6 @@
 package com.olaaw.wardrobefit.api;
 
+import com.olaaw.wardrobefit.model.FitArea;
 import com.olaaw.wardrobefit.model.FitFeedback;
 import com.olaaw.wardrobefit.model.GarmentCategory;
 import com.olaaw.wardrobefit.model.StandardSize;
@@ -10,6 +11,7 @@ public record AddWardrobeItemRequest(
         @NotBlank(message = "Brand is required") String brand,
         @NotNull(message = "Category is required") GarmentCategory category,
         @NotNull(message = "Size is required") StandardSize size,
-        @NotNull(message = "Fit feedback is required") FitFeedback fitFeedback
+        @NotNull(message = "Fit feedback is required") FitFeedback fitFeedback,
+        FitArea fitArea
 ) {
 }

@@ -38,7 +38,8 @@ public class WardrobeController {
                 request.brand().trim(),
                 request.category(),
                 request.size(),
-                request.fitFeedback()
+                request.fitFeedback(),
+                request.fitArea()
         );
         return repository.save(entity);
     }

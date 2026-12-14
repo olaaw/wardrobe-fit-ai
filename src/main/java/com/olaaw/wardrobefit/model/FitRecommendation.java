@@ -5,13 +5,16 @@ import java.util.Objects;
 import java.util.Optional;
 
 /**
- * Result of size prediction including margin of error and risk notes.
+ * Result of size prediction including clear comfort comparison,
+ * confidence score, and targeted risk notes.
  */
 public record FitRecommendation(
         StandardSize recommendedSize,
         StandardSize alternativeSize,
         int confidencePercent,
         ConfidenceLevel confidenceLevel,
+        String primaryFitDescription,
+        String alternativeFitDescription,
         List<String> riskNotes
 ) {
     public FitRecommendation {

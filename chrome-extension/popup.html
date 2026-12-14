@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+    <meta charset="UTF-8">
+    <title>Wardrobe Fit AI</title>
+    <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+    <div class="header">
+        <h1>Wardrobe Fit AI</h1>
+        <a class="link" href="http://localhost:8080" target="_blank">Moja szafa →</a>
+    </div>
+
+    <div class="card">
+        <label for="productText">Wykryty produkt ze strony (możesz edytować):</label>
+        <textarea id="productText" placeholder="Otwórz stronę produktu w sklepie lub wpisz opis..."></textarea>
+
+        <label for="preference">Preferencja kroju:</label>
+        <select id="preference">
+            <option value="FITTED">Bardziej dopasowane</option>
+            <option value="REGULAR" selected>Standardowo</option>
+            <option value="RELAXED">Luźniejsze</option>
+        </select>
+
+        <button id="checkBtn">Dobierz rozmiar</button>
+
+        <div id="errorBox" class="error"></div>
+        <div id="resultBox"></div>
+    </div>
+
+    <script src="popup.js"></script>
+</body>
+</html>

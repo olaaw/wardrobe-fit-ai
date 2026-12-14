@@ -1,0 +1,123 @@
+body {
+    margin: 0;
+    width: 360px;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    background: #f6f5f2;
+    color: #1f2421;
+    padding: 14px;
+    box-sizing: border-box;
+}
+
+.header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 10px;
+}
+
+.header h1 {
+    margin: 0;
+    font-size: 1rem;
+}
+
+.link {
+    font-size: 0.78rem;
+    color: #2d5a4c;
+    text-decoration: none;
+    font-weight: 600;
+}
+
+.card {
+    background: #ffffff;
+    border: 1px solid #e3e1dc;
+    border-radius: 10px;
+    padding: 12px;
+}
+
+label {
+    display: block;
+    font-size: 0.78rem;
+    color: #646b67;
+    margin: 8px 0 4px;
+}
+
+textarea, select {
+    width: 100%;
+    padding: 8px;
+    border: 1px solid #e3e1dc;
+    border-radius: 7px;
+    font-size: 0.85rem;
+    font-family: inherit;
+    box-sizing: border-box;
+}
+
+textarea {
+    min-height: 76px;
+    resize: vertical;
+}
+
+button {
+    width: 100%;
+    margin-top: 10px;
+    padding: 9px 12px;
+    border: none;
+    border-radius: 7px;
+    background: #2d5a4c;
+    color: #fff;
+    font-weight: 600;
+    cursor: pointer;
+    font-size: 0.9rem;
+}
+
+button:hover {
+    background: #214439;
+}
+
+.result {
+    margin-top: 12px;
+    padding: 10px;
+    background: #faf9f6;
+    border: 1px solid #e3e1dc;
+    border-radius: 8px;
+}
+
+.size-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.size-big {
+    font-size: 1.5rem;
+    font-weight: 700;
+}
+
+.badge {
+    padding: 2px 8px;
+    border-radius: 999px;
+    color: #fff;
+    font-size: 0.74rem;
+    font-weight: 600;
+}
+
+.HIGH { background: #1f7a4c; }
+.MEDIUM { background: #b87314; }
+.LOW { background: #b63b3b; }
+
+.muted {
+    color: #646b67;
+    font-size: 0.78rem;
+    margin: 6px 0 0;
+}
+
+.error {
+    color: #b63b3b;
+    font-size: 0.82rem;
+    margin-top: 8px;
+}
+
+ul {
+    margin: 6px 0 0 16px;
+    padding: 0;
+    font-size: 0.8rem;
+}

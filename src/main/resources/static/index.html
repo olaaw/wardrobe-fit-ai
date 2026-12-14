@@ -60,8 +60,29 @@
             font-size: 0.95rem;
             font-family: inherit;
         }
-        textarea { min-height: 76px; resize: vertical; }
+        textarea { min-height: 82px; resize: vertical; }
         .row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+        .tabs {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 8px;
+            margin: 12px 0 6px;
+        }
+        .tab-btn {
+            margin-top: 0;
+            padding: 8px 12px;
+            background: #efede8;
+            color: var(--text);
+            border: 1px solid var(--border);
+            font-weight: 600;
+            font-size: 0.88rem;
+        }
+        .tab-btn.active {
+            background: var(--accent);
+            color: #fff;
+            border-color: var(--accent);
+        }
+        .hidden { display: none; }
         button {
             margin-top: 14px;
             padding: 10px 16px;
@@ -90,6 +111,7 @@
             border: 1px solid var(--border);
             border-radius: 8px;
             font-size: 0.9rem;
+            gap: 10px;
         }
         .result-box {
             margin-top: 16px;
@@ -175,11 +197,58 @@
 
     <section class="card">
         <h2>2. Sprawdź produkt ze sklepu</h2>
-        <p class="muted">Wklej opis ze strony sklepu (np. Mohito) — system sam wykryje markę, krój i elastan.</p>
+        <p class="muted">Wybierz parametry szybko ręcznie albo wklej opis ze sklepu (tryb AI).</p>
+
+        <div class="tabs">
+            <button type="button" id="tabManual" class="tab-btn active">Wybierz szybko ręcznie</button>
+            <button type="button" id="tabAi" class="tab-btn">Wklej opis (AI)</button>
+        </div>
 
         <form id="recommendForm">
-            <label>Opis produktu ze sklepu</label>
-            <textarea id="rawDescription" placeholder="np. Mohito sukienka ołówkowa dopasowana, 98% bawełna, 2% elastan"></textarea>
+            <div id="manualFields">
+                <div class="row">
+                    <div>
+                        <label>Marka sklepu</label>
+                        <input id="tBrand" placeholder="np. Mohito, Zara, Mango" value="Mohito">
+                    </div>
+                    <div>
+                        <label>Nazwa produktu (opcjonalnie)</label>
+                        <input id="tName" placeholder="np. Sukienka ołówkowa">
+                    </div>
+                </div>
+                <div class="row">
+                    <div>
+                        <label>Kategoria</label>
+                        <select id="tCategory">
+                            <option value="DRESS">Sukienka</option>
+                            <option value="TOP">Bluzka / Koszula</option>
+                            <option value="BLAZER">Marynarka</option>
+                            <option value="TROUSERS">Spodnie</option>
+                            <option value="SKIRT">Spódnica</option>
+                            <option value="COAT">Płaszcz</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label>Krój</label>
+                        <select id="tCut">
+                            <option value="SLIM">Dopasowany (Slim)</option>
+                            <option value="REGULAR" selected>Standardowy (Regular)</option>
+                            <option value="OVERSIZE">Luźny (Oversize)</option>
+                        </select>
+                    </div>
+                </div>
+                <label>Elastyczność materiału</label>
+                <select id="tStretch">
+                    <option value="NONE">Brak elastanu (sztywny materiał)</option>
+                    <option value="LOW" selected>Niska (np. 1–4% elastanu)</option>
+                    <option value="HIGH">Wysoka (dzianina / bardzo elastyczne)</option>
+                </select>
+            </div>
+
+            <div id="aiFields" class="hidden">
+                <label>Opis produktu ze sklepu</label>
+                <textarea id="rawDescription" placeholder="np. Mohito sukienka ołówkowa dopasowana, 98% bawełna, 2% elastan"></textarea>
+            </div>
 
             <label>Jak lubisz nosić ubrania?</label>
             <select id="preference">
@@ -202,6 +271,8 @@
 </main>
 
 <script>
+    let activeMode = 'MANUAL';
+
     const feedbackLabels = {
         TOO_TIGHT: 'za ciasne',
         SLIGHTLY_TIGHT: 'lekko za ciasne',
@@ -209,6 +280,27 @@
         SLIGHTLY_LOOSE: 'lekko za luźne',
         TOO_LOOSE: 'za luźne'
     };
+
+    const tabManual = document.getElementById('tabManual');
+    const tabAi = document.getElementById('tabAi');
+    const manualFields = document.getElementById('manualFields');
+    const aiFields = document.getElementById('aiFields');
+
+    tabManual.addEventListener('click', () => {
+        activeMode = 'MANUAL';
+        tabManual.classList.add('active');
+        tabAi.classList.remove('active');
+        manualFields.classList.remove('hidden');
+        aiFields.classList.add('hidden');
+    });
+
+    tabAi.addEventListener('click', () => {
+        activeMode = 'AI';
+        tabAi.classList.add('active');
+        tabManual.classList.remove('active');
+        aiFields.classList.remove('hidden');
+        manualFields.classList.add('hidden');
+    });
 
     async function loadWardrobe() {
         const res = await fetch('/api/wardrobe');
@@ -286,13 +378,24 @@
         errorBox.textContent = '';
         resultBox.innerHTML = '';
 
+        const payload = activeMode === 'AI'
+            ? {
+                rawDescription: document.getElementById('rawDescription').value,
+                preference: document.getElementById('preference').value
+            }
+            : {
+                brand: document.getElementById('tBrand').value,
+                name: document.getElementById('tName').value,
+                category: document.getElementById('tCategory').value,
+                cut: document.getElementById('tCut').value,
+                stretch: document.getElementById('tStretch').value,
+                preference: document.getElementById('preference').value
+            };
+
         const res = await fetch('/api/recommendations', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-                rawDescription: document.getElementById('rawDescription').value,
-                preference: document.getElementById('preference').value
-            })
+            body: JSON.stringify(payload)
         });
 
         const data = await res.json();
@@ -314,7 +417,7 @@
                     <span class="badge ${rec.confidenceLevel}">${rec.confidencePercent}% ${rec.confidenceLevel}</span>
                 </div>
                 <p class="muted">
-                    Wykryto: ${data.analyzedProduct.brand} · ${data.analyzedProduct.category} · krój ${data.analyzedProduct.cut} · elastyczność ${data.analyzedProduct.stretch} (${data.parserMode})
+                    Produkt: ${data.analyzedProduct.brand} · ${data.analyzedProduct.category} · krój ${data.analyzedProduct.cut} · elastyczność ${data.analyzedProduct.stretch}
                 </p>
                 ${notes}
             </div>

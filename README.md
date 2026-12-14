@@ -39,6 +39,12 @@ mvn spring-boot:run
 mvn test
 ```
 
+## Chrome / Edge Browser Extension (Manifest V3)
+1. Start the backend server (`mvn spring-boot:run`).
+2. Open `chrome://extensions` (or `edge://extensions`) and enable **Developer mode**.
+3. Click **Load unpacked** and select the `chrome-extension/` folder.
+4. Open any store product page (e.g. Mohito, Zara, Reserved) and click the **Wardrobe Fit AI** extension icon to get a size prediction directly on the page.
+
 ## Main API Endpoints
 - `GET /api/wardrobe` — list saved reference garments
 - `POST /api/wardrobe` — add a reference garment

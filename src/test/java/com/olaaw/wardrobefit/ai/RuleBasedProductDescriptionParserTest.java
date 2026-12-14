@@ -3,6 +3,7 @@ package com.olaaw.wardrobefit.ai;
 import com.olaaw.wardrobefit.model.FabricStretch;
 import com.olaaw.wardrobefit.model.GarmentCategory;
 import com.olaaw.wardrobefit.model.GarmentCut;
+import com.olaaw.wardrobefit.model.GarmentSilhouette;
 import com.olaaw.wardrobefit.model.TargetProduct;
 import org.junit.jupiter.api.Test;
 
@@ -34,5 +35,15 @@ class RuleBasedProductDescriptionParserTest {
         assertEquals(GarmentCategory.TOP, product.category());
         assertEquals(GarmentCut.OVERSIZE, product.cut());
         assertEquals(FabricStretch.NONE, product.stretch());
+    }
+
+    @Test
+    void detectsSilhouetteAndModelHeightFromDescription() {
+        TargetProduct product = parser.parse(
+                "Mohito sukienka rozkloszowana, modelka ma 176 cm i nosi S"
+        );
+
+        assertEquals(GarmentSilhouette.FLARED_A_LINE, product.silhouette());
+        assertEquals(176, product.modelHeightCm());
     }
 }

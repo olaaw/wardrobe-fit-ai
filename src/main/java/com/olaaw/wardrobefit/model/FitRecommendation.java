@@ -6,7 +6,7 @@ import java.util.Optional;
 
 /**
  * Result of size prediction including clear comfort comparison,
- * confidence score, and targeted risk notes.
+ * body/style match advice, height length guidance, and risk notes.
  */
 public record FitRecommendation(
         StandardSize recommendedSize,
@@ -15,6 +15,8 @@ public record FitRecommendation(
         ConfidenceLevel confidenceLevel,
         String primaryFitDescription,
         String alternativeFitDescription,
+        String styleMatchAdvice,
+        String lengthAdvice,
         List<String> riskNotes
 ) {
     public FitRecommendation {

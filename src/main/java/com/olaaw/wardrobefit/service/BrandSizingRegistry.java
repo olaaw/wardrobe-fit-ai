@@ -10,14 +10,20 @@ import java.util.Map;
  */
 public class BrandSizingRegistry {
 
-    private static final Map<String, Double> DEFAULT_OFFSETS = Map.of(
-            "MOHITO", 0.0,
-            "RESERVED", 0.0,
-            "ZARA", 0.25,
-            "MANGO", 0.15,
-            "H&M", -0.20,
-            "HOUSE", -0.10,
-            "CROPP", -0.10
+    private static final Map<String, Double> DEFAULT_OFFSETS = Map.ofEntries(
+            Map.entry("MOHITO", 0.0),
+            Map.entry("RESERVED", 0.0),
+            Map.entry("ZARA", 0.25),
+            Map.entry("MANGO", 0.15),
+            Map.entry("STRADIVARIUS", 0.20),
+            Map.entry("BERSHKA", 0.25),
+            Map.entry("PULL&BEAR", 0.10),
+            Map.entry("SINSAY", -0.05),
+            Map.entry("H&M", -0.20),
+            Map.entry("HOUSE", -0.10),
+            Map.entry("CROPP", -0.10),
+            Map.entry("MASSIMO DUTTI", 0.10),
+            Map.entry("MEDICINE", 0.0)
     );
 
     private final Map<String, Double> brandOffsets;

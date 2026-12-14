@@ -1,15 +1,19 @@
 package com.olaaw.wardrobefit.service;
 
+import com.olaaw.wardrobefit.model.BodyType;
 import com.olaaw.wardrobefit.model.ConfidenceLevel;
 import com.olaaw.wardrobefit.model.FabricStretch;
 import com.olaaw.wardrobefit.model.FitArea;
 import com.olaaw.wardrobefit.model.FitFeedback;
 import com.olaaw.wardrobefit.model.FitPreference;
 import com.olaaw.wardrobefit.model.FitRecommendation;
+import com.olaaw.wardrobefit.model.GarmentCategory;
 import com.olaaw.wardrobefit.model.GarmentCut;
+import com.olaaw.wardrobefit.model.GarmentSilhouette;
 import com.olaaw.wardrobefit.model.ReferenceGarment;
 import com.olaaw.wardrobefit.model.StandardSize;
 import com.olaaw.wardrobefit.model.TargetProduct;
+import com.olaaw.wardrobefit.model.UserProfile;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -17,9 +21,9 @@ import java.util.Objects;
 import java.util.stream.Collectors;
 
 /**
- * Core sizing engine that predicts clothing size from existing wardrobe items
- * and past fit outcomes without requiring body measurements, returning clear
- * comfort comparisons and targeted risk notes.
+ * Core sizing engine that predicts clothing size from existing wardrobe items,
+ * height, body type (or inferred proportions), and past fit outcomes without
+ * requiring body measurements.
  */
 public class FitRecommendationEngine {
 
@@ -39,7 +43,7 @@ public class FitRecommendationEngine {
             FitPreference preference,
             TargetProduct target
     ) {
-        return recommend(wardrobe, List.of(), preference, target);
+        return recommend(wardrobe, List.of(), UserProfile.defaultProfile(), preference, target);
     }
 
     public FitRecommendation recommend(
@@ -48,20 +52,35 @@ public class FitRecommendationEngine {
             FitPreference preference,
             TargetProduct target
     ) {
+        return recommend(wardrobe, learnedHistory, UserProfile.defaultProfile(), preference, target);
+    }
+
+    public FitRecommendation recommend(
+            List<ReferenceGarment> wardrobe,
+            List<ReferenceGarment> learnedHistory,
+            UserProfile userProfile,
+            FitPreference preference,
+            TargetProduct target
+    ) {
         if (wardrobe == null || wardrobe.isEmpty()) {
             throw new IllegalArgumentException("At least one reference garment is required");
         }
         Objects.requireNonNull(preference, "Fit preference cannot be null");
         Objects.requireNonNull(target, "Target product cannot be null");
+
         List<ReferenceGarment> historySignals = learnedHistory == null ? List.of() : learnedHistory;
+        UserProfile profile = userProfile != null ? userProfile : UserProfile.defaultProfile();
+        BodyType effectiveBodyType = resolveEffectiveBodyType(profile.bodyType(), wardrobe);
 
         double baselineRank = calculateWeightedBaseline(wardrobe, historySignals, target);
         double targetBrandOffset = brandRegistry.getBrandOffset(target.brand());
+        double silhouetteOffset = calculateSilhouetteBodyOffset(effectiveBodyType, target);
 
         double adjustedRank = baselineRank
                 + targetBrandOffset
                 + target.cut().getCutOffset()
                 + target.stretch().getStretchOffset()
+                + silhouetteOffset
                 + preference.getPreferenceOffset();
 
         int roundedRank = (int) Math.round(adjustedRank);
@@ -77,6 +96,8 @@ public class FitRecommendationEngine {
         String alternativeFitDescription = buildAlternativeFitDescription(
                 recommendedSize, alternativeSize, target, tightAreaHint
         );
+        String styleMatchAdvice = buildStyleMatchAdvice(profile.bodyType(), effectiveBodyType, target);
+        String lengthAdvice = buildLengthAdvice(profile.heightCm(), target);
         List<String> riskNotes = buildRiskNotes(wardrobe, historySignals, target, tightAreaHint);
 
         return new FitRecommendation(
@@ -86,8 +107,119 @@ public class FitRecommendationEngine {
                 ConfidenceLevel.fromPercent(confidencePercent),
                 primaryFitDescription,
                 alternativeFitDescription,
+                styleMatchAdvice,
+                lengthAdvice,
                 riskNotes
         );
+    }
+
+    /**
+     * Suggests the safest, most flattering clothing cuts for the user
+     * based on height and body type (or inferred wardrobe signals).
+     */
+    public List<String> suggestBestClothingChoices(List<ReferenceGarment> wardrobe, UserProfile userProfile) {
+        UserProfile profile = userProfile != null ? userProfile : UserProfile.defaultProfile();
+        List<ReferenceGarment> items = wardrobe == null ? List.of() : wardrobe;
+        BodyType effectiveBodyType = resolveEffectiveBodyType(profile.bodyType(), items);
+
+        List<String> suggestions = new ArrayList<>();
+
+        switch (effectiveBodyType) {
+            case PEAR -> {
+                suggestions.add("Sukienki i spódnice rozkloszowane (litera A) lub kopertowe — dają komfort w biodrach i podkreślają talię.");
+                suggestions.add("Spodnie z wyższym stanem i dodatkiem elastanu (min. 2%) lub fason wide-leg / mom fit.");
+                suggestions.add("Góry z ciekawym dekoltem, bufkami lub marynarki z zaznaczonymi ramionami dla wyrównania proporcji.");
+            }
+            case INVERTED_TRIANGLE -> {
+                suggestions.add("Dekolty w serek (V-neck) i kopertowe bluzki — optycznie wysmuklają górę i dają zapas w biuście.");
+                suggestions.add("Sukienki i spódnice o kroju trapezowym lub plisowanym, które dodają lekkości w biodrach.");
+                suggestions.add("Unikaj sztywnych marynarek bez elastanu przy dopasowanym kroju — szukaj miękkich tkanin lub wiązania w talii.");
+            }
+            case APPLE -> {
+                suggestions.add("Sukienki kopertowe, odcinane pod biustem (empire) lub o kroju litery A — nie opinają talii.");
+                suggestions.add("Bluzki o luźniejszym kroju (regular/oversize) z lejącej wiskozy lub dzianiny.");
+                suggestions.add("Spodnie z elastycznym pasem lub średnim stanem i prostą nogawką.");
+            }
+            case HOURGLASS -> {
+                suggestions.add("Fasony podkreślające talię: sukienki kopertowe, z paskiem lub dopasowane z dodatkiem elastanu.");
+                suggestions.add("Spodnie z wysokim stanem i marynarki lekko taliowane.");
+                suggestions.add("Unikaj bardzo sztywnych fasonów oversize bez zaznaczonej talii, jeśli chcesz podkreślić proporcje.");
+            }
+            case RECTANGLE -> {
+                suggestions.add("Sukienki z wiązaniem w talii, falbaną lub rozkloszowanym dołem, które budują linię talii.");
+                suggestions.add("Marynarki dwurzędowe i koszule wkładane w spodnie z wyższym stanem.");
+                suggestions.add("Fasony pudełkowe i proste świetnie leżą na Twojej sylwetce bez poprawek.");
+            }
+            case UNKNOWN -> {
+                suggestions.add("Najbezpieczniejszy wybór bez ryzyka zwrotu: sukienki kopertowe lub rozkloszowane z 2–5% elastanu.");
+                suggestions.add("Bluzki o kroju regularnym lub lekko luźnym — łatwiej dopasowują się do różnych proporcji.");
+                suggestions.add("Dodaj do szafy choć jedno ubranie, które było za ciasne lub idealne (z zaznaczeniem miejsca), a zawęzimy fasony jeszcze dokładniej.");
+            }
+        }
+
+        if (profile.heightCm() != null) {
+            if (profile.heightCm() < 162) {
+                suggestions.add("Przy wzroście " + profile.heightCm() + " cm szukaj długości mini/midi (maxi często wymagają skrócenia) oraz spodni typu ankle / 7/8.");
+            } else if (profile.heightCm() > 174) {
+                suggestions.add("Przy wzroście " + profile.heightCm() + " cm zwracaj uwagę na długość rękawów i nogawek (szukaj linii Tall lub fasonów midi/maxi).");
+            }
+        }
+
+        return suggestions;
+    }
+
+    private BodyType resolveEffectiveBodyType(BodyType declared, List<ReferenceGarment> wardrobe) {
+        if (declared != null && declared != BodyType.UNKNOWN) {
+            return declared;
+        }
+        boolean tightHips = wardrobe.stream().anyMatch(g ->
+                g.fitArea() == FitArea.HIPS
+                        && (g.fitFeedback() == FitFeedback.TOO_TIGHT || g.fitFeedback() == FitFeedback.SLIGHTLY_TIGHT));
+        if (tightHips) {
+            return BodyType.PEAR;
+        }
+        boolean tightBust = wardrobe.stream().anyMatch(g ->
+                g.fitArea() == FitArea.BUST
+                        && (g.fitFeedback() == FitFeedback.TOO_TIGHT || g.fitFeedback() == FitFeedback.SLIGHTLY_TIGHT));
+        if (tightBust) {
+            return BodyType.INVERTED_TRIANGLE;
+        }
+        boolean tightWaist = wardrobe.stream().anyMatch(g ->
+                g.fitArea() == FitArea.WAIST
+                        && (g.fitFeedback() == FitFeedback.TOO_TIGHT || g.fitFeedback() == FitFeedback.SLIGHTLY_TIGHT));
+        if (tightWaist) {
+            return BodyType.APPLE;
+        }
+        return BodyType.UNKNOWN;
+    }
+
+    private double calculateSilhouetteBodyOffset(BodyType bodyType, TargetProduct target) {
+        GarmentSilhouette silhouette = target.silhouette();
+        boolean lowerBodyGarment = target.category() == GarmentCategory.DRESS
+                || target.category() == GarmentCategory.SKIRT
+                || target.category() == GarmentCategory.TROUSERS;
+
+        if (bodyType == BodyType.PEAR && lowerBodyGarment) {
+            if (silhouette == GarmentSilhouette.FLARED_A_LINE || silhouette == GarmentSilhouette.WRAP) {
+                return -0.25;
+            }
+            if (silhouette == GarmentSilhouette.FITTED_PENCIL && target.stretch() == FabricStretch.NONE) {
+                return 0.25;
+            }
+        }
+
+        if (bodyType == BodyType.INVERTED_TRIANGLE
+                && (target.category() == GarmentCategory.TOP || target.category() == GarmentCategory.BLAZER)) {
+            if (silhouette == GarmentSilhouette.FITTED_PENCIL && target.stretch() == FabricStretch.NONE) {
+                return 0.25;
+            }
+        }
+
+        if (bodyType == BodyType.APPLE && silhouette == GarmentSilhouette.WRAP) {
+            return -0.15;
+        }
+
+        return 0.0;
     }
 
     private double calculateWeightedBaseline(
@@ -105,7 +237,6 @@ public class FitRecommendationEngine {
             totalWeight += weight;
         }
 
-        // Confirmed past outcomes carry slightly higher calibration weight.
         for (ReferenceGarment historical : historySignals) {
             double weight = computeWeight(historical, target, 1.3);
             double normalizedRank = historical.effectiveSizeRank() - brandRegistry.getBrandOffset(historical.brand());
@@ -249,6 +380,58 @@ public class FitRecommendationEngine {
         }
     }
 
+    private String buildStyleMatchAdvice(BodyType declaredBodyType, BodyType effectiveBodyType, TargetProduct target) {
+        GarmentSilhouette silhouette = target.silhouette();
+        String prefix = declaredBodyType == BodyType.UNKNOWN && effectiveBodyType != BodyType.UNKNOWN
+                ? "Na podstawie Twojej szafy (" + effectiveBodyType.getPolishLabel() + "): "
+                : "";
+
+        if (effectiveBodyType == BodyType.PEAR) {
+            if (silhouette == GarmentSilhouette.FLARED_A_LINE || silhouette == GarmentSilhouette.WRAP) {
+                return prefix + "bardzo dobry fason — daje swobodę w biodrach i podkreśla talię.";
+            }
+            if (silhouette == GarmentSilhouette.FITTED_PENCIL && target.stretch() == FabricStretch.NONE) {
+                return prefix + "fason ołówkowy bez elastanu jest wymagający w biodrach — bezpieczniejszy będzie krój rozkloszowany lub kopertowy.";
+            }
+        }
+
+        if (effectiveBodyType == BodyType.INVERTED_TRIANGLE && silhouette == GarmentSilhouette.WRAP) {
+            return prefix + "świetny fason kopertowy — dobrze układa się w biuście i równoważy ramiona.";
+        }
+
+        if (effectiveBodyType == BodyType.APPLE
+                && (silhouette == GarmentSilhouette.WRAP || silhouette == GarmentSilhouette.FLARED_A_LINE)) {
+            return prefix + "korzystny fason — nie opina talii i ładnie układa się na sylwetce.";
+        }
+
+        if (silhouette == GarmentSilhouette.WRAP || silhouette == GarmentSilhouette.FLARED_A_LINE) {
+            return "Uniwersalny, bezpieczny fason — dobrze dopasowuje się do różnych sylwetek.";
+        }
+
+        return null;
+    }
+
+    private String buildLengthAdvice(Integer userHeightCm, TargetProduct target) {
+        if (userHeightCm == null) {
+            return null;
+        }
+        int referenceModelHeight = target.modelHeightCm() != null ? target.modelHeightCm() : 175;
+        int diff = referenceModelHeight - userHeightCm;
+        String modelLabel = target.modelHeightCm() != null
+                ? "Modelka ze sklepu ma " + referenceModelHeight + " cm"
+                : "Standardowa modelka w sklepie ma ok. " + referenceModelHeight + " cm";
+
+        if (diff >= 10) {
+            int approxExtraCm = Math.max(4, diff / 2);
+            return modelLabel + ", a Ty " + userHeightCm + " cm — ubranie będzie na Tobie ok. "
+                    + approxExtraCm + " cm dłuższe (zwróć uwagę na długość spódnicy/sukienki i rękawów).";
+        }
+        if (diff <= -5) {
+            return modelLabel + ", a Ty " + userHeightCm + " cm — przy Twoim wzroście długość może wypaść nieco krócej niż na zdjęciu.";
+        }
+        return "Twój wzrost (" + userHeightCm + " cm) jest zbliżony do wzrostu modelki — długość powinna wypaść podobnie jak na zdjęciu.";
+    }
+
     private List<String> buildRiskNotes(
             List<ReferenceGarment> wardrobe,
             List<ReferenceGarment> historySignals,
@@ -259,7 +442,7 @@ public class FitRecommendationEngine {
 
         if (target.stretch() == FabricStretch.NONE && target.cut() == GarmentCut.SLIM) {
             String area = tightAreaHint.isBlank() ? "w newralgicznych miejscach" : tightAreaHint;
-            notes.add("Brak elastanu i dopasowany krój (SLIM) — " + area + " materiał nie ustąpi w ruchu.");
+            notes.add("Brak elastanu i dopasowany krój — " + area + " materiał nie ustąpi w ruchu.");
         } else if (target.stretch() == FabricStretch.NONE) {
             notes.add("Sztywny materiał bez elastanu — mniejsza tolerancja na różnice w wymiarach.");
         }
@@ -271,7 +454,7 @@ public class FitRecommendationEngine {
         boolean hasSameCategory = wardrobe.stream().anyMatch(g -> g.category() == target.category())
                 || historySignals.stream().anyMatch(g -> g.category() == target.category());
         if (!hasSameCategory) {
-            notes.add("Brak ubrań z tej samej kategorii (" + target.category() + ") w Twojej szafie referencyjnej.");
+            notes.add("Brak ubrań z tej samej kategorii w Twojej szafie referencyjnej.");
         }
 
         if (wardrobe.size() + historySignals.size() < 3) {

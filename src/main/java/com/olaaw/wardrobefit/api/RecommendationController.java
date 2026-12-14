@@ -11,8 +11,11 @@ import com.olaaw.wardrobefit.model.GarmentCategory;
 import com.olaaw.wardrobefit.model.GarmentCut;
 import com.olaaw.wardrobefit.model.ReferenceGarment;
 import com.olaaw.wardrobefit.model.TargetProduct;
+import com.olaaw.wardrobefit.model.UserProfile;
 import com.olaaw.wardrobefit.persistence.RecommendationHistoryEntity;
 import com.olaaw.wardrobefit.persistence.RecommendationHistoryRepository;
+import com.olaaw.wardrobefit.persistence.UserProfileEntity;
+import com.olaaw.wardrobefit.persistence.UserProfileRepository;
 import com.olaaw.wardrobefit.persistence.WardrobeItemEntity;
 import com.olaaw.wardrobefit.persistence.WardrobeItemRepository;
 import com.olaaw.wardrobefit.service.FitRecommendationEngine;
@@ -35,17 +38,20 @@ public class RecommendationController {
 
     private final WardrobeItemRepository wardrobeRepository;
     private final RecommendationHistoryRepository historyRepository;
+    private final UserProfileRepository profileRepository;
     private final FitRecommendationEngine engine;
     private final ProductDescriptionParser descriptionParser;
 
     public RecommendationController(
             WardrobeItemRepository wardrobeRepository,
             RecommendationHistoryRepository historyRepository,
+            UserProfileRepository profileRepository,
             FitRecommendationEngine engine,
             ProductDescriptionParser descriptionParser
     ) {
         this.wardrobeRepository = wardrobeRepository;
         this.historyRepository = historyRepository;
+        this.profileRepository = profileRepository;
         this.engine = engine;
         this.descriptionParser = descriptionParser;
     }
@@ -67,10 +73,14 @@ public class RecommendationController {
                 .filter(Objects::nonNull)
                 .toList();
 
+        UserProfile userProfile = profileRepository.findById(1L)
+                .map(UserProfileEntity::toDomain)
+                .orElse(UserProfile.defaultProfile());
+
         TargetProduct target = resolveTargetProduct(request);
         FitPreference preference = request.preference() != null ? request.preference() : FitPreference.REGULAR;
 
-        FitRecommendation recommendation = engine.recommend(wardrobe, learnedHistory, preference, target);
+        FitRecommendation recommendation = engine.recommend(wardrobe, learnedHistory, userProfile, preference, target);
 
         RecommendationHistoryEntity saved = historyRepository.save(new RecommendationHistoryEntity(
                 target.brand(),
@@ -139,7 +149,9 @@ public class RecommendationController {
                 request.name() != null && !request.name().isBlank() ? request.name() : "Produkt ze sklepu",
                 request.category() != null ? request.category() : GarmentCategory.TOP,
                 request.cut() != null ? request.cut() : GarmentCut.REGULAR,
-                request.stretch() != null ? request.stretch() : FabricStretch.LOW
+                request.stretch() != null ? request.stretch() : FabricStretch.LOW,
+                request.silhouette(),
+                request.modelHeightCm()
         );
     }
 }

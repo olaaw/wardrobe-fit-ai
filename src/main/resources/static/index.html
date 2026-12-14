@@ -33,14 +33,14 @@
         header h1 { margin: 0; font-size: 1.35rem; }
         header p { margin: 4px 0 0; color: var(--muted); font-size: 0.92rem; }
         main {
-            max-width: 1080px;
+            max-width: 1120px;
             margin: 24px auto;
             padding: 0 16px;
             display: grid;
             grid-template-columns: 1fr 1fr;
             gap: 20px;
         }
-        @media (max-width: 820px) {
+        @media (max-width: 860px) {
             main { grid-template-columns: 1fr; }
         }
         .card {
@@ -50,7 +50,7 @@
             padding: 20px;
         }
         .card.full { grid-column: 1 / -1; }
-        h2 { margin: 0 0 12px; font-size: 1.1rem; }
+        h2 { margin: 0 0 10px; font-size: 1.1rem; }
         label { display: block; font-size: 0.85rem; color: var(--muted); margin: 10px 0 4px; }
         input, select, textarea {
             width: 100%;
@@ -62,6 +62,22 @@
         }
         textarea { min-height: 82px; resize: vertical; }
         .row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+        .profile-grid {
+            display: grid;
+            grid-template-columns: 1fr 1.2fr;
+            gap: 20px;
+            align-items: start;
+        }
+        @media (max-width: 860px) {
+            .profile-grid { grid-template-columns: 1fr; }
+        }
+        .best-cuts-box {
+            background: #faf9f6;
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            padding: 14px 16px;
+        }
+        .best-cuts-box h3 { margin: 0 0 8px; font-size: 0.98rem; color: var(--accent); }
         .tabs {
             display: grid;
             grid-template-columns: 1fr 1fr;
@@ -146,12 +162,9 @@
             border: 1px solid var(--border);
             font-size: 0.9rem;
         }
-        .fit-option.primary {
-            border-left: 4px solid var(--accent);
-        }
-        .fit-option.alt {
-            border-left: 4px solid var(--medium);
-        }
+        .fit-option.primary { border-left: 4px solid var(--accent); }
+        .fit-option.alt { border-left: 4px solid var(--medium); }
+        .fit-option.advice { border-left: 4px solid #4c6ef5; background: #f8f9ff; }
         .error { color: var(--low); margin-top: 10px; font-size: 0.9rem; }
         ul { margin: 8px 0 0 18px; padding: 0; font-size: 0.88rem; }
         .muted { color: var(--muted); font-size: 0.85rem; }
@@ -160,12 +173,44 @@
 <body>
 <header>
     <h1>Wardrobe Fit AI</h1>
-    <p>Dobierz rozmiar ubrań na podstawie swojej szafy — bez mierzenia się centymetrem, z opisem odczuć na sylwetce.</p>
+    <p>Dobierz rozmiar i fason bez mierzenia się centymetrem — na podstawie swojej szafy, wzrostu i proporcji.</p>
 </header>
 
 <main>
+    <section class="card full">
+        <h2>1. Twój profil i najlepsze fasony dla Ciebie</h2>
+        <div class="profile-grid">
+            <form id="profileForm">
+                <div class="row">
+                    <div>
+                        <label>Twój wzrost (cm)</label>
+                        <input id="pHeight" type="number" min="130" max="220" placeholder="np. 164">
+                    </div>
+                    <div>
+                        <label>Typ sylwetki</label>
+                        <select id="pBodyType">
+                            <option value="UNKNOWN">Nie znam (dobierz z mojej szafy)</option>
+                            <option value="HOURGLASS">Klepsydra (proporcjonalna)</option>
+                            <option value="PEAR">Gruszka (szersze biodra)</option>
+                            <option value="APPLE">Jabłko (pełniejsza talia)</option>
+                            <option value="INVERTED_TRIANGLE">Szersze ramiona / większy biust</option>
+                            <option value="RECTANGLE">Prosta / atletyczna</option>
+                        </select>
+                    </div>
+                </div>
+                <button type="submit">Zapisz profil</button>
+                <span id="profileSaved" class="muted" style="margin-left: 10px;"></span>
+            </form>
+
+            <div class="best-cuts-box">
+                <h3>Jakich ubrań warto szukać w sklepie?</h3>
+                <ul id="bestCutsList"></ul>
+            </div>
+        </div>
+    </section>
+
     <section class="card">
-        <h2>1. Twoja szafa referencyjna</h2>
+        <h2>2. Twoja szafa referencyjna</h2>
         <p class="muted">Dodaj 2–5 ubrań, które już masz i wiesz, jak na Tobie leżą.</p>
 
         <form id="wardrobeForm">
@@ -223,7 +268,7 @@
     </section>
 
     <section class="card">
-        <h2>2. Sprawdź produkt ze sklepu</h2>
+        <h2>3. Sprawdź produkt ze sklepu</h2>
         <p class="muted">Wybierz parametry szybko ręcznie albo wklej opis ze sklepu (tryb AI).</p>
 
         <div class="tabs">
@@ -256,25 +301,41 @@
                         </select>
                     </div>
                     <div>
-                        <label>Krój</label>
-                        <select id="tCut">
-                            <option value="SLIM">Dopasowany (Slim)</option>
-                            <option value="REGULAR" selected>Standardowy (Regular)</option>
-                            <option value="OVERSIZE">Luźny (Oversize)</option>
+                        <label>Fason</label>
+                        <select id="tSilhouette">
+                            <option value="FITTED_PENCIL">Ołówkowy / dopasowany</option>
+                            <option value="FLARED_A_LINE">Rozkloszowany / trapezowy</option>
+                            <option value="WRAP">Kopertowy / wiązany</option>
+                            <option value="STRAIGHT" selected>Prosty</option>
+                            <option value="OVERSIZE">Oversize / luźny</option>
                         </select>
                     </div>
                 </div>
-                <label>Elastyczność materiału</label>
-                <select id="tStretch">
-                    <option value="NONE">Brak elastanu (sztywny materiał)</option>
-                    <option value="LOW" selected>Niska (np. 1–4% elastanu)</option>
-                    <option value="HIGH">Wysoka (dzianina / bardzo elastyczne)</option>
-                </select>
+                <div class="row">
+                    <div>
+                        <label>Krój</label>
+                        <select id="tCut">
+                            <option value="SLIM">Dopasowany</option>
+                            <option value="REGULAR" selected>Standardowy</option>
+                            <option value="OVERSIZE">Luźny</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label>Elastyczność materiału</label>
+                        <select id="tStretch">
+                            <option value="NONE">Brak elastanu (sztywny)</option>
+                            <option value="LOW" selected>Niska (1–4% elastanu)</option>
+                            <option value="HIGH">Wysoka (dzianina / stretch)</option>
+                        </select>
+                    </div>
+                </div>
+                <label>Wzrost modelki ze strony sklepu w cm (opcjonalnie)</label>
+                <input id="tModelHeight" type="number" min="145" max="200" placeholder="np. 176 (ze strony Mohito)">
             </div>
 
             <div id="aiFields" class="hidden">
                 <label>Opis produktu ze sklepu</label>
-                <textarea id="rawDescription" placeholder="np. Mohito sukienka ołówkowa dopasowana, 98% bawełna, 2% elastan"></textarea>
+                <textarea id="rawDescription" placeholder="np. Mohito sukienka rozkloszowana, 98% bawełna, 2% elastan, modelka ma 176 cm i nosi S"></textarea>
             </div>
 
             <label>Jak lubisz nosić ubrania?</label>
@@ -292,7 +353,7 @@
     </section>
 
     <section class="card full">
-        <h2>3. Historia rekomendacji (uczenie na Twoich wyborach)</h2>
+        <h2>4. Historia rekomendacji (uczenie na Twoich wyborach)</h2>
         <p class="muted">Oznacz, jak leżał zakup — aplikacja wykorzysta to przy kolejnych rekomendacjach.</p>
         <div id="historyList" class="list"></div>
     </section>
@@ -301,28 +362,20 @@
 <script>
     let activeMode = 'MANUAL';
 
-    const sizeLabels = {
-        XS: 'XS (34)',
-        S: 'S (36)',
-        M: 'M (38)',
-        L: 'L (40)',
-        XL: 'XL (42)'
+    const sizeLabels = { XS: 'XS (34)', S: 'S (36)', M: 'M (38)', L: 'L (40)', XL: 'XL (42)' };
+    const categoryLabels = {
+        DRESS: 'Sukienka', TOP: 'Bluzka / Koszula', BLAZER: 'Marynarka',
+        TROUSERS: 'Spodnie', SKIRT: 'Spódnica', COAT: 'Płaszcz'
     };
-
+    const cutLabels = { SLIM: 'dopasowany', REGULAR: 'standardowy', OVERSIZE: 'luźny' };
+    const stretchLabels = { NONE: 'bez elastanu', LOW: 'niska elastyczność', HIGH: 'elastyczny materiał' };
+    const confidenceLabels = { HIGH: 'wysoka pewność', MEDIUM: 'dobra pewność', LOW: 'niższa pewność' };
     const feedbackLabels = {
-        TOO_TIGHT: 'za ciasne',
-        SLIGHTLY_TIGHT: 'lekko za ciasne',
-        PERFECT: 'idealne',
-        SLIGHTLY_LOOSE: 'lekko za luźne',
-        TOO_LOOSE: 'za luźne'
+        TOO_TIGHT: 'za ciasne', SLIGHTLY_TIGHT: 'lekko za ciasne', PERFECT: 'idealne',
+        SLIGHTLY_LOOSE: 'lekko za luźne', TOO_LOOSE: 'za luźne'
     };
-
     const areaLabels = {
-        GENERAL: '',
-        BUST: ' · w biuście',
-        WAIST: ' · w talii',
-        HIPS: ' · w biodrach',
-        LENGTH: ' · na długość'
+        GENERAL: '', BUST: ' · w biuście', WAIST: ' · w talii', HIPS: ' · w biodrach', LENGTH: ' · na długość'
     };
 
     const tabManual = document.getElementById('tabManual');
@@ -346,6 +399,37 @@
         manualFields.classList.add('hidden');
     });
 
+    function renderBestCuts(choices) {
+        const list = document.getElementById('bestCutsList');
+        list.innerHTML = choices.map(c => `<li>${c}</li>`).join('');
+    }
+
+    async function loadProfile() {
+        const res = await fetch('/api/profile');
+        const data = await res.json();
+        document.getElementById('pHeight').value = data.heightCm || '';
+        document.getElementById('pBodyType').value = data.bodyType || 'UNKNOWN';
+        renderBestCuts(data.bestClothingChoices || []);
+    }
+
+    document.getElementById('profileForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const heightVal = document.getElementById('pHeight').value;
+        const res = await fetch('/api/profile', {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                heightCm: heightVal ? parseInt(heightVal, 10) : null,
+                bodyType: document.getElementById('pBodyType').value
+            })
+        });
+        const data = await res.json();
+        renderBestCuts(data.bestClothingChoices || []);
+        const status = document.getElementById('profileSaved');
+        status.textContent = 'Zapisano!';
+        setTimeout(() => { status.textContent = ''; }, 2000);
+    });
+
     async function loadWardrobe() {
         const res = await fetch('/api/wardrobe');
         const items = await res.json();
@@ -356,11 +440,12 @@
             div.className = 'item';
             const area = areaLabels[item.fitArea || 'GENERAL'] || '';
             div.innerHTML = `
-                <span><strong>${item.brand}</strong> · ${item.category} · <strong>${sizeLabels[item.size] || item.size}</strong> (${feedbackLabels[item.fitFeedback]}${area})</span>
+                <span><strong>${item.brand}</strong> · ${categoryLabels[item.category] || item.category} · <strong>${sizeLabels[item.size] || item.size}</strong> (${feedbackLabels[item.fitFeedback]}${area})</span>
                 <button class="secondary" onclick="deleteWardrobe(${item.id})">Usuń</button>
             `;
             container.appendChild(div);
         });
+        loadProfile();
     }
 
     async function deleteWardrobe(id) {
@@ -380,7 +465,7 @@
             div.innerHTML = `
                 <span>
                     <strong>${item.targetBrand}</strong> — ${item.targetName}
-                    → <strong>${sizeLabels[item.recommendedSize] || item.recommendedSize}</strong> (${item.confidencePercent}% ${item.confidenceLevel})${outcome}
+                    → <strong>${sizeLabels[item.recommendedSize] || item.recommendedSize}</strong> (${item.confidencePercent}% · ${confidenceLabels[item.confidenceLevel] || item.confidenceLevel})${outcome}
                 </span>
                 <span>
                     <button class="secondary" onclick="markOutcome(${item.id}, 'PASUJE')">Pasuje</button>
@@ -426,6 +511,7 @@
         errorBox.textContent = '';
         resultBox.innerHTML = '';
 
+        const modelHeightVal = document.getElementById('tModelHeight').value;
         const payload = activeMode === 'AI'
             ? {
                 rawDescription: document.getElementById('rawDescription').value,
@@ -435,8 +521,10 @@
                 brand: document.getElementById('tBrand').value,
                 name: document.getElementById('tName').value,
                 category: document.getElementById('tCategory').value,
+                silhouette: document.getElementById('tSilhouette').value,
                 cut: document.getElementById('tCut').value,
                 stretch: document.getElementById('tStretch').value,
+                modelHeightCm: modelHeightVal ? parseInt(modelHeightVal, 10) : null,
                 preference: document.getElementById('preference').value
             };
 
@@ -453,9 +541,16 @@
         }
 
         const rec = data.recommendation;
+        const prod = data.analyzedProduct;
         const sizeLabel = sizeLabels[rec.recommendedSize] || rec.recommendedSize;
         const altBlock = rec.alternativeFitDescription
             ? `<div class="fit-option alt">${rec.alternativeFitDescription}</div>`
+            : '';
+        const styleBlock = rec.styleMatchAdvice
+            ? `<div class="fit-option advice"><strong>Dopasowanie fasonu:</strong> ${rec.styleMatchAdvice}</div>`
+            : '';
+        const lengthBlock = rec.lengthAdvice
+            ? `<div class="fit-option advice"><strong>Długość i wzrost:</strong> ${rec.lengthAdvice}</div>`
             : '';
         const notes = rec.riskNotes.length
             ? `<ul>${rec.riskNotes.map(n => `<li>${n}</li>`).join('')}</ul>`
@@ -465,14 +560,16 @@
             <div class="result-box">
                 <div>
                     <span class="size-big">${sizeLabel}</span>
-                    <span class="badge ${rec.confidenceLevel}">${rec.confidencePercent}% ${rec.confidenceLevel}</span>
+                    <span class="badge ${rec.confidenceLevel}">${rec.confidencePercent}% · ${confidenceLabels[rec.confidenceLevel] || rec.confidenceLevel}</span>
                 </div>
                 <p class="muted">
-                    Produkt: ${data.analyzedProduct.brand} · ${data.analyzedProduct.category} · krój ${data.analyzedProduct.cut} · elastyczność ${data.analyzedProduct.stretch}
+                    ${prod.brand} · ${categoryLabels[prod.category] || prod.category} · krój ${cutLabels[prod.cut] || prod.cut} · ${stretchLabels[prod.stretch] || prod.stretch}
                 </p>
                 <div class="fit-compare">
                     <div class="fit-option primary">${rec.primaryFitDescription}</div>
                     ${altBlock}
+                    ${styleBlock}
+                    ${lengthBlock}
                 </div>
                 ${notes}
             </div>

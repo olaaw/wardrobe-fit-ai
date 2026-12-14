@@ -3,15 +3,27 @@ package com.olaaw.wardrobefit.model;
 import java.util.Objects;
 
 /**
- * Target store product for which the engine recommends a size.
+ * Target store product for which the engine recommends a size and style match.
  */
 public record TargetProduct(
         String brand,
         String name,
         GarmentCategory category,
         GarmentCut cut,
-        FabricStretch stretch
+        FabricStretch stretch,
+        GarmentSilhouette silhouette,
+        Integer modelHeightCm
 ) {
+    public TargetProduct(
+            String brand,
+            String name,
+            GarmentCategory category,
+            GarmentCut cut,
+            FabricStretch stretch
+    ) {
+        this(brand, name, category, cut, stretch, defaultSilhouetteFor(cut), null);
+    }
+
     public TargetProduct {
         if (brand == null || brand.isBlank()) {
             throw new IllegalArgumentException("Brand cannot be blank");
@@ -22,7 +34,19 @@ public record TargetProduct(
         Objects.requireNonNull(category, "Category cannot be null");
         Objects.requireNonNull(cut, "Cut cannot be null");
         Objects.requireNonNull(stretch, "Stretch cannot be null");
+        silhouette = silhouette != null ? silhouette : defaultSilhouetteFor(cut);
+        if (modelHeightCm != null && (modelHeightCm < 140 || modelHeightCm > 210)) {
+            modelHeightCm = null;
+        }
         brand = brand.trim();
         name = name.trim();
+    }
+
+    private static GarmentSilhouette defaultSilhouetteFor(GarmentCut cut) {
+        return switch (cut) {
+            case SLIM -> GarmentSilhouette.FITTED_PENCIL;
+            case REGULAR -> GarmentSilhouette.STRAIGHT;
+            case OVERSIZE -> GarmentSilhouette.OVERSIZE;
+        };
     }
 }

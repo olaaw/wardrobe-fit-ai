@@ -3,6 +3,7 @@ package com.olaaw.wardrobefit.ai;
 import com.olaaw.wardrobefit.model.FabricStretch;
 import com.olaaw.wardrobefit.model.GarmentCategory;
 import com.olaaw.wardrobefit.model.GarmentCut;
+import com.olaaw.wardrobefit.model.GarmentSilhouette;
 import com.olaaw.wardrobefit.model.TargetProduct;
 import org.springframework.stereotype.Component;
 
@@ -19,11 +20,15 @@ import java.util.regex.Pattern;
 public class RuleBasedProductDescriptionParser implements ProductDescriptionParser {
 
     private static final List<String> KNOWN_BRANDS = List.of(
-            "Mohito", "Reserved", "Zara", "Mango", "H&M", "House", "Cropp"
+            "Mohito", "Reserved", "Zara", "Mango", "Stradivarius", "Bershka",
+            "Pull&Bear", "Sinsay", "H&M", "House", "Cropp", "Massimo Dutti", "Medicine"
     );
 
     private static final Pattern ELASTANE_PATTERN =
             Pattern.compile("(\\d{1,2})\\s*%\\s*(?:elastan|elastane|spandex|lycra)");
+
+    private static final Pattern MODEL_HEIGHT_PATTERN =
+            Pattern.compile("model[a-z]*\\s*(?:ma\\s*|wzrost[a-z]*\\s*)?(\\d{3})\\s*cm");
 
     @Override
     public TargetProduct parse(String rawDescription) {
@@ -35,10 +40,12 @@ public class RuleBasedProductDescriptionParser implements ProductDescriptionPars
         String brand = detectBrand(normalized);
         GarmentCategory category = detectCategory(normalized);
         GarmentCut cut = detectCut(normalized);
+        GarmentSilhouette silhouette = detectSilhouette(normalized, cut);
         FabricStretch stretch = detectStretch(normalized);
+        Integer modelHeightCm = detectModelHeight(normalized);
         String name = summarizeName(rawDescription);
 
-        return new TargetProduct(brand, name, category, cut, stretch);
+        return new TargetProduct(brand, name, category, cut, stretch, silhouette, modelHeightCm);
     }
 
     private String detectBrand(String text) {
@@ -79,6 +86,22 @@ public class RuleBasedProductDescriptionParser implements ProductDescriptionPars
         return GarmentCut.REGULAR;
     }
 
+    private GarmentSilhouette detectSilhouette(String text, GarmentCut cut) {
+        if (containsAny(text, "kopertow", "wiązana", "wiazana", "wrap")) {
+            return GarmentSilhouette.WRAP;
+        }
+        if (containsAny(text, "rozkloszowan", "trapezow", "litera a", "a-line", "flared", "plisowan")) {
+            return GarmentSilhouette.FLARED_A_LINE;
+        }
+        if (containsAny(text, "ołówkow", "olowkow", "dopasowan", "slim", "fitted")) {
+            return GarmentSilhouette.FITTED_PENCIL;
+        }
+        if (cut == GarmentCut.OVERSIZE) {
+            return GarmentSilhouette.OVERSIZE;
+        }
+        return GarmentSilhouette.STRAIGHT;
+    }
+
     private FabricStretch detectStretch(String text) {
         Matcher matcher = ELASTANE_PATTERN.matcher(text);
         if (matcher.find()) {
@@ -92,6 +115,17 @@ public class RuleBasedProductDescriptionParser implements ProductDescriptionPars
             return FabricStretch.NONE;
         }
         return FabricStretch.LOW;
+    }
+
+    private Integer detectModelHeight(String text) {
+        Matcher matcher = MODEL_HEIGHT_PATTERN.matcher(text);
+        if (matcher.find()) {
+            int height = Integer.parseInt(matcher.group(1));
+            if (height >= 145 && height <= 200) {
+                return height;
+            }
+        }
+        return null;
     }
 
     private String summarizeName(String rawDescription) {

@@ -1,5 +1,6 @@
 package com.olaaw.wardrobefit.service;
 
+import com.olaaw.wardrobefit.model.BodyType;
 import com.olaaw.wardrobefit.model.ConfidenceLevel;
 import com.olaaw.wardrobefit.model.FabricStretch;
 import com.olaaw.wardrobefit.model.FitArea;
@@ -8,9 +9,11 @@ import com.olaaw.wardrobefit.model.FitPreference;
 import com.olaaw.wardrobefit.model.FitRecommendation;
 import com.olaaw.wardrobefit.model.GarmentCategory;
 import com.olaaw.wardrobefit.model.GarmentCut;
+import com.olaaw.wardrobefit.model.GarmentSilhouette;
 import com.olaaw.wardrobefit.model.ReferenceGarment;
 import com.olaaw.wardrobefit.model.StandardSize;
 import com.olaaw.wardrobefit.model.TargetProduct;
+import com.olaaw.wardrobefit.model.UserProfile;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
@@ -122,7 +125,7 @@ class FitRecommendationEngineTest {
                 new ReferenceGarment("Reserved", GarmentCategory.TOP, StandardSize.M, FitFeedback.PERFECT)
         );
         List<ReferenceGarment> history = List.of(
-                new ReferenceGarment("Mohito", GarmentCategory.DRESS, StandardSize.L, FitFeedback.PERFECT)
+                new ReferenceGarment("Mohito", GarmentCategory.DRESS, StandardSize.M, FitFeedback.PERFECT)
         );
         TargetProduct target = new TargetProduct(
                 "Mohito", "Sukienka", GarmentCategory.DRESS, GarmentCut.SLIM, FabricStretch.NONE
@@ -133,5 +136,29 @@ class FitRecommendationEngineTest {
         assertEquals(StandardSize.L, result.recommendedSize());
         assertTrue(result.riskNotes().stream().anyMatch(note -> note.contains("w biodrach")));
         assertTrue(result.riskNotes().stream().anyMatch(note -> note.contains("historię")));
+    }
+
+    @Test
+    void infersBodyTypeAndGivesLengthAndStyleAdvice() {
+        List<ReferenceGarment> wardrobe = List.of(
+                new ReferenceGarment("Mohito", GarmentCategory.DRESS, StandardSize.M, FitFeedback.SLIGHTLY_TIGHT, FitArea.HIPS),
+                new ReferenceGarment("Reserved", GarmentCategory.TOP, StandardSize.M, FitFeedback.PERFECT),
+                new ReferenceGarment("Zara", GarmentCategory.BLAZER, StandardSize.M, FitFeedback.PERFECT)
+        );
+        UserProfile profile = new UserProfile(160, BodyType.UNKNOWN);
+        TargetProduct flaredDress = new TargetProduct(
+                "Mohito", "Sukienka rozkloszowana", GarmentCategory.DRESS,
+                GarmentCut.REGULAR, FabricStretch.LOW, GarmentSilhouette.FLARED_A_LINE, 176
+        );
+
+        FitRecommendation result = engine.recommend(wardrobe, List.of(), profile, FitPreference.REGULAR, flaredDress);
+        List<String> bestChoices = engine.suggestBestClothingChoices(wardrobe, profile);
+
+        assertNotNull(result.styleMatchAdvice());
+        assertTrue(result.styleMatchAdvice().contains("biodrach"));
+        assertNotNull(result.lengthAdvice());
+        assertTrue(result.lengthAdvice().contains("dłuższe"));
+        assertTrue(bestChoices.stream().anyMatch(s -> s.contains("rozkloszowane")));
+        assertTrue(bestChoices.stream().anyMatch(s -> s.contains("160 cm")));
     }
 }

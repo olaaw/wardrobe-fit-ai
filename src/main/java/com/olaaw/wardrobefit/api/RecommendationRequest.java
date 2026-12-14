@@ -4,6 +4,7 @@ import com.olaaw.wardrobefit.model.FabricStretch;
 import com.olaaw.wardrobefit.model.FitPreference;
 import com.olaaw.wardrobefit.model.GarmentCategory;
 import com.olaaw.wardrobefit.model.GarmentCut;
+import com.olaaw.wardrobefit.model.GarmentSilhouette;
 
 /**
  * Request supporting either raw store product text (parsed automatically)
@@ -16,6 +17,8 @@ public record RecommendationRequest(
         GarmentCategory category,
         GarmentCut cut,
         FabricStretch stretch,
+        GarmentSilhouette silhouette,
+        Integer modelHeightCm,
         FitPreference preference
 ) {
 }

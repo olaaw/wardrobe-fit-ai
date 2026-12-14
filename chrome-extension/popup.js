@@ -79,6 +79,12 @@ document.getElementById('checkBtn').addEventListener('click', async () => {
         const altBlock = rec.alternativeFitDescription
             ? `<p class="fit-note alt">${rec.alternativeFitDescription}</p>`
             : '';
+        const styleBlock = rec.styleMatchAdvice
+            ? `<p class="fit-note">${rec.styleMatchAdvice}</p>`
+            : '';
+        const lengthBlock = rec.lengthAdvice
+            ? `<p class="fit-note">${rec.lengthAdvice}</p>`
+            : '';
         const notes = rec.riskNotes.length
             ? `<ul>${rec.riskNotes.map(n => `<li>${n}</li>`).join('')}</ul>`
             : '';
@@ -87,11 +93,13 @@ document.getElementById('checkBtn').addEventListener('click', async () => {
             <div class="result">
                 <div class="size-row">
                     <span class="size-big">${sizeLabel}</span>
-                    <span class="badge ${rec.confidenceLevel}">${rec.confidencePercent}% ${rec.confidenceLevel}</span>
+                    <span class="badge ${rec.confidenceLevel}">${rec.confidencePercent}%</span>
                 </div>
-                <p class="muted">${data.analyzedProduct.brand} · ${data.analyzedProduct.category} · ${data.analyzedProduct.cut} · ${data.analyzedProduct.stretch}</p>
+                <p class="muted">${data.analyzedProduct.brand} · ${data.analyzedProduct.category}</p>
                 <p class="fit-note primary">${rec.primaryFitDescription}</p>
                 ${altBlock}
+                ${styleBlock}
+                ${lengthBlock}
                 ${notes}
             </div>
         `;

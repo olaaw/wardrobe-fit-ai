@@ -26,7 +26,7 @@ description: >-
 - [x] **Etap 3 — Refaktoryzacja silnika:** Wydzielić odpowiedzialności z `FitRecommendationEngine` (np. formatowanie porad / wnioskowanie sylwetki) oraz zweryfikować, czy `Main.java` jest jeszcze potrzebny.
 - [x] **Etap 4 — Standardy produkcyjne:** Dodać GitHub Actions CI (`mvn test`), `Dockerfile`, migracje bazy (Flyway) oraz dokumentację OpenAPI/Swagger.
 - [x] **Etap 5 — Efekt „Wow” (AI Vision + Landing Demo bez tarcia):** Dodać analizę zdjęć (metka / zrzut ekranu produktu) przez multimodalne AI oraz odświeżyć front pod produktowy landing page z natychmiastowym testem w 15 sekund.
-- [ ] **Etap 6 — Publiczny produkt w chmurze (PostgreSQL + Deploy):** Przejście z lokalnego H2 na produkcyjny PostgreSQL, konfiguracja zmiennych środowiskowych i publiczne wdrożenie aplikacji.
+- [x] **Etap 6 — Publiczny produkt w chmurze (PostgreSQL + Deploy):** Przejście z lokalnego H2 na produkcyjny PostgreSQL, konfiguracja zmiennych środowiskowych i publiczne wdrożenie aplikacji.
 - [ ] **Etap 7 — Viralowa wtyczka Chrome na prawdziwych sklepach:** Content script wykrywający produkt na stronach sklepów (np. Zalando, Zara, H&M, Vinted) i wstrzykujący przycisk „Sprawdź mój rozmiar” podpięty pod publiczne API.
 - [ ] **Etap 8 — Data Flywheel i tryb B2B:** Dynamiczna kalibracja rozmiarówek marek na podstawie potwierdzonych zakupów/zwrotów oraz lekki widget JS dla sklepów e-commerce.
 

@@ -598,6 +598,12 @@
 
     function getVisitorId() {
         const key = 'wardrobeVisitorId';
+        const fromUrl = new URLSearchParams(window.location.search).get('visitor');
+        if (fromUrl && fromUrl.trim()) {
+            const cleaned = fromUrl.trim().slice(0, 64);
+            localStorage.setItem(key, cleaned);
+            return cleaned;
+        }
         let id = localStorage.getItem(key);
         if (!id) {
             id = (window.crypto && crypto.randomUUID)

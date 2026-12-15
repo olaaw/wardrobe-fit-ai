@@ -1,14 +1,33 @@
 {
   "manifest_version": 3,
   "name": "Wardrobe Fit AI",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Dobierz rozmiar ubrań bezpośrednio na stronie sklepu na podstawie Twojej szafy — bez mierzenia się.",
   "permissions": [
     "activeTab",
-    "scripting"
+    "scripting",
+    "storage"
   ],
   "host_permissions": [
+    "https://wardrobe-fit-ai.onrender.com/*",
     "http://localhost:8080/*"
+  ],
+  "content_scripts": [
+    {
+      "matches": [
+        "*://*.zalando.pl/*",
+        "*://*.zalando.com/*",
+        "*://*.zara.com/*",
+        "*://*.hm.com/*",
+        "*://*.reserved.com/*",
+        "*://*.mohito.com/*",
+        "*://*.mango.com/*",
+        "*://*.vinted.pl/*",
+        "*://*.vinted.com/*"
+      ],
+      "js": ["content.js"],
+      "run_at": "document_idle"
+    }
   ],
   "action": {
     "default_popup": "popup.html",

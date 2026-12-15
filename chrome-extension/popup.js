@@ -1,4 +1,26 @@
-const API_BASE = 'http://localhost:8080';
+const API_BASE = 'https://wardrobe-fit-ai.onrender.com';
+
+function getOrCreateVisitorId() {
+    return new Promise(resolve => {
+        chrome.storage.local.get(['wardrobeVisitorId'], res => {
+            if (res.wardrobeVisitorId) {
+                resolve(res.wardrobeVisitorId);
+                return;
+            }
+            const id = (crypto && crypto.randomUUID)
+                ? crypto.randomUUID()
+                : 'ext-' + Math.random().toString(36).slice(2) + Date.now().toString(36);
+            chrome.storage.local.set({ wardrobeVisitorId: id }, () => resolve(id));
+        });
+    });
+}
+
+getOrCreateVisitorId().then(id => {
+    const link = document.getElementById('wardrobeLink');
+    if (link) {
+        link.href = `${API_BASE}/?visitor=${encodeURIComponent(id)}`;
+    }
+});
 
 const sizeLabels = {
     XS: 'XS (34)',
@@ -62,9 +84,13 @@ document.getElementById('checkBtn').addEventListener('click', async () => {
     }
 
     try {
+        const visitorId = await getOrCreateVisitorId();
         const response = await fetch(`${API_BASE}/api/recommendations`, {
             method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
+            headers: {
+                'Content-Type': 'application/json',
+                'X-Wardrobe-Visitor': visitorId
+            },
             body: JSON.stringify({ rawDescription, preference })
         });
         const data = await response.json();

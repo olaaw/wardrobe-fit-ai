@@ -6,92 +6,262 @@
     <title>Wardrobe Fit AI — Dobierz rozmiar bez miarki</title>
     <style>
         :root {
-            --bg: #f6f5f2;
-            --card: #ffffff;
-            --text: #1f2421;
-            --muted: #646b67;
-            --accent: #2d5a4c;
-            --accent-hover: #214439;
-            --border: #e3e1dc;
+            --bg: #f7f5f0;
+            --surface: #ffffff;
+            --surface-soft: #faf8f4;
+            --text: #18201c;
+            --muted: #616a65;
+            --accent: #1d4d3e;
+            --accent-hover: #14382d;
+            --accent-soft: #e9f2ee;
+            --border: #e4e0d8;
             --high: #1f7a4c;
             --medium: #b87314;
             --low: #b63b3b;
+            --shadow: 0 10px 30px rgba(24, 32, 28, 0.06);
         }
         * { box-sizing: border-box; }
+        html { scroll-behavior: smooth; }
         body {
             margin: 0;
             font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
             background: var(--bg);
             color: var(--text);
-            line-height: 1.5;
+            line-height: 1.55;
         }
-        header {
-            background: var(--card);
+        .topbar {
+            background: rgba(255, 255, 255, 0.9);
+            backdrop-filter: blur(8px);
             border-bottom: 1px solid var(--border);
-            padding: 18px 24px;
+            position: sticky;
+            top: 0;
+            z-index: 20;
         }
-        header h1 { margin: 0; font-size: 1.35rem; }
-        header p { margin: 4px 0 0; color: var(--muted); font-size: 0.92rem; }
+        .topbar-inner {
+            max-width: 1140px;
+            margin: 0 auto;
+            padding: 14px 20px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 16px;
+        }
+        .brand {
+            font-weight: 800;
+            font-size: 1.15rem;
+            letter-spacing: -0.02em;
+            color: var(--accent);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .brand-pill {
+            font-size: 0.72rem;
+            font-weight: 700;
+            background: var(--accent-soft);
+            color: var(--accent);
+            padding: 2px 8px;
+            border-radius: 999px;
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
+        }
+        .nav-actions {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .hero {
+            max-width: 1140px;
+            margin: 28px auto 18px;
+            padding: 0 20px;
+        }
+        .hero-card {
+            background: linear-gradient(135deg, #173d31 0%, #245b4a 100%);
+            color: #ffffff;
+            border-radius: 20px;
+            padding: 40px 36px;
+            box-shadow: var(--shadow);
+            display: grid;
+            grid-template-columns: 1.35fr 0.95fr;
+            gap: 28px;
+            align-items: center;
+        }
+        @media (max-width: 880px) {
+            .hero-card { grid-template-columns: 1fr; padding: 28px 22px; }
+        }
+        .hero-eyebrow {
+            display: inline-block;
+            font-size: 0.78rem;
+            font-weight: 700;
+            letter-spacing: 0.06em;
+            text-transform: uppercase;
+            background: rgba(255, 255, 255, 0.14);
+            padding: 4px 12px;
+            border-radius: 999px;
+            margin-bottom: 14px;
+        }
+        .hero h1 {
+            margin: 0 0 12px;
+            font-size: clamp(1.75rem, 3.2vw, 2.45rem);
+            line-height: 1.15;
+            letter-spacing: -0.02em;
+        }
+        .hero p {
+            margin: 0 0 22px;
+            color: rgba(255, 255, 255, 0.88);
+            font-size: 1.02rem;
+            max-width: 580px;
+        }
+        .hero-cta-row {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 12px;
+        }
+        .btn-hero {
+            background: #ffffff;
+            color: var(--accent);
+            border: none;
+            padding: 12px 20px;
+            border-radius: 10px;
+            font-weight: 700;
+            font-size: 0.95rem;
+            cursor: pointer;
+            text-decoration: none;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .btn-hero:hover { background: #eef4f1; }
+        .btn-hero-outline {
+            background: rgba(255, 255, 255, 0.12);
+            color: #ffffff;
+            border: 1px solid rgba(255, 255, 255, 0.35);
+            padding: 12px 18px;
+            border-radius: 10px;
+            font-weight: 600;
+            font-size: 0.95rem;
+            cursor: pointer;
+        }
+        .btn-hero-outline:hover { background: rgba(255, 255, 255, 0.2); }
+        .hero-steps {
+            background: rgba(255, 255, 255, 0.1);
+            border: 1px solid rgba(255, 255, 255, 0.18);
+            border-radius: 14px;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+        .hero-step {
+            display: flex;
+            gap: 12px;
+            align-items: flex-start;
+            font-size: 0.92rem;
+        }
+        .step-num {
+            width: 26px;
+            height: 26px;
+            border-radius: 999px;
+            background: #ffffff;
+            color: var(--accent);
+            font-weight: 800;
+            font-size: 0.82rem;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+        }
         main {
-            max-width: 1120px;
-            margin: 24px auto;
-            padding: 0 16px;
+            max-width: 1140px;
+            margin: 18px auto 48px;
+            padding: 0 20px;
             display: grid;
             grid-template-columns: 1fr 1fr;
-            gap: 20px;
+            gap: 22px;
         }
-        @media (max-width: 860px) {
+        @media (max-width: 880px) {
             main { grid-template-columns: 1fr; }
         }
         .card {
-            background: var(--card);
+            background: var(--surface);
             border: 1px solid var(--border);
-            border-radius: 12px;
-            padding: 20px;
+            border-radius: 16px;
+            padding: 24px;
+            box-shadow: var(--shadow);
         }
         .card.full { grid-column: 1 / -1; }
-        h2 { margin: 0 0 10px; font-size: 1.1rem; }
-        label { display: block; font-size: 0.85rem; color: var(--muted); margin: 10px 0 4px; }
+        h2 { margin: 0 0 6px; font-size: 1.15rem; letter-spacing: -0.01em; }
+        label { display: block; font-size: 0.84rem; color: var(--muted); margin: 11px 0 4px; font-weight: 500; }
         input, select, textarea {
             width: 100%;
-            padding: 9px 11px;
+            padding: 10px 12px;
             border: 1px solid var(--border);
-            border-radius: 8px;
+            border-radius: 9px;
             font-size: 0.95rem;
             font-family: inherit;
+            background: #fff;
         }
-        textarea { min-height: 82px; resize: vertical; }
+        input:focus, select:focus, textarea:focus {
+            outline: 2px solid var(--accent-soft);
+            border-color: var(--accent);
+        }
+        textarea { min-height: 86px; resize: vertical; }
         .row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
         .profile-grid {
             display: grid;
-            grid-template-columns: 1fr 1.2fr;
-            gap: 20px;
+            grid-template-columns: 1fr 1.25fr;
+            gap: 22px;
             align-items: start;
         }
-        @media (max-width: 860px) {
+        @media (max-width: 880px) {
             .profile-grid { grid-template-columns: 1fr; }
         }
         .best-cuts-box {
-            background: #faf9f6;
+            background: var(--surface-soft);
             border: 1px solid var(--border);
-            border-radius: 10px;
-            padding: 14px 16px;
+            border-radius: 12px;
+            padding: 16px 18px;
         }
         .best-cuts-box h3 { margin: 0 0 8px; font-size: 0.98rem; color: var(--accent); }
+        .vision-drop {
+            border: 2px dashed #bfd0c9;
+            background: var(--accent-soft);
+            border-radius: 12px;
+            padding: 16px;
+            margin: 12px 0;
+            text-align: center;
+            transition: border-color 0.2s, background 0.2s;
+        }
+        .vision-drop.dragover {
+            border-color: var(--accent);
+            background: #dcece5;
+        }
+        .vision-drop p { margin: 0 0 8px; font-size: 0.9rem; }
+        .vision-preview {
+            margin-top: 10px;
+            padding: 10px 12px;
+            background: #ffffff;
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            font-size: 0.86rem;
+            text-align: left;
+        }
         .tabs {
             display: grid;
-            grid-template-columns: 1fr 1fr;
+            grid-template-columns: repeat(3, 1fr);
             gap: 8px;
-            margin: 12px 0 6px;
+            margin: 14px 0 8px;
         }
         .tab-btn {
             margin-top: 0;
-            padding: 8px 12px;
+            padding: 9px 10px;
             background: #efede8;
             color: var(--text);
             border: 1px solid var(--border);
             font-weight: 600;
-            font-size: 0.88rem;
+            font-size: 0.84rem;
+            border-radius: 9px;
+            cursor: pointer;
         }
         .tab-btn.active {
             background: var(--accent);
@@ -99,25 +269,29 @@
             border-color: var(--accent);
         }
         .hidden { display: none; }
-        button {
+        button.primary-btn {
             margin-top: 14px;
-            padding: 10px 16px;
+            padding: 11px 18px;
             border: none;
-            border-radius: 8px;
+            border-radius: 9px;
             background: var(--accent);
             color: #fff;
             font-weight: 600;
             cursor: pointer;
             font-size: 0.95rem;
         }
-        button:hover { background: var(--accent-hover); }
+        button.primary-btn:hover { background: var(--accent-hover); }
         button.secondary {
             background: #efede8;
             color: var(--text);
-            padding: 5px 10px;
-            font-size: 0.8rem;
-            margin-top: 0;
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 6px 11px;
+            font-size: 0.82rem;
+            font-weight: 600;
+            cursor: pointer;
         }
+        button.secondary:hover { background: #e5e1d8; }
         .list { margin-top: 14px; display: flex; flex-direction: column; gap: 8px; }
         .item {
             display: flex;
@@ -125,26 +299,28 @@
             align-items: center;
             padding: 10px 12px;
             border: 1px solid var(--border);
-            border-radius: 8px;
+            border-radius: 10px;
             font-size: 0.9rem;
             gap: 10px;
+            background: var(--surface-soft);
         }
         .result-box {
             margin-top: 16px;
-            padding: 16px;
-            border-radius: 10px;
+            padding: 18px;
+            border-radius: 12px;
             border: 1px solid var(--border);
-            background: #faf9f6;
+            background: var(--surface-soft);
         }
-        .size-big { font-size: 1.7rem; font-weight: 700; }
+        .size-big { font-size: 1.85rem; font-weight: 800; color: var(--accent); }
         .badge {
             display: inline-block;
-            padding: 3px 9px;
+            padding: 4px 10px;
             border-radius: 999px;
             color: #fff;
             font-size: 0.8rem;
             font-weight: 600;
             margin-left: 8px;
+            vertical-align: middle;
         }
         .HIGH { background: var(--high); }
         .MEDIUM { background: var(--medium); }
@@ -156,8 +332,8 @@
             gap: 8px;
         }
         .fit-option {
-            padding: 9px 11px;
-            border-radius: 8px;
+            padding: 10px 12px;
+            border-radius: 9px;
             background: #ffffff;
             border: 1px solid var(--border);
             font-size: 0.9rem;
@@ -165,53 +341,67 @@
         .fit-option.primary { border-left: 4px solid var(--accent); }
         .fit-option.alt { border-left: 4px solid var(--medium); }
         .fit-option.advice { border-left: 4px solid #4c6ef5; background: #f8f9ff; }
-        .error { color: var(--low); margin-top: 10px; font-size: 0.9rem; }
+        .error { color: var(--low); margin-top: 10px; font-size: 0.9rem; font-weight: 500; }
         ul { margin: 8px 0 0 18px; padding: 0; font-size: 0.88rem; }
-        .muted { color: var(--muted); font-size: 0.85rem; }
+        .muted { color: var(--muted); font-size: 0.86rem; }
     </style>
 </head>
 <body>
-<header>
-    <h1>Wardrobe Fit AI</h1>
-    <p>Dobierz rozmiar i fason bez mierzenia się centymetrem — na podstawie swojej szafy, wzrostu i proporcji.</p>
-</header>
+<nav class="topbar">
+    <div class="topbar-inner">
+        <div class="brand">
+            Wardrobe Fit AI <span class="brand-pill">Beta</span>
+        </div>
+        <div class="nav-actions">
+            <a href="/swagger-ui.html" class="secondary" style="text-decoration:none;">API / B2B Docs</a>
+            <a href="#demo" class="btn-hero" style="padding: 8px 14px; font-size: 0.85rem; background: var(--accent); color:#fff;">Przetestuj demo</a>
+        </div>
+    </div>
+</nav>
 
-<main>
-    <section class="card full">
-        <h2>1. Twój profil i najlepsze fasony dla Ciebie</h2>
-        <div class="profile-grid">
-            <form id="profileForm">
-                <div class="row">
-                    <div>
-                        <label>Twój wzrost (cm)</label>
-                        <input id="pHeight" type="number" min="130" max="220" placeholder="np. 164">
-                    </div>
-                    <div>
-                        <label>Typ sylwetki</label>
-                        <select id="pBodyType">
-                            <option value="UNKNOWN">Nie znam (dobierz z mojej szafy)</option>
-                            <option value="HOURGLASS">Klepsydra (proporcjonalna)</option>
-                            <option value="PEAR">Gruszka (szersze biodra)</option>
-                            <option value="APPLE">Jabłko (pełniejsza talia)</option>
-                            <option value="INVERTED_TRIANGLE">Szersze ramiona / większy biust</option>
-                            <option value="RECTANGLE">Prosta / atletyczna</option>
-                        </select>
-                    </div>
-                </div>
-                <button type="submit">Zapisz profil</button>
-                <span id="profileSaved" class="muted" style="margin-left: 10px;"></span>
-            </form>
-
-            <div class="best-cuts-box">
-                <h3>Jakich ubrań warto szukać w sklepie?</h3>
-                <ul id="bestCutsList"></ul>
+<section class="hero">
+    <div class="hero-card">
+        <div>
+            <span class="hero-eyebrow">Fashion-Tech · Zero miarki krawieckiej</span>
+            <h1>Dobierz idealny rozmiar w 15 sekund na podstawie swojej szafy.</h1>
+            <p>
+                Zrób zdjęcie metki ulubionego ubrania albo wrzuć zrzut ekranu ze sklepu.
+                Nasze AI porówna rozmiarówki marek, krój i elastan, żebyś nie musiał(a) odsyłać paczek.
+            </p>
+            <div class="hero-cta-row">
+                <a href="#demo" class="btn-hero">Sprawdź swój rozmiar</a>
+                <button type="button" id="seedDemoBtn" class="btn-hero-outline">Załaduj przykładową szafę (1 klik)</button>
             </div>
         </div>
-    </section>
+        <div class="hero-steps">
+            <div class="hero-step">
+                <span class="step-num">1</span>
+                <div><strong>Zeskanuj metkę lub wpisz 2 ubrania</strong> — wystarczy wiedzieć, co już dobrze na Tobie leży.</div>
+            </div>
+            <div class="hero-step">
+                <span class="step-num">2</span>
+                <div><strong>Wrzuć screena lub opis ze sklepu</strong> — AI wyciągnie markę, krój i skład materiału.</div>
+            </div>
+            <div class="hero-step">
+                <span class="step-num">3</span>
+                <div><strong>Odbierz pewną rekomendację</strong> — wraz z porównaniem sąsiedniego rozmiaru i ryzykiem długości.</div>
+            </div>
+        </div>
+    </div>
+</section>
 
+<main id="demo">
     <section class="card">
-        <h2>2. Twoja szafa referencyjna</h2>
-        <p class="muted">Dodaj 2–5 ubrań, które już masz i wiesz, jak na Tobie leżą.</p>
+        <h2>1. Twoja szafa referencyjna</h2>
+        <p class="muted">Zeskanuj metkę aparatem/zdjęciem albo dodaj ubranie ręcznie.</p>
+
+        <div class="vision-drop" id="wardrobeVisionDrop">
+            <p><strong>Skaner metki AI Vision</strong> — wrzuć zdjęcie metki (JPG, PNG, WEBP)</p>
+            <input type="file" id="wardrobePhotoInput" accept="image/*" class="hidden">
+            <input type="text" id="wardrobePhotoHint" placeholder="Opcjonalna podpowiedź, np. Zara sukienka M" style="margin-bottom: 8px;">
+            <button type="button" class="secondary" onclick="document.getElementById('wardrobePhotoInput').click()">Wybierz zdjęcie metki</button>
+            <div id="wardrobeVisionStatus" class="vision-preview hidden"></div>
+        </div>
 
         <form id="wardrobeForm">
             <div class="row">
@@ -261,23 +451,39 @@
                 <option value="HIPS">W biodrach</option>
                 <option value="LENGTH">Na długość</option>
             </select>
-            <button type="submit">Dodaj do szafy</button>
+            <button type="submit" class="primary-btn">Dodaj do szafy</button>
         </form>
 
         <div id="wardrobeList" class="list"></div>
     </section>
 
     <section class="card">
-        <h2>3. Sprawdź produkt ze sklepu</h2>
-        <p class="muted">Wybierz parametry szybko ręcznie albo wklej opis ze sklepu (tryb AI).</p>
+        <h2>2. Sprawdź produkt ze sklepu</h2>
+        <p class="muted">Wrzuć zrzut ekranu produktu, wklej opis albo wybierz parametry ręcznie.</p>
 
         <div class="tabs">
-            <button type="button" id="tabManual" class="tab-btn active">Wybierz szybko ręcznie</button>
+            <button type="button" id="tabVision" class="tab-btn active">Zrzut ekranu (AI)</button>
             <button type="button" id="tabAi" class="tab-btn">Wklej opis (AI)</button>
+            <button type="button" id="tabManual" class="tab-btn">Ręcznie</button>
         </div>
 
         <form id="recommendForm">
-            <div id="manualFields">
+            <div id="visionFields">
+                <div class="vision-drop" id="targetVisionDrop">
+                    <p><strong>Analiza produktu ze zdjęcia</strong> (np. screen z Zalando, Zary, Vinted)</p>
+                    <input type="file" id="targetPhotoInput" accept="image/*" class="hidden">
+                    <input type="text" id="targetPhotoHint" placeholder="Opcjonalnie: marka lub opis, np. Reserved marynarka" style="margin-bottom: 8px;">
+                    <button type="button" class="secondary" onclick="document.getElementById('targetPhotoInput').click()">Wybierz zrzut ekranu</button>
+                    <div id="targetVisionStatus" class="vision-preview hidden"></div>
+                </div>
+            </div>
+
+            <div id="aiFields" class="hidden">
+                <label>Opis produktu ze sklepu</label>
+                <textarea id="rawDescription" placeholder="np. Mohito sukienka rozkloszowana, 98% bawełna, 2% elastan, modelka ma 176 cm i nosi S"></textarea>
+            </div>
+
+            <div id="manualFields" class="hidden">
                 <div class="row">
                     <div>
                         <label>Marka sklepu</label>
@@ -333,11 +539,6 @@
                 <input id="tModelHeight" type="number" min="145" max="200" placeholder="np. 176 (ze strony Mohito)">
             </div>
 
-            <div id="aiFields" class="hidden">
-                <label>Opis produktu ze sklepu</label>
-                <textarea id="rawDescription" placeholder="np. Mohito sukienka rozkloszowana, 98% bawełna, 2% elastan, modelka ma 176 cm i nosi S"></textarea>
-            </div>
-
             <label>Jak lubisz nosić ubrania?</label>
             <select id="preference">
                 <option value="FITTED">Bardziej dopasowane</option>
@@ -345,7 +546,7 @@
                 <option value="RELAXED">Luźniejsze</option>
             </select>
 
-            <button type="submit">Dobierz rozmiar</button>
+            <button type="submit" class="primary-btn">Dobierz mój rozmiar</button>
         </form>
 
         <div id="recommendError" class="error"></div>
@@ -353,14 +554,47 @@
     </section>
 
     <section class="card full">
-        <h2>4. Historia rekomendacji (uczenie na Twoich wyborach)</h2>
+        <h2>3. Twój profil i najlepsze fasony dla Ciebie</h2>
+        <div class="profile-grid">
+            <form id="profileForm">
+                <div class="row">
+                    <div>
+                        <label>Twój wzrost (cm)</label>
+                        <input id="pHeight" type="number" min="130" max="220" placeholder="np. 164">
+                    </div>
+                    <div>
+                        <label>Typ sylwetki</label>
+                        <select id="pBodyType">
+                            <option value="UNKNOWN">Nie znam (dobierz z mojej szafy)</option>
+                            <option value="HOURGLASS">Klepsydra (proporcjonalna)</option>
+                            <option value="PEAR">Gruszka (szersze biodra)</option>
+                            <option value="APPLE">Jabłko (pełniejsza talia)</option>
+                            <option value="INVERTED_TRIANGLE">Szersze ramiona / większy biust</option>
+                            <option value="RECTANGLE">Prosta / atletyczna</option>
+                        </select>
+                    </div>
+                </div>
+                <button type="submit" class="primary-btn">Zapisz profil</button>
+                <span id="profileSaved" class="muted" style="margin-left: 10px;"></span>
+            </form>
+
+            <div class="best-cuts-box">
+                <h3>Jakich ubrań warto szukać w sklepie?</h3>
+                <ul id="bestCutsList"></ul>
+            </div>
+        </div>
+    </section>
+
+    <section class="card full">
+        <h2>4. Historia rekomendacji (pętla uczenia na zwrotach)</h2>
         <p class="muted">Oznacz, jak leżał zakup — aplikacja wykorzysta to przy kolejnych rekomendacjach.</p>
         <div id="historyList" class="list"></div>
     </section>
 </main>
 
 <script>
-    let activeMode = 'MANUAL';
+    let activeMode = 'VISION';
+    let analyzedTargetFromVision = null;
 
     const sizeLabels = { XS: 'XS (34)', S: 'S (36)', M: 'M (38)', L: 'L (40)', XL: 'XL (42)' };
     const categoryLabels = {
@@ -378,25 +612,125 @@
         GENERAL: '', BUST: ' · w biuście', WAIST: ' · w talii', HIPS: ' · w biodrach', LENGTH: ' · na długość'
     };
 
-    const tabManual = document.getElementById('tabManual');
+    const tabVision = document.getElementById('tabVision');
     const tabAi = document.getElementById('tabAi');
-    const manualFields = document.getElementById('manualFields');
+    const tabManual = document.getElementById('tabManual');
+    const visionFields = document.getElementById('visionFields');
     const aiFields = document.getElementById('aiFields');
+    const manualFields = document.getElementById('manualFields');
 
-    tabManual.addEventListener('click', () => {
-        activeMode = 'MANUAL';
-        tabManual.classList.add('active');
-        tabAi.classList.remove('active');
-        manualFields.classList.remove('hidden');
-        aiFields.classList.add('hidden');
+    function setTab(mode) {
+        activeMode = mode;
+        [tabVision, tabAi, tabManual].forEach(b => b.classList.remove('active'));
+        [visionFields, aiFields, manualFields].forEach(f => f.classList.add('hidden'));
+        if (mode === 'VISION') {
+            tabVision.classList.add('active');
+            visionFields.classList.remove('hidden');
+        } else if (mode === 'AI') {
+            tabAi.classList.add('active');
+            aiFields.classList.remove('hidden');
+        } else {
+            tabManual.classList.add('active');
+            manualFields.classList.remove('hidden');
+        }
+    }
+
+    tabVision.addEventListener('click', () => setTab('VISION'));
+    tabAi.addEventListener('click', () => setTab('AI'));
+    tabManual.addEventListener('click', () => setTab('MANUAL'));
+
+    async function analyzeImageFile(file, hint) {
+        const formData = new FormData();
+        formData.append('image', file);
+        if (hint && hint.trim()) {
+            formData.append('hint', hint.trim());
+        }
+        const res = await fetch('/api/vision/analyze', { method: 'POST', body: formData });
+        const data = await res.json();
+        if (!res.ok) {
+            throw new Error(data.error || 'Nie udało się przeanalizować zdjęcia');
+        }
+        return data;
+    }
+
+    document.getElementById('wardrobePhotoInput').addEventListener('change', async (e) => {
+        const file = e.target.files[0];
+        if (!file) return;
+        const box = document.getElementById('wardrobeVisionStatus');
+        box.classList.remove('hidden');
+        box.innerHTML = 'Analizuję zdjęcie metki...';
+        try {
+            const hint = document.getElementById('wardrobePhotoHint').value;
+            const res = await analyzeImageFile(file, hint);
+            if (res.analysisMode === 'OFFLINE_FALLBACK' && !res.category) {
+                box.innerHTML = `<span class="error">Tryb offline (brak klucza AI Vision) — zdjęcie nie zostało przeanalizowane. Podaj opis w polu wyżej lub uzupełnij formularz ręcznie.</span>`;
+                return;
+            }
+            if (res.brand && res.brand !== 'Unknown') {
+                document.getElementById('wBrand').value = res.brand;
+            }
+            if (res.category) {
+                document.getElementById('wCategory').value = res.category;
+            }
+            if (res.size) {
+                document.getElementById('wSize').value = res.size;
+            }
+            box.innerHTML = `
+                <strong>Rozpoznano (${res.analysisMode}):</strong>
+                ${res.brand || 'Nieznana marka'} · ${categoryLabels[res.category] || res.category || ''}
+                ${res.size ? '· rozmiar <strong>' + res.size + '</strong>' : ''}
+                ${res.materialNote ? '<br><span class="muted">' + res.materialNote + '</span>' : ''}
+                <br><span class="muted">Formularz poniżej został uzupełniony — kliknij „Dodaj do szafy”.</span>
+            `;
+        } catch (err) {
+            box.innerHTML = `<span class="error">${err.message}</span>`;
+        }
     });
 
-    tabAi.addEventListener('click', () => {
-        activeMode = 'AI';
-        tabAi.classList.add('active');
-        tabManual.classList.remove('active');
-        aiFields.classList.remove('hidden');
-        manualFields.classList.add('hidden');
+    document.getElementById('targetPhotoInput').addEventListener('change', async (e) => {
+        const file = e.target.files[0];
+        if (!file) return;
+        const box = document.getElementById('targetVisionStatus');
+        box.classList.remove('hidden');
+        box.innerHTML = 'Analizuję zrzut ekranu produktu...';
+        try {
+            const hint = document.getElementById('targetPhotoHint').value;
+            const res = await analyzeImageFile(file, hint);
+            if (res.analysisMode === 'OFFLINE_FALLBACK' && !res.category) {
+                analyzedTargetFromVision = null;
+                box.innerHTML = `<span class="error">Tryb offline (brak klucza AI Vision) — zrzut ekranu nie został przeanalizowany. Wpisz opis produktu w podpowiedzi wyżej albo użyj zakładki „Wklej opis (AI)” / „Ręcznie”.</span>`;
+                return;
+            }
+            analyzedTargetFromVision = res;
+            document.getElementById('tBrand').value = res.brand || 'Unknown';
+            document.getElementById('tName').value = res.name || 'Produkt ze zdjęcia';
+            document.getElementById('tCategory').value = res.category || 'TOP';
+            document.getElementById('tCut').value = res.cut || 'REGULAR';
+            document.getElementById('tStretch').value = res.stretch || 'LOW';
+            box.innerHTML = `
+                <strong>Rozpoznano (${res.analysisMode}):</strong>
+                ${res.brand} — ${res.name} (${categoryLabels[res.category] || res.category}, krój ${cutLabels[res.cut] || res.cut}, ${stretchLabels[res.stretch] || res.stretch})
+                ${res.materialNote ? '<br><span class="muted">' + res.materialNote + '</span>' : ''}
+            `;
+        } catch (err) {
+            box.innerHTML = `<span class="error">${err.message}</span>`;
+        }
+    });
+
+    document.getElementById('seedDemoBtn').addEventListener('click', async () => {
+        const samples = [
+            { brand: 'Zara', category: 'DRESS', size: 'M', fitFeedback: 'PERFECT', fitArea: 'GENERAL' },
+            { brand: 'H&M', category: 'TOP', size: 'S', fitFeedback: 'PERFECT', fitArea: 'GENERAL' }
+        ];
+        for (const item of samples) {
+            await fetch('/api/wardrobe', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(item)
+            });
+        }
+        await loadWardrobe();
+        document.getElementById('demo').scrollIntoView({ behavior: 'smooth' });
     });
 
     function renderBestCuts(choices) {
@@ -434,7 +768,7 @@
         const res = await fetch('/api/wardrobe');
         const items = await res.json();
         const container = document.getElementById('wardrobeList');
-        container.innerHTML = items.length ? '' : '<p class="muted">Brak ubrań w szafie.</p>';
+        container.innerHTML = items.length ? '' : '<p class="muted">Brak ubrań w szafie. Użyj skanera wyżej lub kliknij „Załaduj przykładową szafę”.</p>';
         items.forEach(item => {
             const div = document.createElement('div');
             div.className = 'item';
@@ -511,13 +845,28 @@
         errorBox.textContent = '';
         resultBox.innerHTML = '';
 
-        const modelHeightVal = document.getElementById('tModelHeight').value;
-        const payload = activeMode === 'AI'
-            ? {
+        let payload;
+        if (activeMode === 'AI') {
+            payload = {
                 rawDescription: document.getElementById('rawDescription').value,
                 preference: document.getElementById('preference').value
+            };
+        } else if (activeMode === 'VISION') {
+            if (!analyzedTargetFromVision) {
+                errorBox.textContent = 'Najpierw wybierz zrzut ekranu produktu (albo przełącz na zakładkę „Wklej opis” / „Ręcznie”).';
+                return;
             }
-            : {
+            payload = {
+                brand: analyzedTargetFromVision.brand,
+                name: analyzedTargetFromVision.name,
+                category: analyzedTargetFromVision.category,
+                cut: analyzedTargetFromVision.cut,
+                stretch: analyzedTargetFromVision.stretch,
+                preference: document.getElementById('preference').value
+            };
+        } else {
+            const modelHeightVal = document.getElementById('tModelHeight').value;
+            payload = {
                 brand: document.getElementById('tBrand').value,
                 name: document.getElementById('tName').value,
                 category: document.getElementById('tCategory').value,
@@ -527,6 +876,7 @@
                 modelHeightCm: modelHeightVal ? parseInt(modelHeightVal, 10) : null,
                 preference: document.getElementById('preference').value
             };
+        }
 
         const res = await fetch('/api/recommendations', {
             method: 'POST',

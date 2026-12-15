@@ -353,6 +353,7 @@
             Wardrobe Fit AI <span class="brand-pill">Beta</span>
         </div>
         <div class="nav-actions">
+            <button type="button" id="clearSessionBtn" class="secondary" title="Usuń swoje zapisane ubrania, profil i historię">Wyczyść dane</button>
             <a href="/swagger-ui.html" class="secondary" style="text-decoration:none;">API / B2B Docs</a>
             <a href="#demo" class="btn-hero" style="padding: 8px 14px; font-size: 0.85rem; background: var(--accent); color:#fff;">Przetestuj demo</a>
         </div>
@@ -739,6 +740,18 @@
         } catch (err) {
             box.innerHTML = `<span class="error">${err.message}</span>`;
         }
+    });
+
+    document.getElementById('clearSessionBtn').addEventListener('click', async () => {
+        await apiFetch('/api/session', { method: 'DELETE' });
+        localStorage.removeItem('wardrobeVisitorId');
+        analyzedTargetFromVision = null;
+        document.getElementById('recommendResult').innerHTML = '';
+        document.getElementById('recommendError').textContent = '';
+        document.getElementById('wardrobeVisionStatus').classList.add('hidden');
+        document.getElementById('targetVisionStatus').classList.add('hidden');
+        await loadWardrobe();
+        await loadHistory();
     });
 
     document.getElementById('seedDemoBtn').addEventListener('click', async () => {

@@ -11,4 +11,6 @@ public interface RecommendationHistoryRepository extends JpaRepository<Recommend
     List<RecommendationHistoryEntity> findAllByVisitorIdOrderByCreatedAtDesc(String visitorId);
 
     Optional<RecommendationHistoryEntity> findByIdAndVisitorId(Long id, String visitorId);
+
+    void deleteByVisitorId(String visitorId);
 }

@@ -10,6 +10,7 @@ import org.springframework.test.web.servlet.MockMvc;
 
 import static org.hamcrest.Matchers.hasSize;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
@@ -62,6 +63,15 @@ class VisitorIsolationIntegrationTest {
                         .header(VisitorContext.HEADER_NAME, "tester-ania"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$", hasSize(1)));
+
+        mockMvc.perform(delete("/api/session")
+                        .header(VisitorContext.HEADER_NAME, "tester-ania"))
+                .andExpect(status().isNoContent());
+
+        mockMvc.perform(get("/api/wardrobe")
+                        .header(VisitorContext.HEADER_NAME, "tester-ania"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$", hasSize(0)));
     }
 
     @Test

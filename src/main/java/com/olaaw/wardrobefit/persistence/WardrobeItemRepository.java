@@ -10,4 +10,6 @@ public interface WardrobeItemRepository extends JpaRepository<WardrobeItemEntity
     List<WardrobeItemEntity> findAllByVisitorIdOrderByCreatedAtDesc(String visitorId);
 
     boolean existsByIdAndVisitorId(Long id, String visitorId);
+
+    void deleteByVisitorId(String visitorId);
 }

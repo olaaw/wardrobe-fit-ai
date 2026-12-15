@@ -12,6 +12,7 @@ public record AddWardrobeItemRequest(
         @NotNull(message = "Category is required") GarmentCategory category,
         @NotNull(message = "Size is required") StandardSize size,
         @NotNull(message = "Fit feedback is required") FitFeedback fitFeedback,
-        FitArea fitArea
+        FitArea fitArea,
+        Boolean returnedDueToFit
 ) {
 }

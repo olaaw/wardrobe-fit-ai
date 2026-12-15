@@ -9,7 +9,8 @@ public enum StandardSize {
     S(2, 36),
     M(3, 38),
     L(4, 40),
-    XL(5, 42);
+    XL(5, 42),
+    XXL(6, 44);
 
     private static final StandardSize[] VALUES = values();
 

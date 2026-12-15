@@ -52,6 +52,9 @@ public class WardrobeItemEntity {
     @Column(name = "visitor_id", nullable = false, length = 64)
     private String visitorId = "default";
 
+    @Column(name = "returned_due_to_fit", nullable = false)
+    private boolean returnedDueToFit = false;
+
     protected WardrobeItemEntity() {
     }
 
@@ -125,5 +128,31 @@ public class WardrobeItemEntity {
 
     public Instant getCreatedAt() {
         return createdAt;
+    }
+
+    public String getVisitorId() {
+        return visitorId;
+    }
+
+    public boolean isReturnedDueToFit() {
+        return returnedDueToFit;
+    }
+
+    public void setReturnedDueToFit(boolean returnedDueToFit) {
+        this.returnedDueToFit = returnedDueToFit;
+    }
+
+    public void updateFit(FitFeedback fitFeedback, FitArea fitArea, Boolean returnedDueToFit) {
+        this.fitFeedback = fitFeedback;
+        if (fitArea != null) {
+            this.fitArea = fitArea;
+        } else if (fitFeedback == FitFeedback.PERFECT) {
+            this.fitArea = FitArea.GENERAL;
+        }
+        if (returnedDueToFit != null) {
+            this.returnedDueToFit = returnedDueToFit;
+        } else if (fitFeedback == FitFeedback.PERFECT) {
+            this.returnedDueToFit = false;
+        }
     }
 }

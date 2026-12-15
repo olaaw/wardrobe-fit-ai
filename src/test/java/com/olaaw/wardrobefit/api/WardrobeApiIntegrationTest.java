@@ -8,6 +8,7 @@ import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -64,6 +65,88 @@ class WardrobeApiIntegrationTest {
                                   "category": "DRESS",
                                   "size": "M",
                                   "fitFeedback": "PERFECT"
+                                }
+                                """))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.error").exists());
+    }
+
+    @Test
+    void listsKnownBrandsSortedAndFormatted() throws Exception {
+        mockMvc.perform(get("/api/brands"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(22))
+                .andExpect(jsonPath("$[0]").value("Adidas"))
+                .andExpect(jsonPath("$[?(@ == 'H&M')]").isNotEmpty())
+                .andExpect(jsonPath("$[?(@ == 'Levi\\'s')]").isNotEmpty())
+                .andExpect(jsonPath("$[?(@ == 'Massimo Dutti')]").isNotEmpty())
+                .andExpect(jsonPath("$[?(@ == 'Pull&Bear')]").isNotEmpty());
+    }
+
+    @Test
+    void updatesWardrobeItemFitFeedback() throws Exception {
+        String createdJson = mockMvc.perform(post("/api/wardrobe")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "brand": "Zara",
+                                  "category": "BLAZER",
+                                  "size": "L",
+                                  "fitFeedback": "TOO_TIGHT",
+                                  "fitArea": "SHOULDERS"
+                                }
+                                """))
+                .andExpect(status().isCreated())
+                .andReturn().getResponse().getContentAsString();
+
+        String id = createdJson.replaceAll(".*\"id\":(\\d+).*", "$1");
+
+        mockMvc.perform(patch("/api/wardrobe/" + id)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "fitFeedback": "PERFECT"
+                                }
+                                """))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.fitFeedback").value("PERFECT"))
+                .andExpect(jsonPath("$.fitArea").value("GENERAL"));
+    }
+
+    @Test
+    void listsBrandOffsetsAndImportsOrderTextWithReturnFlag() throws Exception {
+        mockMvc.perform(get("/api/brands/offsets"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.Zara").value(0.25))
+                .andExpect(jsonPath("$['H&M']").value(-0.20));
+
+        mockMvc.perform(post("/api/wardrobe/import")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "rawText": "Zara marynarka M\\nMohito sukienka S (zwrot, za ciasne)"
+                                }
+                                """))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.length()").value(2))
+                .andExpect(jsonPath("$[0].brand").value("Zara"))
+                .andExpect(jsonPath("$[0].size").value("M"))
+                .andExpect(jsonPath("$[0].returnedDueToFit").value(false))
+                .andExpect(jsonPath("$[1].brand").value("Mohito"))
+                .andExpect(jsonPath("$[1].size").value("S"))
+                .andExpect(jsonPath("$[1].fitFeedback").value("TOO_TIGHT"))
+                .andExpect(jsonPath("$[1].returnedDueToFit").value(true));
+
+        mockMvc.perform(get("/api/b2b/insights"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.totalWardrobeItems").isNumber())
+                .andExpect(jsonPath("$.brandInsights").isArray());
+
+        mockMvc.perform(post("/api/wardrobe/import")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "rawText": "jakieś losowe zdanie bez marki i rozmiaru"
                                 }
                                 """))
                 .andExpect(status().isBadRequest())

@@ -27,7 +27,8 @@ const sizeLabels = {
     S: 'S (36)',
     M: 'M (38)',
     L: 'L (40)',
-    XL: 'XL (42)'
+    XL: 'XL (42)',
+    XXL: 'XXL (44)'
 };
 
 function extractProductTextFromPage() {

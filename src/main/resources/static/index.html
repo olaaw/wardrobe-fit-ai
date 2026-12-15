@@ -20,6 +20,62 @@
             --low: #b63b3b;
             --shadow: 0 10px 30px rgba(24, 32, 28, 0.06);
         }
+        [data-theme="dark"] {
+            --bg: #111614;
+            --surface: #19211e;
+            --surface-soft: #1f2925;
+            --text: #eef2ef;
+            --muted: #9aa7a0;
+            --accent: #38a17d;
+            --accent-hover: #2d8667;
+            --accent-soft: #1c332b;
+            --border: #2b3833;
+            --high: #4cc38a;
+            --medium: #e3a040;
+            --low: #e36868;
+            --shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+        }
+        [data-theme="dark"] .topbar { background: rgba(25, 33, 30, 0.92); }
+        [data-theme="dark"] input,
+        [data-theme="dark"] select,
+        [data-theme="dark"] textarea,
+        [data-theme="dark"] .size-pill,
+        [data-theme="dark"] .feedback-pill,
+        [data-theme="dark"] .vision-preview,
+        [data-theme="dark"] .fit-option,
+        [data-theme="dark"] .best-cuts-box {
+            background: #141b18;
+            color: var(--text);
+        }
+        [data-theme="dark"] .size-pill.active {
+            background: var(--accent);
+            color: #ffffff;
+        }
+        [data-theme="dark"] .feedback-pill.active {
+            background: var(--accent-soft);
+            color: var(--high);
+        }
+        [data-theme="dark"] .tab-btn,
+        [data-theme="dark"] .secondary,
+        [data-theme="dark"] .gender-toggle,
+        [data-theme="dark"] .wardrobe-coverage,
+        [data-theme="dark"] .coverage-pill,
+        [data-theme="dark"] .brand-badge.custom {
+            background: #222d28;
+            color: var(--text);
+        }
+        [data-theme="dark"] .gender-btn.active {
+            background: #141b18;
+            color: var(--high);
+        }
+        [data-theme="dark"] .brand-badge.calibrated,
+        [data-theme="dark"] .coverage-pill.ok,
+        [data-theme="dark"] .saved-toast {
+            background: #1c382c;
+            color: var(--high);
+        }
+        [data-theme="dark"] .result-box { background: #14221c; }
+        [data-theme="dark"] .fit-option.advice { background: #1b2234; }
         * { box-sizing: border-box; }
         html { scroll-behavior: smooth; }
         body {
@@ -344,6 +400,288 @@
         .error { color: var(--low); margin-top: 10px; font-size: 0.9rem; font-weight: 500; }
         ul { margin: 8px 0 0 18px; padding: 0; font-size: 0.88rem; }
         .muted { color: var(--muted); font-size: 0.86rem; }
+        .card-header-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 10px;
+            flex-wrap: wrap;
+            margin-bottom: 4px;
+        }
+        .card-header-row h2 { margin: 0; }
+        .gender-toggle {
+            display: inline-flex;
+            background: #f1f0ec;
+            padding: 3px;
+            border-radius: 9px;
+            gap: 3px;
+        }
+        .gender-btn {
+            border: 0;
+            background: transparent;
+            color: var(--muted);
+            padding: 5px 11px;
+            border-radius: 7px;
+            font-size: 0.82rem;
+            font-weight: 600;
+            cursor: pointer;
+            margin: 0;
+        }
+        .gender-btn.active {
+            background: #ffffff;
+            color: var(--accent);
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+        }
+        .size-pills {
+            display: grid;
+            grid-template-columns: repeat(6, 1fr);
+            gap: 6px;
+        }
+        @media (max-width: 520px) {
+            .size-pills { grid-template-columns: repeat(3, 1fr); }
+        }
+        .size-pill {
+            padding: 8px 4px;
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            background: #fff;
+            color: var(--text);
+            font-size: 0.8rem;
+            font-weight: 600;
+            cursor: pointer;
+            text-align: center;
+            margin: 0;
+        }
+        .size-pill.active {
+            background: var(--accent);
+            color: #fff;
+            border-color: var(--accent);
+        }
+        .feedback-pills {
+            display: grid;
+            grid-template-columns: repeat(5, 1fr);
+            gap: 6px;
+        }
+        @media (max-width: 600px) {
+            .feedback-pills { grid-template-columns: repeat(2, 1fr); }
+        }
+        .feedback-pill {
+            padding: 8px 4px;
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            background: #fff;
+            color: var(--text);
+            font-size: 0.78rem;
+            font-weight: 600;
+            cursor: pointer;
+            text-align: center;
+            margin: 0;
+        }
+        .feedback-pill.active {
+            background: var(--accent-soft);
+            color: var(--accent);
+            border-color: var(--accent);
+        }
+        .brand-hint {
+            margin-top: 5px;
+            font-size: 0.76rem;
+            min-height: 18px;
+        }
+        .brand-badge {
+            display: inline-block;
+            padding: 2px 7px;
+            border-radius: 999px;
+            font-weight: 600;
+        }
+        .brand-badge.calibrated {
+            background: #e6f4ea;
+            color: var(--high);
+        }
+        .brand-badge.custom {
+            background: #f1f0ec;
+            color: var(--muted);
+        }
+        .vision-thumb {
+            max-width: 110px;
+            max-height: 110px;
+            border-radius: 8px;
+            border: 1px solid var(--border);
+            margin: 10px auto 0;
+            display: block;
+            object-fit: cover;
+        }
+        .vision-thumb.hidden {
+            display: none;
+        }
+        .tabs-2 {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 8px;
+            margin: 10px 0 8px;
+        }
+        .return-pill {
+            display: inline-block;
+            padding: 2px 7px;
+            border-radius: 999px;
+            font-size: 0.72rem;
+            font-weight: 700;
+            background: #fdecec;
+            color: var(--low);
+            margin-left: 6px;
+        }
+        [data-theme="dark"] .return-pill {
+            background: #3d1d1d;
+            color: var(--low);
+        }
+        .checkbox-inline {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin-top: 10px;
+            font-size: 0.85rem;
+            color: var(--text);
+            cursor: pointer;
+        }
+        .checkbox-inline input {
+            width: auto;
+            margin: 0;
+        }
+        .cross-brand-hint {
+            display: block;
+            font-size: 0.76rem;
+            color: var(--muted);
+            margin-top: 2px;
+        }
+        .fit-scale-bar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            margin: 10px 0 6px;
+            padding: 7px 12px;
+            border-radius: 999px;
+            background: rgba(29, 77, 62, 0.08);
+            font-size: 0.78rem;
+            color: var(--muted);
+        }
+        .fit-scale-pill {
+            padding: 2px 10px;
+            border-radius: 999px;
+            background: var(--accent);
+            color: #fff;
+            font-weight: 700;
+        }
+        .outcome-btn.active {
+            background: var(--accent) !important;
+            color: #fff !important;
+            border-color: var(--accent) !important;
+        }
+        .modal-backdrop {
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.55);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            z-index: 100;
+        }
+        .modal-backdrop.hidden { display: none; }
+        .modal-card {
+            background: var(--surface);
+            color: var(--text);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            max-width: 720px;
+            width: 100%;
+            max-height: 85vh;
+            overflow-y: auto;
+            padding: 24px;
+            box-shadow: var(--shadow);
+        }
+        .b2b-kpi-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 10px;
+            margin: 14px 0;
+        }
+        @media (max-width: 600px) {
+            .b2b-kpi-grid { grid-template-columns: 1fr; }
+        }
+        .b2b-kpi {
+            background: var(--surface-soft);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            padding: 12px;
+            text-align: center;
+        }
+        .b2b-kpi strong { font-size: 1.35rem; color: var(--accent); display: block; }
+        .b2b-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.84rem;
+            margin: 10px 0 14px;
+        }
+        .b2b-table th, .b2b-table td {
+            text-align: left;
+            padding: 8px 6px;
+            border-bottom: 1px solid var(--border);
+        }
+        .b2b-code {
+            width: 100%;
+            font-family: monospace;
+            font-size: 0.78rem;
+            background: var(--surface-soft);
+            color: var(--text);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 10px;
+        }
+        .saved-toast {
+            margin-top: 8px;
+            padding: 8px 12px;
+            border-radius: 8px;
+            background: #e6f4ea;
+            color: var(--high);
+            font-size: 0.85rem;
+            font-weight: 600;
+            text-align: center;
+        }
+        .wardrobe-coverage {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 8px;
+            margin-top: 14px;
+            padding: 9px 12px;
+            border-radius: 9px;
+            background: #f8f7f4;
+            border: 1px solid var(--border);
+            font-size: 0.82rem;
+        }
+        .coverage-pill {
+            padding: 2px 8px;
+            border-radius: 999px;
+            font-weight: 600;
+            background: #eceae4;
+            color: var(--muted);
+        }
+        .coverage-pill.ok {
+            background: #e6f4ea;
+            color: var(--high);
+        }
+        .item-actions {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            flex-shrink: 0;
+        }
+        .inline-feedback-select {
+            width: auto;
+            padding: 4px 8px;
+            font-size: 0.8rem;
+            border-radius: 7px;
+        }
     </style>
 </head>
 <body>
@@ -353,6 +691,8 @@
             Wardrobe Fit AI <span class="brand-pill">Beta</span>
         </div>
         <div class="nav-actions">
+            <button type="button" id="themeToggleBtn" class="secondary" onclick="toggleTheme()" title="Przełącz motyw jasny / ciemny">🌙 Ciemny</button>
+            <button type="button" class="secondary" onclick="openB2bModal()" title="Podgląd danych Data Flywheel i widgetu dla sklepów">📊 Panel B2B</button>
             <button type="button" id="clearSessionBtn" class="secondary" title="Usuń swoje zapisane ubrania, profil i historię">Wyczyść dane</button>
             <a href="/swagger-ui.html" class="secondary" style="text-decoration:none;">API / B2B Docs</a>
             <a href="#demo" class="btn-hero" style="padding: 8px 14px; font-size: 0.85rem; background: var(--accent); color:#fff;">Przetestuj demo</a>
@@ -393,22 +733,46 @@
 
 <main id="demo">
     <section class="card">
-        <h2>1. Twoja szafa referencyjna</h2>
-        <p class="muted">Zeskanuj metkę aparatem/zdjęciem albo dodaj ubranie ręcznie.</p>
+        <div class="card-header-row">
+            <h2>1. Twoja szafa referencyjna</h2>
+            <div class="gender-toggle" role="group" aria-label="Tryb rozmiarówki">
+                <button type="button" id="genderWomenBtn" class="gender-btn active" onclick="setGenderMode('WOMEN')">Damska</button>
+                <button type="button" id="genderMenBtn" class="gender-btn" onclick="setGenderMode('MEN')">Męska</button>
+            </div>
+        </div>
+        <p class="muted">Zeskanuj metkę, wklej tekst zamówienia albo dodaj ubranie ręcznie.</p>
+
+        <div class="tabs-2">
+            <button type="button" id="wTabScan" class="tab-btn active" onclick="setWardrobeInputTab('SCAN')">Skaner metki (AI)</button>
+            <button type="button" id="wTabImport" class="tab-btn" onclick="setWardrobeInputTab('IMPORT')">Wklej zamówienie</button>
+        </div>
 
         <div class="vision-drop" id="wardrobeVisionDrop">
-            <p><strong>Skaner metki AI Vision</strong> — wrzuć zdjęcie metki (JPG, PNG, WEBP)</p>
+            <p><strong>Skaner metki AI Vision</strong> — przeciągnij lub wybierz zdjęcie metki (JPG, PNG, WEBP)</p>
             <input type="file" id="wardrobePhotoInput" accept="image/*" class="hidden">
             <input type="text" id="wardrobePhotoHint" placeholder="Opcjonalna podpowiedź, np. Zara sukienka M" style="margin-bottom: 8px;">
             <button type="button" class="secondary" onclick="document.getElementById('wardrobePhotoInput').click()">Wybierz zdjęcie metki</button>
+            <img id="wardrobePhotoThumb" class="vision-thumb hidden" alt="Podgląd metki">
             <div id="wardrobeVisionStatus" class="vision-preview hidden"></div>
+        </div>
+
+        <div id="wardrobeImportBox" class="vision-drop hidden" style="text-align: left;">
+            <p style="margin-bottom: 6px;"><strong>Szybki import z maila / zamówienia</strong> — wklej pozycje (każda w nowej linii):</p>
+            <textarea id="wardrobeImportText" rows="3" placeholder="np. Zara marynarka M&#10;H&M jeansy 38&#10;Mohito sukienka S (odesłane, za ciasne)"></textarea>
+            <button type="button" class="primary-btn" style="margin-top: 8px;" onclick="importWardrobeOrder()">Importuj do szafy</button>
+            <div id="wardrobeImportStatus" class="vision-preview hidden"></div>
         </div>
 
         <form id="wardrobeForm">
             <div class="row">
                 <div>
                     <label>Marka</label>
-                    <input id="wBrand" placeholder="np. Mohito, Zara, Reserved" required>
+                    <select id="wBrandSelect" required>
+                        <option value="" disabled selected>Wybierz markę...</option>
+                        <option value="__CUSTOM__">+ Dodaj swoją markę...</option>
+                    </select>
+                    <input id="wBrandCustom" class="hidden" placeholder="Wpisz nazwę marki" style="margin-top: 8px;">
+                    <div id="wBrandBadge" class="brand-hint"></div>
                 </div>
                 <div>
                     <label>Kategoria</label>
@@ -422,39 +786,49 @@
                     </select>
                 </div>
             </div>
-            <div class="row">
-                <div>
-                    <label>Rozmiar</label>
-                    <select id="wSize">
-                        <option value="XS">XS (34)</option>
-                        <option value="S">S (36)</option>
-                        <option value="M" selected>M (38)</option>
-                        <option value="L">L (40)</option>
-                        <option value="XL">XL (42)</option>
-                    </select>
-                </div>
-                <div>
-                    <label>Jak leży?</label>
-                    <select id="wFeedback">
-                        <option value="TOO_TIGHT">Za ciasne</option>
-                        <option value="SLIGHTLY_TIGHT">Lekko za ciasne</option>
-                        <option value="PERFECT" selected>Idealne</option>
-                        <option value="SLIGHTLY_LOOSE">Lekko za luźne</option>
-                        <option value="TOO_LOOSE">Za luźne</option>
-                    </select>
+            <div>
+                <label>Rozmiar</label>
+                <input type="hidden" id="wSize" value="M">
+                <div class="size-pills" id="wSizePills">
+                    <button type="button" class="size-pill" data-size="XS">XS (34)</button>
+                    <button type="button" class="size-pill" data-size="S">S (36)</button>
+                    <button type="button" class="size-pill active" data-size="M">M (38)</button>
+                    <button type="button" class="size-pill" data-size="L">L (40)</button>
+                    <button type="button" class="size-pill" data-size="XL">XL (42)</button>
+                    <button type="button" class="size-pill" data-size="XXL">XXL (44)</button>
                 </div>
             </div>
-            <label>Gdzie to czuć najbardziej? (opcjonalnie)</label>
-            <select id="wFitArea">
-                <option value="GENERAL" selected>Ogólnie / wszędzie</option>
-                <option value="BUST">W biuście</option>
-                <option value="WAIST">W talii</option>
-                <option value="HIPS">W biodrach</option>
-                <option value="LENGTH">Na długość</option>
-            </select>
+            <div>
+                <label>Jak leży?</label>
+                <input type="hidden" id="wFeedback" value="PERFECT">
+                <div class="feedback-pills" id="wFeedbackPills">
+                    <button type="button" class="feedback-pill" data-feedback="TOO_TIGHT">Za ciasne</button>
+                    <button type="button" class="feedback-pill" data-feedback="SLIGHTLY_TIGHT">Lekko ciasne</button>
+                    <button type="button" class="feedback-pill active" data-feedback="PERFECT">Idealne</button>
+                    <button type="button" class="feedback-pill" data-feedback="SLIGHTLY_LOOSE">Lekko luźne</button>
+                    <button type="button" class="feedback-pill" data-feedback="TOO_LOOSE">Za luźne</button>
+                </div>
+            </div>
+            <div id="wFitAreaWrapper" class="hidden">
+                <label>Gdzie ubranie najbardziej przylega lub ma luz? (opcjonalnie)</label>
+                <select id="wFitArea">
+                    <option value="GENERAL" selected>Równomiernie na całej sylwetce</option>
+                    <option value="BUST" id="wFitAreaBustOption">W biuście</option>
+                    <option value="SHOULDERS">W ramionach / barkach</option>
+                    <option value="WAIST">W talii</option>
+                    <option value="HIPS">W biodrach</option>
+                    <option value="LENGTH">Na długość</option>
+                </select>
+                <label class="checkbox-inline">
+                    <input type="checkbox" id="wReturnedDueToFit">
+                    Odesłane / zwrot z powodu rozmiaru
+                </label>
+            </div>
             <button type="submit" class="primary-btn">Dodaj do szafy</button>
+            <div id="wardrobeAddedToast" class="saved-toast hidden"></div>
         </form>
 
+        <div id="wardrobeCoverage" class="wardrobe-coverage"></div>
         <div id="wardrobeList" class="list"></div>
     </section>
 
@@ -488,7 +862,10 @@
                 <div class="row">
                     <div>
                         <label>Marka sklepu</label>
-                        <input id="tBrand" placeholder="np. Mohito, Zara, Mango" value="Mohito">
+                        <select id="tBrandSelect">
+                            <option value="__CUSTOM__">+ Dodaj swoją markę...</option>
+                        </select>
+                        <input id="tBrandCustom" class="hidden" placeholder="Wpisz nazwę marki" style="margin-top: 8px;">
                     </div>
                     <div>
                         <label>Nazwa produktu (opcjonalnie)</label>
@@ -593,6 +970,17 @@
     </section>
 </main>
 
+<div id="b2bModal" class="modal-backdrop hidden" onclick="if (event.target === this) closeB2bModal()">
+    <div class="modal-card">
+        <div class="card-header-row">
+            <h2>📊 Panel B2B · Data Flywheel & Widget dla sklepów</h2>
+            <button type="button" class="secondary" onclick="closeB2bModal()">Zamknij</button>
+        </div>
+        <p class="muted">Anonimowe statystyki zwrotów i dynamiczna kalibracja rozmiarówek marek na podstawie sygnałów z szaf i historii dopasowań.</p>
+        <div id="b2bContent"><p class="muted">Ładowanie danych...</p></div>
+    </div>
+</div>
+
 <script>
     let activeMode = 'VISION';
     let analyzedTargetFromVision = null;
@@ -621,7 +1009,28 @@
         return fetch(url, { ...options, headers });
     }
 
-    const sizeLabels = { XS: 'XS (34)', S: 'S (36)', M: 'M (38)', L: 'L (40)', XL: 'XL (42)' };
+    let genderMode = localStorage.getItem('wardrobeGenderMode') || 'WOMEN';
+    const SIZE_LABELS_BY_GENDER = {
+        WOMEN: { XS: 'XS (34)', S: 'S (36)', M: 'M (38)', L: 'L (40)', XL: 'XL (42)', XXL: 'XXL (44)' },
+        MEN: { XS: 'XS (44)', S: 'S (46)', M: 'M (48)', L: 'L (50)', XL: 'XL (52)', XXL: 'XXL (54)' }
+    };
+    const CATEGORY_OPTIONS_BY_GENDER = {
+        WOMEN: [
+            { value: 'DRESS', label: 'Sukienka' },
+            { value: 'TOP', label: 'Bluzka / Koszula' },
+            { value: 'BLAZER', label: 'Marynarka' },
+            { value: 'TROUSERS', label: 'Spodnie' },
+            { value: 'SKIRT', label: 'Spódnica' },
+            { value: 'COAT', label: 'Płaszcz' }
+        ],
+        MEN: [
+            { value: 'TOP', label: 'T-shirt / Koszula' },
+            { value: 'BLAZER', label: 'Marynarka' },
+            { value: 'TROUSERS', label: 'Spodnie / Jeansy' },
+            { value: 'COAT', label: 'Kurtka / Płaszcz' }
+        ]
+    };
+    let sizeLabels = { ...SIZE_LABELS_BY_GENDER[genderMode] };
     const categoryLabels = {
         DRESS: 'Sukienka', TOP: 'Bluzka / Koszula', BLAZER: 'Marynarka',
         TROUSERS: 'Spodnie', SKIRT: 'Spódnica', COAT: 'Płaszcz'
@@ -634,7 +1043,8 @@
         SLIGHTLY_LOOSE: 'lekko za luźne', TOO_LOOSE: 'za luźne'
     };
     const areaLabels = {
-        GENERAL: '', BUST: ' · w biuście', WAIST: ' · w talii', HIPS: ' · w biodrach', LENGTH: ' · na długość'
+        GENERAL: '', BUST: ' · w biuście', SHOULDERS: ' · w ramionach',
+        WAIST: ' · w talii', HIPS: ' · w biodrach', LENGTH: ' · na długość'
     };
 
     const tabVision = document.getElementById('tabVision');
@@ -646,6 +1056,7 @@
 
     function setTab(mode) {
         activeMode = mode;
+        document.getElementById('recommendError').textContent = '';
         [tabVision, tabAi, tabManual].forEach(b => b.classList.remove('active'));
         [visionFields, aiFields, manualFields].forEach(f => f.classList.add('hidden'));
         if (mode === 'VISION') {
@@ -678,9 +1089,12 @@
         return data;
     }
 
-    document.getElementById('wardrobePhotoInput').addEventListener('change', async (e) => {
-        const file = e.target.files[0];
+    async function handleWardrobePhotoFile(file) {
         if (!file) return;
+        const thumb = document.getElementById('wardrobePhotoThumb');
+        thumb.src = URL.createObjectURL(file);
+        thumb.classList.remove('hidden');
+
         const box = document.getElementById('wardrobeVisionStatus');
         box.classList.remove('hidden');
         box.innerHTML = 'Analizuję zdjęcie metki...';
@@ -692,13 +1106,13 @@
                 return;
             }
             if (res.brand && res.brand !== 'Unknown') {
-                document.getElementById('wBrand').value = res.brand;
+                setBrandValue('wBrandSelect', 'wBrandCustom', res.brand);
             }
             if (res.category) {
                 document.getElementById('wCategory').value = res.category;
             }
             if (res.size) {
-                document.getElementById('wSize').value = res.size;
+                selectSizePill(res.size);
             }
             box.innerHTML = `
                 <strong>Rozpoznano (${res.analysisMode}):</strong>
@@ -709,6 +1123,27 @@
             `;
         } catch (err) {
             box.innerHTML = `<span class="error">${err.message}</span>`;
+        }
+    }
+
+    document.getElementById('wardrobePhotoInput').addEventListener('change', (e) => {
+        handleWardrobePhotoFile(e.target.files[0]);
+    });
+
+    const wardrobeVisionDrop = document.getElementById('wardrobeVisionDrop');
+    wardrobeVisionDrop.addEventListener('dragover', (e) => {
+        e.preventDefault();
+        wardrobeVisionDrop.classList.add('dragover');
+    });
+    wardrobeVisionDrop.addEventListener('dragleave', () => {
+        wardrobeVisionDrop.classList.remove('dragover');
+    });
+    wardrobeVisionDrop.addEventListener('drop', (e) => {
+        e.preventDefault();
+        wardrobeVisionDrop.classList.remove('dragover');
+        const file = e.dataTransfer?.files?.[0];
+        if (file && file.type.startsWith('image/')) {
+            handleWardrobePhotoFile(file);
         }
     });
 
@@ -727,7 +1162,7 @@
                 return;
             }
             analyzedTargetFromVision = res;
-            document.getElementById('tBrand').value = res.brand || 'Unknown';
+            setBrandValue('tBrandSelect', 'tBrandCustom', res.brand || 'Unknown');
             document.getElementById('tName').value = res.name || 'Produkt ze zdjęcia';
             document.getElementById('tCategory').value = res.category || 'TOP';
             document.getElementById('tCut').value = res.cut || 'REGULAR';
@@ -743,22 +1178,40 @@
     });
 
     document.getElementById('clearSessionBtn').addEventListener('click', async () => {
+        if (!confirm('Czy na pewno chcesz wyczyścić zapisaną szafę, profil i historię rekomendacji?')) {
+            return;
+        }
         await apiFetch('/api/session', { method: 'DELETE' });
         localStorage.removeItem('wardrobeVisitorId');
+        localStorage.removeItem('wardrobeCustomBrands');
         analyzedTargetFromVision = null;
         document.getElementById('recommendResult').innerHTML = '';
         document.getElementById('recommendError').textContent = '';
+        document.getElementById('rawDescription').value = '';
+        document.getElementById('wardrobeImportText').value = '';
+        document.getElementById('wardrobePhotoHint').value = '';
+        document.getElementById('targetPhotoHint').value = '';
+        document.getElementById('wardrobePhotoInput').value = '';
+        document.getElementById('targetPhotoInput').value = '';
         document.getElementById('wardrobeVisionStatus').classList.add('hidden');
+        document.getElementById('wardrobeImportStatus').classList.add('hidden');
+        document.getElementById('wardrobePhotoThumb').classList.add('hidden');
         document.getElementById('targetVisionStatus').classList.add('hidden');
+        await loadBrands();
         await loadWardrobe();
         await loadHistory();
     });
 
-    document.getElementById('seedDemoBtn').addEventListener('click', async () => {
-        const samples = [
-            { brand: 'Zara', category: 'DRESS', size: 'M', fitFeedback: 'PERFECT', fitArea: 'GENERAL' },
-            { brand: 'H&M', category: 'TOP', size: 'S', fitFeedback: 'PERFECT', fitArea: 'GENERAL' }
-        ];
+    async function seedDemoWardrobe(scrollToDemo) {
+        const samples = genderMode === 'MEN'
+            ? [
+                { brand: 'Zara', category: 'TOP', size: 'L', fitFeedback: 'PERFECT', fitArea: 'GENERAL' },
+                { brand: "Levi's", category: 'TROUSERS', size: 'M', fitFeedback: 'PERFECT', fitArea: 'GENERAL' }
+            ]
+            : [
+                { brand: 'Zara', category: 'DRESS', size: 'M', fitFeedback: 'PERFECT', fitArea: 'GENERAL' },
+                { brand: 'H&M', category: 'TOP', size: 'S', fitFeedback: 'PERFECT', fitArea: 'GENERAL' }
+            ];
         for (const item of samples) {
             await apiFetch('/api/wardrobe', {
                 method: 'POST',
@@ -767,8 +1220,12 @@
             });
         }
         await loadWardrobe();
-        document.getElementById('demo').scrollIntoView({ behavior: 'smooth' });
-    });
+        if (scrollToDemo) {
+            document.getElementById('demo').scrollIntoView({ behavior: 'smooth' });
+        }
+    }
+
+    document.getElementById('seedDemoBtn').addEventListener('click', () => seedDemoWardrobe(true));
 
     function renderBestCuts(choices) {
         const list = document.getElementById('bestCutsList');
@@ -801,22 +1258,64 @@
         setTimeout(() => { status.textContent = ''; }, 2000);
     });
 
+    function renderWardrobeCoverage(items) {
+        const box = document.getElementById('wardrobeCoverage');
+        const hasUpper = items.some(i => ['TOP', 'BLAZER', 'COAT', 'DRESS'].includes(i.category));
+        const hasLower = items.some(i => ['TROUSERS', 'SKIRT', 'DRESS'].includes(i.category));
+        const hint = hasUpper && hasLower
+            ? 'Świetnie — pokrywasz górę i dół sylwetki.'
+            : 'Dodaj górę i dół, aby zwiększyć pewność.';
+        box.innerHTML = `
+            <span class="coverage-pill ${hasUpper ? 'ok' : ''}">Góra ${hasUpper ? '✓' : '○'}</span>
+            <span class="coverage-pill ${hasLower ? 'ok' : ''}">Dół ${hasLower ? '✓' : '○'}</span>
+            <span class="muted">${hint}</span>
+        `;
+    }
+
     async function loadWardrobe() {
         const res = await apiFetch('/api/wardrobe');
         const items = await res.json();
+        renderWardrobeCoverage(items);
         const container = document.getElementById('wardrobeList');
-        container.innerHTML = items.length ? '' : '<p class="muted">Brak ubrań w szafie. Użyj skanera wyżej lub kliknij „Załaduj przykładową szafę”.</p>';
+        container.innerHTML = items.length ? '' : `
+            <div style="text-align:center; padding: 10px 0;">
+                <p class="muted" style="margin: 0 0 8px;">Brak ubrań w szafie. Użyj skanera wyżej lub dodaj przykładowe ubrania:</p>
+                <button type="button" class="secondary" onclick="seedDemoWardrobe(false)">+ Załaduj przykładową szafę (1 klik)</button>
+            </div>
+        `;
         items.forEach(item => {
             const div = document.createElement('div');
             div.className = 'item';
             const area = areaLabels[item.fitArea || 'GENERAL'] || '';
+            const returnBadge = item.returnedDueToFit ? '<span class="return-pill">Zwrot</span>' : '';
+            const crossHint = buildCrossBrandHint(item);
+            const feedbackOptions = Object.entries(feedbackLabels)
+                .map(([val, lbl]) => `<option value="${val}" ${item.fitFeedback === val ? 'selected' : ''}>${lbl}</option>`)
+                .join('');
             div.innerHTML = `
-                <span><strong>${item.brand}</strong> · ${categoryLabels[item.category] || item.category} · <strong>${sizeLabels[item.size] || item.size}</strong> (${feedbackLabels[item.fitFeedback]}${area})</span>
-                <button class="secondary" onclick="deleteWardrobe(${item.id})">Usuń</button>
+                <div>
+                    <span><strong>${item.brand}</strong> · ${categoryLabels[item.category] || item.category} · <strong>${sizeLabels[item.size] || item.size}</strong>${area}${returnBadge}</span>
+                    ${crossHint ? `<span class="cross-brand-hint">${crossHint}</span>` : ''}
+                </div>
+                <div class="item-actions">
+                    <select class="inline-feedback-select" onchange="updateWardrobeFeedback(${item.id}, this.value)" aria-label="Zmień dopasowanie">
+                        ${feedbackOptions}
+                    </select>
+                    <button class="secondary" onclick="deleteWardrobe(${item.id})">Usuń</button>
+                </div>
             `;
             container.appendChild(div);
         });
         loadProfile();
+    }
+
+    async function updateWardrobeFeedback(id, fitFeedback) {
+        await apiFetch(`/api/wardrobe/${id}`, {
+            method: 'PATCH',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ fitFeedback })
+        });
+        loadWardrobe();
     }
 
     async function deleteWardrobe(id) {
@@ -839,10 +1338,10 @@
                     → <strong>${sizeLabels[item.recommendedSize] || item.recommendedSize}</strong> (${item.confidencePercent}% · ${confidenceLabels[item.confidenceLevel] || item.confidenceLevel})${outcome}
                 </span>
                 <span>
-                    <button class="secondary" onclick="markOutcome(${item.id}, 'PASUJE')">Pasuje</button>
-                    <button class="secondary" onclick="markOutcome(${item.id}, 'ZA_CIASNE')">Za ciasne</button>
-                    <button class="secondary" onclick="markOutcome(${item.id}, 'ZA_LUZNE')">Za luźne</button>
-                    <button class="secondary" onclick="markOutcome(${item.id}, 'ZWROT')">Zwrot</button>
+                    <button class="secondary outcome-btn ${item.actualOutcome === 'PASUJE' ? 'active' : ''}" onclick="markOutcome(${item.id}, 'PASUJE')">Pasuje ✓</button>
+                    <button class="secondary outcome-btn ${item.actualOutcome === 'ZA_CIASNE' ? 'active' : ''}" onclick="markOutcome(${item.id}, 'ZA_CIASNE')">Za małe</button>
+                    <button class="secondary outcome-btn ${item.actualOutcome === 'ZA_LUZNE' ? 'active' : ''}" onclick="markOutcome(${item.id}, 'ZA_LUZNE')">Za duże</button>
+                    <button class="secondary outcome-btn ${item.actualOutcome === 'ZWROT' ? 'active' : ''}" onclick="markOutcome(${item.id}, 'ZWROT')">Zwrot</button>
                 </span>
             `;
             container.appendChild(div);
@@ -860,19 +1359,31 @@
 
     document.getElementById('wardrobeForm').addEventListener('submit', async (e) => {
         e.preventDefault();
+        const selectedBrand = getBrandValue('wBrandSelect', 'wBrandCustom');
+        const selectedCategory = document.getElementById('wCategory').value;
+        const selectedSize = document.getElementById('wSize').value;
         await apiFetch('/api/wardrobe', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
-                brand: document.getElementById('wBrand').value,
-                category: document.getElementById('wCategory').value,
-                size: document.getElementById('wSize').value,
+                brand: selectedBrand,
+                category: selectedCategory,
+                size: selectedSize,
                 fitFeedback: document.getElementById('wFeedback').value,
-                fitArea: document.getElementById('wFitArea').value
+                fitArea: document.getElementById('wFitArea').value,
+                returnedDueToFit: document.getElementById('wReturnedDueToFit').checked
             })
         });
-        document.getElementById('wBrand').value = '';
+        saveCustomBrand(selectedBrand);
+        setBrandValue('wBrandSelect', 'wBrandCustom', '');
+        selectFeedbackPill('PERFECT');
         loadWardrobe();
+
+        const toast = document.getElementById('wardrobeAddedToast');
+        toast.textContent = `✓ Dodano ${selectedBrand} · ${categoryLabels[selectedCategory] || selectedCategory} ${sizeLabels[selectedSize] || selectedSize} do szafy`;
+        toast.classList.remove('hidden');
+        clearTimeout(window._wardrobeToastTimer);
+        window._wardrobeToastTimer = setTimeout(() => toast.classList.add('hidden'), 2800);
     });
 
     document.getElementById('recommendForm').addEventListener('submit', async (e) => {
@@ -884,8 +1395,13 @@
 
         let payload;
         if (activeMode === 'AI') {
+            const rawDescription = document.getElementById('rawDescription').value.trim();
+            if (!rawDescription) {
+                errorBox.textContent = 'Wklej opis produktu ze sklepu przed sprawdzeniem rozmiaru.';
+                return;
+            }
             payload = {
-                rawDescription: document.getElementById('rawDescription').value,
+                rawDescription,
                 preference: document.getElementById('preference').value
             };
         } else if (activeMode === 'VISION') {
@@ -903,8 +1419,10 @@
             };
         } else {
             const modelHeightVal = document.getElementById('tModelHeight').value;
+            const manualBrand = getBrandValue('tBrandSelect', 'tBrandCustom');
+            saveCustomBrand(manualBrand);
             payload = {
-                brand: document.getElementById('tBrand').value,
+                brand: manualBrand,
                 name: document.getElementById('tName').value,
                 category: document.getElementById('tCategory').value,
                 silhouette: document.getElementById('tSilhouette').value,
@@ -949,6 +1467,11 @@
                     <span class="size-big">${sizeLabel}</span>
                     <span class="badge ${rec.confidenceLevel}">${rec.confidencePercent}% · ${confidenceLabels[rec.confidenceLevel] || rec.confidenceLevel}</span>
                 </div>
+                <div class="fit-scale-bar">
+                    <span>Za ciasne</span>
+                    <span class="fit-scale-pill">● ${sizeLabel} (Optymalny)</span>
+                    <span>Za luźne</span>
+                </div>
                 <p class="muted">
                     ${prod.brand} · ${categoryLabels[prod.category] || prod.category} · krój ${cutLabels[prod.cut] || prod.cut} · ${stretchLabels[prod.stretch] || prod.stretch}
                 </p>
@@ -964,7 +1487,434 @@
         loadHistory();
     });
 
-    loadWardrobe();
+    const CUSTOM_BRAND_VALUE = '__CUSTOM__';
+    const CUSTOM_BRANDS_KEY = 'wardrobeCustomBrands';
+    const FALLBACK_BRANDS = [
+        'Bershka', 'Cropp', 'H&M', 'House', 'Mango', 'Massimo Dutti',
+        'Medicine', 'Mohito', 'Pull&Bear', 'Reserved', 'Sinsay', 'Stradivarius', 'Zara'
+    ];
+    let baseBrands = [...FALLBACK_BRANDS];
+    let brandOffsets = {};
+    const SIZE_ORDER = ['XS', 'S', 'M', 'L', 'XL', 'XXL'];
+    const FEEDBACK_RANK_SHIFT = {
+        TOO_TIGHT: 0.75, SLIGHTLY_TIGHT: 0.35, PERFECT: 0.0, SLIGHTLY_LOOSE: -0.35, TOO_LOOSE: -0.75
+    };
+
+    function getBrandOffsetValue(brandName) {
+        if (!brandName) return 0;
+        const key = Object.keys(brandOffsets).find(k => k.toLowerCase() === brandName.trim().toLowerCase());
+        return key ? brandOffsets[key] : 0;
+    }
+
+    function formatRankToSizeRange(rank) {
+        const clamped = Math.max(1, Math.min(SIZE_ORDER.length, rank));
+        const lowerIdx = Math.floor(clamped) - 1;
+        const upperIdx = Math.ceil(clamped) - 1;
+        const frac = clamped - Math.floor(clamped);
+        if (frac >= 0.3 && frac <= 0.7 && lowerIdx !== upperIdx) {
+            return `${SIZE_ORDER[lowerIdx]}/${SIZE_ORDER[upperIdx]}`;
+        }
+        return SIZE_ORDER[Math.round(clamped) - 1];
+    }
+
+    function buildCrossBrandHint(item) {
+        const idx = SIZE_ORDER.indexOf(item.size);
+        if (idx < 0) return '';
+        const itemRank = idx + 1;
+        const itemOffset = getBrandOffsetValue(item.brand);
+        const feedbackShift = FEEDBACK_RANK_SHIFT[item.fitFeedback] || 0;
+        const userBaseRank = itemRank - itemOffset + feedbackShift;
+
+        const compareCandidates = ['H&M', 'Zara', 'Mohito', 'Reserved'];
+        const parts = [];
+        for (const targetBrand of compareCandidates) {
+            if (targetBrand.toLowerCase() === (item.brand || '').trim().toLowerCase()) continue;
+            const targetOffset = getBrandOffsetValue(targetBrand);
+            const equivalentSize = formatRankToSizeRange(userBaseRank + targetOffset);
+            parts.push(`${targetBrand} ${equivalentSize}`);
+            if (parts.length === 2) break;
+        }
+        return parts.length ? `Odpowiednik: ${parts.join(' · ')}` : '';
+    }
+
+    function setWardrobeInputTab(tab) {
+        const isScan = tab === 'SCAN';
+        document.getElementById('wTabScan').classList.toggle('active', isScan);
+        document.getElementById('wTabImport').classList.toggle('active', !isScan);
+        document.getElementById('wardrobeVisionDrop').classList.toggle('hidden', !isScan);
+        document.getElementById('wardrobeImportBox').classList.toggle('hidden', isScan);
+    }
+
+    async function importWardrobeOrder() {
+        const rawText = document.getElementById('wardrobeImportText').value.trim();
+        const statusBox = document.getElementById('wardrobeImportStatus');
+        if (!rawText) {
+            statusBox.classList.remove('hidden');
+            statusBox.innerHTML = '<span class="error">Wklej przynajmniej jedną pozycję zamówienia, np. „Zara marynarka M”.</span>';
+            return;
+        }
+        statusBox.classList.remove('hidden');
+        statusBox.textContent = 'Importuję ubrania...';
+        try {
+            const res = await apiFetch('/api/wardrobe/import', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ rawText })
+            });
+            const data = await res.json();
+            if (!res.ok) {
+                throw new Error(data.error || 'Nie udało się zaimportować');
+            }
+            document.getElementById('wardrobeImportText').value = '';
+            statusBox.innerHTML = `<strong>✓ Zaimportowano ${data.length} ${data.length === 1 ? 'ubranie' : 'ubrania/ubrań'} do szafy.</strong>`;
+            await loadWardrobe();
+        } catch (err) {
+            statusBox.innerHTML = `<span class="error">${err.message}</span>`;
+        }
+    }
+
+    function getCustomBrands() {
+        try {
+            const parsed = JSON.parse(localStorage.getItem(CUSTOM_BRANDS_KEY) || '[]');
+            return Array.isArray(parsed) ? parsed : [];
+        } catch (_) {
+            return [];
+        }
+    }
+
+    function mergeBrands(primary, custom) {
+        const seen = new Set();
+        const merged = [];
+        [...primary, ...custom].forEach(b => {
+            const trimmed = (b || '').trim();
+            if (!trimmed) return;
+            const key = trimmed.toLowerCase();
+            if (!seen.has(key)) {
+                seen.add(key);
+                merged.push(trimmed);
+            }
+        });
+        return merged.sort((a, b) => a.localeCompare(b, 'pl', { sensitivity: 'base' }));
+    }
+
+    function saveCustomBrand(brand) {
+        const trimmed = (brand || '').trim();
+        if (!trimmed) return;
+        const existsInBase = baseBrands.some(b => b.toLowerCase() === trimmed.toLowerCase());
+        if (existsInBase) return;
+        const custom = getCustomBrands();
+        if (!custom.some(b => b.toLowerCase() === trimmed.toLowerCase())) {
+            custom.push(trimmed);
+            localStorage.setItem(CUSTOM_BRANDS_KEY, JSON.stringify(custom));
+            const allBrands = mergeBrands(baseBrands, custom);
+            const currentTargetBrand = getBrandValue('tBrandSelect', 'tBrandCustom') || 'Mohito';
+            populateBrandSelect('wBrandSelect', 'wBrandCustom', allBrands, '');
+            populateBrandSelect('tBrandSelect', 'tBrandCustom', allBrands, currentTargetBrand);
+        }
+    }
+
+    function updateBrandBadge() {
+        const badgeBox = document.getElementById('wBrandBadge');
+        if (!badgeBox) return;
+        const select = document.getElementById('wBrandSelect');
+        if (!select.value) {
+            badgeBox.innerHTML = '';
+            return;
+        }
+        if (select.value === CUSTOM_BRAND_VALUE) {
+            badgeBox.innerHTML = '<span class="brand-badge custom">Użyjemy standardowej rozmiarówki</span>';
+            return;
+        }
+        const isCalibrated = baseBrands.some(b => b.toLowerCase() === select.value.toLowerCase());
+        badgeBox.innerHTML = isCalibrated
+            ? '<span class="brand-badge calibrated">✓ Znamy rozmiarówkę tej marki</span>'
+            : '<span class="brand-badge custom">Użyjemy standardowej rozmiarówki</span>';
+    }
+
+    function setupBrandSelector(selectId, customInputId) {
+        const select = document.getElementById(selectId);
+        const customInput = document.getElementById(customInputId);
+        select.addEventListener('change', () => {
+            const isCustom = select.value === CUSTOM_BRAND_VALUE;
+            customInput.classList.toggle('hidden', !isCustom);
+            customInput.required = isCustom && select.required;
+            if (isCustom) {
+                customInput.focus();
+            } else {
+                customInput.value = '';
+            }
+            if (selectId === 'wBrandSelect') {
+                updateBrandBadge();
+            }
+        });
+    }
+
+    function populateBrandSelect(selectId, customInputId, brands, defaultValue) {
+        const select = document.getElementById(selectId);
+        select.innerHTML = '';
+        if (!defaultValue) {
+            const placeholder = document.createElement('option');
+            placeholder.value = '';
+            placeholder.disabled = true;
+            placeholder.selected = true;
+            placeholder.textContent = 'Wybierz markę...';
+            select.appendChild(placeholder);
+        }
+        brands.forEach(brand => {
+            const opt = document.createElement('option');
+            opt.value = brand;
+            opt.textContent = brand;
+            select.appendChild(opt);
+        });
+        const customOpt = document.createElement('option');
+        customOpt.value = CUSTOM_BRAND_VALUE;
+        customOpt.textContent = '+ Dodaj swoją markę...';
+        select.appendChild(customOpt);
+
+        if (defaultValue) {
+            setBrandValue(selectId, customInputId, defaultValue);
+        }
+    }
+
+    function getBrandValue(selectId, customInputId) {
+        const select = document.getElementById(selectId);
+        if (select.value === CUSTOM_BRAND_VALUE) {
+            return document.getElementById(customInputId).value.trim();
+        }
+        return select.value;
+    }
+
+    function setBrandValue(selectId, customInputId, brand) {
+        const select = document.getElementById(selectId);
+        const customInput = document.getElementById(customInputId);
+        if (!brand) {
+            select.value = '';
+            customInput.classList.add('hidden');
+            customInput.required = false;
+            customInput.value = '';
+            if (selectId === 'wBrandSelect') {
+                updateBrandBadge();
+            }
+            return;
+        }
+        const normalized = brand.trim().toLowerCase();
+        const match = Array.from(select.options).find(
+            opt => opt.value !== CUSTOM_BRAND_VALUE && opt.value.toLowerCase() === normalized
+        );
+        if (match) {
+            select.value = match.value;
+            customInput.classList.add('hidden');
+            customInput.required = false;
+            customInput.value = '';
+        } else {
+            select.value = CUSTOM_BRAND_VALUE;
+            customInput.classList.remove('hidden');
+            customInput.required = select.required;
+            customInput.value = brand;
+        }
+        if (selectId === 'wBrandSelect') {
+            updateBrandBadge();
+        }
+    }
+
+    async function loadBrands() {
+        baseBrands = [...FALLBACK_BRANDS];
+        try {
+            const [brandsRes, offsetsRes] = await Promise.all([
+                apiFetch('/api/brands'),
+                apiFetch('/api/brands/offsets')
+            ]);
+            if (brandsRes.ok) {
+                const data = await brandsRes.json();
+                if (Array.isArray(data) && data.length > 0) {
+                    baseBrands = data;
+                }
+            }
+            if (offsetsRes.ok) {
+                brandOffsets = await offsetsRes.json();
+            }
+        } catch (_) {
+            // Fallback to built-in list when offline
+        }
+        const allBrands = mergeBrands(baseBrands, getCustomBrands());
+        populateBrandSelect('wBrandSelect', 'wBrandCustom', allBrands, '');
+        populateBrandSelect('tBrandSelect', 'tBrandCustom', allBrands, 'Mohito');
+    }
+
+    function selectSizePill(size) {
+        const input = document.getElementById('wSize');
+        input.value = size;
+        document.querySelectorAll('#wSizePills .size-pill').forEach(btn => {
+            btn.classList.toggle('active', btn.dataset.size === size);
+        });
+    }
+
+    document.querySelectorAll('#wSizePills .size-pill').forEach(btn => {
+        btn.addEventListener('click', () => selectSizePill(btn.dataset.size));
+    });
+
+    function selectFeedbackPill(feedback) {
+        document.getElementById('wFeedback').value = feedback;
+        document.querySelectorAll('#wFeedbackPills .feedback-pill').forEach(btn => {
+            btn.classList.toggle('active', btn.dataset.feedback === feedback);
+        });
+        toggleFitAreaVisibility();
+    }
+
+    document.querySelectorAll('#wFeedbackPills .feedback-pill').forEach(btn => {
+        btn.addEventListener('click', () => selectFeedbackPill(btn.dataset.feedback));
+    });
+
+    function toggleFitAreaVisibility() {
+        const feedback = document.getElementById('wFeedback').value;
+        const wrapper = document.getElementById('wFitAreaWrapper');
+        const isPerfect = feedback === 'PERFECT';
+        wrapper.classList.toggle('hidden', isPerfect);
+        if (isPerfect) {
+            document.getElementById('wFitArea').value = 'GENERAL';
+            document.getElementById('wReturnedDueToFit').checked = false;
+        }
+    }
+
+    function populateCategorySelect(selectId, options) {
+        const select = document.getElementById(selectId);
+        const current = select.value;
+        select.innerHTML = '';
+        options.forEach(o => {
+            const opt = document.createElement('option');
+            opt.value = o.value;
+            opt.textContent = o.label;
+            select.appendChild(opt);
+        });
+        if (options.some(o => o.value === current)) {
+            select.value = current;
+        }
+    }
+
+    function setGenderMode(mode) {
+        genderMode = mode === 'MEN' ? 'MEN' : 'WOMEN';
+        localStorage.setItem('wardrobeGenderMode', genderMode);
+        document.getElementById('genderWomenBtn').classList.toggle('active', genderMode === 'WOMEN');
+        document.getElementById('genderMenBtn').classList.toggle('active', genderMode === 'MEN');
+
+        sizeLabels = { ...SIZE_LABELS_BY_GENDER[genderMode] };
+        document.querySelectorAll('#wSizePills .size-pill').forEach(btn => {
+            btn.textContent = sizeLabels[btn.dataset.size] || btn.dataset.size;
+        });
+
+        const catOptions = CATEGORY_OPTIONS_BY_GENDER[genderMode];
+        populateCategorySelect('wCategory', catOptions);
+        populateCategorySelect('tCategory', catOptions);
+        if (genderMode === 'MEN') {
+            categoryLabels.TOP = 'T-shirt / Koszula';
+            categoryLabels.TROUSERS = 'Spodnie / Jeansy';
+            categoryLabels.COAT = 'Kurtka / Płaszcz';
+            areaLabels.BUST = ' · w klatce piersiowej';
+            document.getElementById('wFitAreaBustOption').textContent = 'W klatce piersiowej';
+            document.getElementById('wardrobePhotoHint').placeholder = 'Opcjonalna podpowiedź, np. Zara koszula M';
+            document.getElementById('rawDescription').placeholder = 'np. Zara koszula slim fit, 98% bawełna, 2% elastan, model ma 184 cm i nosi L';
+            populateCategorySelect('tSilhouette', [
+                { value: 'FITTED_PENCIL', label: 'Slim Fit / Dopasowany' },
+                { value: 'STRAIGHT', label: 'Regular / Klasyczny' },
+                { value: 'OVERSIZE', label: 'Oversize / Luźny' },
+                { value: 'FLARED_A_LINE', label: 'Relaxed / Szerszy dół' }
+            ]);
+            populateCategorySelect('pBodyType', [
+                { value: 'UNKNOWN', label: 'Nie znam (dobierz z mojej szafy)' },
+                { value: 'RECTANGLE', label: 'Klasyczna / Prosta' },
+                { value: 'INVERTED_TRIANGLE', label: 'Atletyczna / Szerokie ramiona (V)' },
+                { value: 'APPLE', label: 'Pełniejsza w pasie' },
+                { value: 'PEAR', label: 'Szersze biodra / uda' },
+                { value: 'HOURGLASS', label: 'Proporcjonalna' }
+            ]);
+        } else {
+            categoryLabels.TOP = 'Bluzka / Koszula';
+            categoryLabels.TROUSERS = 'Spodnie';
+            categoryLabels.COAT = 'Płaszcz';
+            areaLabels.BUST = ' · w biuście';
+            document.getElementById('wFitAreaBustOption').textContent = 'W biuście';
+            document.getElementById('wardrobePhotoHint').placeholder = 'Opcjonalna podpowiedź, np. Zara sukienka M';
+            document.getElementById('rawDescription').placeholder = 'np. Mohito sukienka rozkloszowana, 98% bawełna, 2% elastan, modelka ma 176 cm i nosi S';
+            populateCategorySelect('tSilhouette', [
+                { value: 'FITTED_PENCIL', label: 'Ołówkowy / dopasowany' },
+                { value: 'FLARED_A_LINE', label: 'Rozkloszowany / trapezowy' },
+                { value: 'WRAP', label: 'Kopertowy / wiązany' },
+                { value: 'STRAIGHT', label: 'Prosty' },
+                { value: 'OVERSIZE', label: 'Oversize / luźny' }
+            ]);
+            populateCategorySelect('pBodyType', [
+                { value: 'UNKNOWN', label: 'Nie znam (dobierz z mojej szafy)' },
+                { value: 'HOURGLASS', label: 'Klepsydra (proporcjonalna)' },
+                { value: 'PEAR', label: 'Gruszka (szersze biodra)' },
+                { value: 'APPLE', label: 'Jabłko (pełniejsza talia)' },
+                { value: 'INVERTED_TRIANGLE', label: 'Szersze ramiona / pełniejszy biust' },
+                { value: 'RECTANGLE', label: 'Prosta / atletyczna' }
+            ]);
+        }
+        loadWardrobe();
+    }
+
+    async function openB2bModal() {
+        const modal = document.getElementById('b2bModal');
+        const content = document.getElementById('b2bContent');
+        modal.classList.remove('hidden');
+        content.innerHTML = '<p class="muted">Ładowanie statystyk Data Flywheel...</p>';
+        try {
+            const res = await apiFetch('/api/b2b/insights');
+            const data = await res.json();
+            const rows = (data.brandInsights || []).map(b => `
+                <tr>
+                    <td><strong>${b.brand}</strong></td>
+                    <td>${b.signalsCount}</td>
+                    <td>${b.returnsCount}</td>
+                    <td>${b.baseOffset >= 0 ? '+' : ''}${b.baseOffset.toFixed(2)} → <strong>${b.calibratedOffset >= 0 ? '+' : ''}${b.calibratedOffset.toFixed(2)}</strong></td>
+                    <td>${b.topIssueArea}</td>
+                </tr>
+            `).join('');
+            const snippet = `<script src="${window.location.origin}/widget.js" data-brand="Zara" data-category="DRESS"><\/script>`;
+            content.innerHTML = `
+                <div class="b2b-kpi-grid">
+                    <div class="b2b-kpi"><strong>${data.totalWardrobeItems}</strong><span class="muted">Ubrań w szafach</span></div>
+                    <div class="b2b-kpi"><strong>${data.totalRecommendations}</strong><span class="muted">Rekomendacji</span></div>
+                    <div class="b2b-kpi"><strong>${data.totalReturnsReported}</strong><span class="muted">Zgłoszonych zwrotów</span></div>
+                </div>
+                <table class="b2b-table">
+                    <thead><tr><th>Marka</th><th>Sygnały</th><th>Zwroty</th><th>Kalibracja (baza → live)</th><th>Najczęstszy problem</th></tr></thead>
+                    <tbody>${rows || '<tr><td colspan="5" class="muted">Brak sygnałów — dodaj ubrania lub oceń rekomendacje w historii.</td></tr>'}</tbody>
+                </table>
+                <label>Gotowy widget JS do wklejenia na kartę produktu w sklepie:</label>
+                <textarea class="b2b-code" rows="2" readonly onclick="this.select()">${snippet.replace(/</g, '&lt;')}</textarea>
+            `;
+        } catch (err) {
+            content.innerHTML = `<p class="error">Nie udało się pobrać danych B2B: ${err.message}</p>`;
+        }
+    }
+
+    function closeB2bModal() {
+        document.getElementById('b2bModal').classList.add('hidden');
+    }
+
+    function applyTheme(theme) {
+        const isDark = theme === 'dark';
+        document.documentElement.setAttribute('data-theme', isDark ? 'dark' : 'light');
+        localStorage.setItem('wardrobeTheme', isDark ? 'dark' : 'light');
+        const btn = document.getElementById('themeToggleBtn');
+        if (btn) {
+            btn.textContent = isDark ? '☀️ Jasny' : '🌙 Ciemny';
+        }
+    }
+
+    function toggleTheme() {
+        const current = document.documentElement.getAttribute('data-theme') === 'dark' ? 'dark' : 'light';
+        applyTheme(current === 'dark' ? 'light' : 'dark');
+    }
+
+    applyTheme(localStorage.getItem('wardrobeTheme') || 'light');
+    setupBrandSelector('wBrandSelect', 'wBrandCustom');
+    setupBrandSelector('tBrandSelect', 'tBrandCustom');
+    setGenderMode(genderMode);
+    toggleFitAreaVisibility();
+    loadBrands();
     loadHistory();
 </script>
 </body>

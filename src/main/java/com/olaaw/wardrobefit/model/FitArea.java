@@ -6,7 +6,8 @@ package com.olaaw.wardrobefit.model;
  */
 public enum FitArea {
     GENERAL("ogólnie"),
-    BUST("w biuście"),
+    BUST("w biuście / klatce"),
+    SHOULDERS("w ramionach"),
     WAIST("w talii"),
     HIPS("w biodrach"),
     LENGTH("na długość");

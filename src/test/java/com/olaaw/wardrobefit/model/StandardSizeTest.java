@@ -15,14 +15,14 @@ class StandardSizeTest {
     @Test
     void shiftClampsAtMinimumAndMaximum() {
         assertEquals(StandardSize.XS, StandardSize.XS.shift(-1));
-        assertEquals(StandardSize.XL, StandardSize.XL.shift(5));
-        assertEquals(StandardSize.XL, StandardSize.M.shift(Integer.MAX_VALUE));
+        assertEquals(StandardSize.XXL, StandardSize.XXL.shift(5));
+        assertEquals(StandardSize.XXL, StandardSize.M.shift(Integer.MAX_VALUE));
     }
 
     @Test
     void fromRankClampsOutOfRangeValues() {
         assertEquals(StandardSize.XS, StandardSize.fromRank(0));
         assertEquals(StandardSize.M, StandardSize.fromRank(3));
-        assertEquals(StandardSize.XL, StandardSize.fromRank(99));
+        assertEquals(StandardSize.XXL, StandardSize.fromRank(99));
     }
 }

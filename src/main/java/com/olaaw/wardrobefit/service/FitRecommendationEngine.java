@@ -137,10 +137,10 @@ public class FitRecommendationEngine {
         if (tightHips) {
             return BodyType.PEAR;
         }
-        boolean tightBust = wardrobe.stream().anyMatch(g ->
-                g.fitArea() == FitArea.BUST
+        boolean tightUpper = wardrobe.stream().anyMatch(g ->
+                (g.fitArea() == FitArea.BUST || g.fitArea() == FitArea.SHOULDERS)
                         && (g.fitFeedback() == FitFeedback.TOO_TIGHT || g.fitFeedback() == FitFeedback.SLIGHTLY_TIGHT));
-        if (tightBust) {
+        if (tightUpper) {
             return BodyType.INVERTED_TRIANGLE;
         }
         boolean tightWaist = wardrobe.stream().anyMatch(g ->

@@ -14,6 +14,7 @@ import jakarta.validation.constraints.Min;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -38,32 +39,39 @@ public class ProfileController {
     }
 
     @GetMapping
-    public ProfileResponse getProfile() {
-        UserProfile profile = loadDomainProfile();
-        List<String> bestCuts = computeBestCuts(profile);
+    public ProfileResponse getProfile(
+            @RequestHeader(value = VisitorContext.HEADER_NAME, required = false) String visitorHeader
+    ) {
+        String visitorId = VisitorContext.resolveVisitorId(visitorHeader);
+        UserProfile profile = loadDomainProfile(visitorId);
+        List<String> bestCuts = computeBestCuts(visitorId, profile);
         return new ProfileResponse(profile.heightCm(), profile.bodyType(), bestCuts);
     }
 
     @PutMapping
-    public ProfileResponse updateProfile(@Valid @RequestBody UpdateProfileRequest request) {
+    public ProfileResponse updateProfile(
+            @RequestHeader(value = VisitorContext.HEADER_NAME, required = false) String visitorHeader,
+            @Valid @RequestBody UpdateProfileRequest request
+    ) {
+        String visitorId = VisitorContext.resolveVisitorId(visitorHeader);
         UserProfile validated = new UserProfile(request.heightCm(), request.bodyType());
-        UserProfileEntity entity = profileRepository.findById(1L)
-                .orElse(new UserProfileEntity(validated.heightCm(), validated.bodyType()));
+        UserProfileEntity entity = profileRepository.findByVisitorId(visitorId)
+                .orElse(new UserProfileEntity(visitorId, validated.heightCm(), validated.bodyType()));
         entity.setHeightCm(validated.heightCm());
         entity.setBodyType(validated.bodyType());
         profileRepository.save(entity);
 
-        return new ProfileResponse(validated.heightCm(), validated.bodyType(), computeBestCuts(validated));
+        return new ProfileResponse(validated.heightCm(), validated.bodyType(), computeBestCuts(visitorId, validated));
     }
 
-    private UserProfile loadDomainProfile() {
-        return profileRepository.findById(1L)
+    private UserProfile loadDomainProfile(String visitorId) {
+        return profileRepository.findByVisitorId(visitorId)
                 .map(UserProfileEntity::toDomain)
                 .orElse(UserProfile.defaultProfile());
     }
 
-    private List<String> computeBestCuts(UserProfile profile) {
-        List<ReferenceGarment> wardrobe = wardrobeRepository.findAllByOrderByCreatedAtDesc()
+    private List<String> computeBestCuts(String visitorId, UserProfile profile) {
+        List<ReferenceGarment> wardrobe = wardrobeRepository.findAllByVisitorIdOrderByCreatedAtDesc(visitorId)
                 .stream()
                 .map(WardrobeItemEntity::toDomain)
                 .toList();

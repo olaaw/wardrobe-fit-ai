@@ -49,6 +49,9 @@ public class WardrobeItemEntity {
     @Column(nullable = false, updatable = false)
     private Instant createdAt;
 
+    @Column(name = "visitor_id", nullable = false, length = 64)
+    private String visitorId = "default";
+
     protected WardrobeItemEntity() {
     }
 
@@ -59,6 +62,18 @@ public class WardrobeItemEntity {
             FitFeedback fitFeedback,
             FitArea fitArea
     ) {
+        this("default", brand, category, size, fitFeedback, fitArea);
+    }
+
+    public WardrobeItemEntity(
+            String visitorId,
+            String brand,
+            GarmentCategory category,
+            StandardSize size,
+            FitFeedback fitFeedback,
+            FitArea fitArea
+    ) {
+        this.visitorId = (visitorId == null || visitorId.isBlank()) ? "default" : visitorId;
         this.brand = brand;
         this.category = category;
         this.size = size;

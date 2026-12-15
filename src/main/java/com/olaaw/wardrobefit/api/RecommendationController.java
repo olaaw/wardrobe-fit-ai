@@ -26,6 +26,7 @@ import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -57,8 +58,12 @@ public class RecommendationController {
     }
 
     @PostMapping
-    public RecommendationResponse recommend(@RequestBody RecommendationRequest request) {
-        List<ReferenceGarment> wardrobe = wardrobeRepository.findAllByOrderByCreatedAtDesc()
+    public RecommendationResponse recommend(
+            @RequestHeader(value = VisitorContext.HEADER_NAME, required = false) String visitorHeader,
+            @RequestBody RecommendationRequest request
+    ) {
+        String visitorId = VisitorContext.resolveVisitorId(visitorHeader);
+        List<ReferenceGarment> wardrobe = wardrobeRepository.findAllByVisitorIdOrderByCreatedAtDesc(visitorId)
                 .stream()
                 .map(WardrobeItemEntity::toDomain)
                 .toList();
@@ -67,13 +72,13 @@ public class RecommendationController {
             throw new IllegalArgumentException("Najpierw dodaj przynajmniej 1 ubranie ze swojej szafy.");
         }
 
-        List<ReferenceGarment> learnedHistory = historyRepository.findAllByOrderByCreatedAtDesc()
+        List<ReferenceGarment> learnedHistory = historyRepository.findAllByVisitorIdOrderByCreatedAtDesc(visitorId)
                 .stream()
                 .map(this::toLearnedSignal)
                 .filter(Objects::nonNull)
                 .toList();
 
-        UserProfile userProfile = profileRepository.findById(1L)
+        UserProfile userProfile = profileRepository.findByVisitorId(visitorId)
                 .map(UserProfileEntity::toDomain)
                 .orElse(UserProfile.defaultProfile());
 
@@ -83,6 +88,7 @@ public class RecommendationController {
         FitRecommendation recommendation = engine.recommend(wardrobe, learnedHistory, userProfile, preference, target);
 
         RecommendationHistoryEntity saved = historyRepository.save(new RecommendationHistoryEntity(
+                visitorId,
                 target.brand(),
                 target.name(),
                 target.category(),
@@ -102,16 +108,21 @@ public class RecommendationController {
     }
 
     @GetMapping("/history")
-    public List<RecommendationHistoryEntity> history() {
-        return historyRepository.findAllByOrderByCreatedAtDesc();
+    public List<RecommendationHistoryEntity> history(
+            @RequestHeader(value = VisitorContext.HEADER_NAME, required = false) String visitorHeader
+    ) {
+        String visitorId = VisitorContext.resolveVisitorId(visitorHeader);
+        return historyRepository.findAllByVisitorIdOrderByCreatedAtDesc(visitorId);
     }
 
     @PatchMapping("/{id}/outcome")
     public RecommendationHistoryEntity updateOutcome(
+            @RequestHeader(value = VisitorContext.HEADER_NAME, required = false) String visitorHeader,
             @PathVariable Long id,
             @Valid @RequestBody OutcomeUpdateRequest request
     ) {
-        RecommendationHistoryEntity entity = historyRepository.findById(id)
+        String visitorId = VisitorContext.resolveVisitorId(visitorHeader);
+        RecommendationHistoryEntity entity = historyRepository.findByIdAndVisitorId(id, visitorId)
                 .orElseThrow(() -> new EntityNotFoundException("Recommendation not found: " + id));
         entity.setActualOutcome(request.outcome().trim());
         return historyRepository.save(entity);

@@ -35,6 +35,12 @@ public class GlobalExceptionHandler {
         return errorBody(HttpStatus.NOT_FOUND, ex.getMessage());
     }
 
+    @ExceptionHandler(RateLimitExceededException.class)
+    @ResponseStatus(HttpStatus.TOO_MANY_REQUESTS)
+    public Map<String, Object> handleRateLimit(RateLimitExceededException ex) {
+        return errorBody(HttpStatus.TOO_MANY_REQUESTS, ex.getMessage());
+    }
+
     private Map<String, Object> errorBody(HttpStatus status, String message) {
         return Map.of(
                 "timestamp", Instant.now().toString(),

@@ -65,6 +65,9 @@ public class RecommendationHistoryEntity {
     @Column(nullable = false, updatable = false)
     private Instant createdAt;
 
+    @Column(name = "visitor_id", nullable = false, length = 64)
+    private String visitorId = "default";
+
     protected RecommendationHistoryEntity() {
     }
 
@@ -79,6 +82,23 @@ public class RecommendationHistoryEntity {
             int confidencePercent,
             ConfidenceLevel confidenceLevel
     ) {
+        this("default", targetBrand, targetName, category, cut, stretch,
+                recommendedSize, alternativeSize, confidencePercent, confidenceLevel);
+    }
+
+    public RecommendationHistoryEntity(
+            String visitorId,
+            String targetBrand,
+            String targetName,
+            GarmentCategory category,
+            GarmentCut cut,
+            FabricStretch stretch,
+            StandardSize recommendedSize,
+            StandardSize alternativeSize,
+            int confidencePercent,
+            ConfidenceLevel confidenceLevel
+    ) {
+        this.visitorId = (visitorId == null || visitorId.isBlank()) ? "default" : visitorId;
         this.targetBrand = targetBrand;
         this.targetName = targetName;
         this.category = category;

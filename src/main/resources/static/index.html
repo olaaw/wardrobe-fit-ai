@@ -596,6 +596,24 @@
     let activeMode = 'VISION';
     let analyzedTargetFromVision = null;
 
+    function getVisitorId() {
+        const key = 'wardrobeVisitorId';
+        let id = localStorage.getItem(key);
+        if (!id) {
+            id = (window.crypto && crypto.randomUUID)
+                ? crypto.randomUUID()
+                : 'v-' + Math.random().toString(36).slice(2) + Date.now().toString(36);
+            localStorage.setItem(key, id);
+        }
+        return id;
+    }
+
+    function apiFetch(url, options = {}) {
+        const headers = new Headers(options.headers || {});
+        headers.set('X-Wardrobe-Visitor', getVisitorId());
+        return fetch(url, { ...options, headers });
+    }
+
     const sizeLabels = { XS: 'XS (34)', S: 'S (36)', M: 'M (38)', L: 'L (40)', XL: 'XL (42)' };
     const categoryLabels = {
         DRESS: 'Sukienka', TOP: 'Bluzka / Koszula', BLAZER: 'Marynarka',
@@ -645,7 +663,7 @@
         if (hint && hint.trim()) {
             formData.append('hint', hint.trim());
         }
-        const res = await fetch('/api/vision/analyze', { method: 'POST', body: formData });
+        const res = await apiFetch('/api/vision/analyze', { method: 'POST', body: formData });
         const data = await res.json();
         if (!res.ok) {
             throw new Error(data.error || 'Nie udało się przeanalizować zdjęcia');
@@ -723,7 +741,7 @@
             { brand: 'H&M', category: 'TOP', size: 'S', fitFeedback: 'PERFECT', fitArea: 'GENERAL' }
         ];
         for (const item of samples) {
-            await fetch('/api/wardrobe', {
+            await apiFetch('/api/wardrobe', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify(item)
@@ -739,7 +757,7 @@
     }
 
     async function loadProfile() {
-        const res = await fetch('/api/profile');
+        const res = await apiFetch('/api/profile');
         const data = await res.json();
         document.getElementById('pHeight').value = data.heightCm || '';
         document.getElementById('pBodyType').value = data.bodyType || 'UNKNOWN';
@@ -749,7 +767,7 @@
     document.getElementById('profileForm').addEventListener('submit', async (e) => {
         e.preventDefault();
         const heightVal = document.getElementById('pHeight').value;
-        const res = await fetch('/api/profile', {
+        const res = await apiFetch('/api/profile', {
             method: 'PUT',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
@@ -765,7 +783,7 @@
     });
 
     async function loadWardrobe() {
-        const res = await fetch('/api/wardrobe');
+        const res = await apiFetch('/api/wardrobe');
         const items = await res.json();
         const container = document.getElementById('wardrobeList');
         container.innerHTML = items.length ? '' : '<p class="muted">Brak ubrań w szafie. Użyj skanera wyżej lub kliknij „Załaduj przykładową szafę”.</p>';
@@ -783,12 +801,12 @@
     }
 
     async function deleteWardrobe(id) {
-        await fetch(`/api/wardrobe/${id}`, { method: 'DELETE' });
+        await apiFetch(`/api/wardrobe/${id}`, { method: 'DELETE' });
         loadWardrobe();
     }
 
     async function loadHistory() {
-        const res = await fetch('/api/recommendations/history');
+        const res = await apiFetch('/api/recommendations/history');
         const items = await res.json();
         const container = document.getElementById('historyList');
         container.innerHTML = items.length ? '' : '<p class="muted">Brak zapisanych rekomendacji.</p>';
@@ -813,7 +831,7 @@
     }
 
     async function markOutcome(id, outcome) {
-        await fetch(`/api/recommendations/${id}/outcome`, {
+        await apiFetch(`/api/recommendations/${id}/outcome`, {
             method: 'PATCH',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ outcome })
@@ -823,7 +841,7 @@
 
     document.getElementById('wardrobeForm').addEventListener('submit', async (e) => {
         e.preventDefault();
-        await fetch('/api/wardrobe', {
+        await apiFetch('/api/wardrobe', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
@@ -878,7 +896,7 @@
             };
         }
 
-        const res = await fetch('/api/recommendations', {
+        const res = await apiFetch('/api/recommendations', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify(payload)

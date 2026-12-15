@@ -2,11 +2,14 @@ package com.olaaw.wardrobefit.persistence;
 
 import com.olaaw.wardrobefit.model.BodyType;
 import com.olaaw.wardrobefit.model.UserProfile;
+import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
+
+import java.util.concurrent.ThreadLocalRandom;
 
 /**
  * Persisted user profile storing height and optional body type.
@@ -18,6 +21,9 @@ public class UserProfileEntity {
     @Id
     private Long id = 1L;
 
+    @Column(name = "visitor_id", nullable = false, length = 64, unique = true)
+    private String visitorId = "default";
+
     private Integer heightCm;
 
     @Enumerated(EnumType.STRING)
@@ -27,7 +33,14 @@ public class UserProfileEntity {
     }
 
     public UserProfileEntity(Integer heightCm, BodyType bodyType) {
-        this.id = 1L;
+        this("default", heightCm, bodyType);
+    }
+
+    public UserProfileEntity(String visitorId, Integer heightCm, BodyType bodyType) {
+        this.visitorId = (visitorId == null || visitorId.isBlank()) ? "default" : visitorId;
+        this.id = "default".equals(this.visitorId)
+                ? 1L
+                : ThreadLocalRandom.current().nextLong(2L, 9_000_000_000L);
         this.heightCm = heightCm;
         this.bodyType = bodyType != null ? bodyType : BodyType.UNKNOWN;
     }

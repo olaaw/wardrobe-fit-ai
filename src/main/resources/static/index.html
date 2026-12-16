@@ -1197,15 +1197,44 @@
                     </div>
                 </div>
 
-                <div id="wTrouserFitGroup" class="hidden">
-                    <label>Rodzaj spodni</label>
-                    <select id="wTrouserFit">
-                        <option value="STRAIGHT">Proste (Straight / Regular)</option>
-                        <option value="SKINNY">Skinny / Rurki</option>
-                        <option value="SLIM">Slim / Tapered</option>
-                        <option value="MOM_CARROT">Mom fit / Carrot</option>
-                        <option value="WIDE_LEG">Wide-leg / Relaxed</option>
-                        <option value="CHINO_TAILORED">Chino / Garniturowe</option>
+                <div id="wDetailsRow" class="row" style="margin-top: 4px;">
+                    <div id="wTrouserFitGroup" class="hidden">
+                        <label>Krój spodni</label>
+                        <select id="wTrouserFit">
+                            <option value="STRAIGHT">Proste (Straight / Regular)</option>
+                            <option value="SKINNY">Skinny / Rurki</option>
+                            <option value="SLIM">Slim / Tapered</option>
+                            <option value="MOM_CARROT">Mom fit / Carrot</option>
+                            <option value="WIDE_LEG">Wide-leg / Relaxed</option>
+                            <option value="CHINO_TAILORED">Chino / Garniturowe</option>
+                        </select>
+                    </div>
+                    <div id="wSilhouetteGroup">
+                        <label>Fason / krój</label>
+                        <select id="wSilhouette">
+                            <option value="STRAIGHT">Klasyczny / prosty</option>
+                            <option value="FITTED_PENCIL">Dopasowany / ołówkowy</option>
+                            <option value="FLARED_A_LINE">Rozkloszowany / linia A</option>
+                            <option value="WRAP">Kopertowy / wiązany</option>
+                            <option value="OVERSIZE">Luźny / oversize</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label>Materiał</label>
+                        <select id="wStretch">
+                            <option value="LOW">Lekko elastyczny</option>
+                            <option value="NONE">Sztywny (bez elastanu)</option>
+                            <option value="HIGH">Elastyczny / dzianina</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div id="wLengthGroup">
+                    <label>Długość</label>
+                    <select id="wLength">
+                        <option value="REGULAR">Standardowa / Midi</option>
+                        <option value="SHORT">Krótka / Mini / 7/8</option>
+                        <option value="LONG">Długa / Maxi / Tall</option>
                     </select>
                 </div>
 
@@ -1846,9 +1875,50 @@
         CHINO_TAILORED: 'Chino / Garniturowe'
     };
 
+    const silhouetteShortLabels = {
+        FITTED_PENCIL: 'Dopasowany',
+        FLARED_A_LINE: 'Rozkloszowany',
+        WRAP: 'Kopertowy',
+        STRAIGHT: 'Prosty',
+        OVERSIZE: 'Oversize'
+    };
+    const stretchShortLabels = {
+        NONE: 'Sztywny',
+        LOW: 'Lekki stretch',
+        HIGH: 'Elastyczny'
+    };
+    const lengthShortLabels = {
+        SHORT: 'Krótka',
+        REGULAR: 'Midi/Std',
+        LONG: 'Długa'
+    };
+
     function toggleTrouserFitVisibility() {
-        const isTrousers = document.getElementById('wCategory').value === 'TROUSERS';
+        const cat = document.getElementById('wCategory').value;
+        const isTrousers = cat === 'TROUSERS';
+        const showLength = cat === 'DRESS' || cat === 'SKIRT' || cat === 'TROUSERS' || cat === 'COAT';
+
         document.getElementById('wTrouserFitGroup').classList.toggle('hidden', !isTrousers);
+        document.getElementById('wSilhouetteGroup').classList.toggle('hidden', isTrousers);
+        document.getElementById('wLengthGroup').classList.toggle('hidden', !showLength);
+
+        if (!isTrousers) {
+            if (cat === 'DRESS' || cat === 'SKIRT') {
+                populateCategorySelect('wSilhouette', [
+                    { value: 'STRAIGHT', label: 'Prosty / klasyczny' },
+                    { value: 'FITTED_PENCIL', label: 'Dopasowany / ołówkowy' },
+                    { value: 'FLARED_A_LINE', label: 'Rozkloszowany / linia A' },
+                    { value: 'WRAP', label: 'Kopertowy / wiązany' },
+                    { value: 'OVERSIZE', label: 'Luźny / oversize' }
+                ]);
+            } else {
+                populateCategorySelect('wSilhouette', [
+                    { value: 'STRAIGHT', label: 'Klasyczny (regular)' },
+                    { value: 'FITTED_PENCIL', label: 'Dopasowany (slim)' },
+                    { value: 'OVERSIZE', label: 'Luźny / oversize' }
+                ]);
+            }
+        }
     }
 
     document.getElementById('wCategory').addEventListener('change', toggleTrouserFitVisibility);
@@ -1876,9 +1946,19 @@
             const div = document.createElement('div');
             div.className = 'item';
             const area = areaLabels[item.fitArea || 'GENERAL'] || '';
-            const trouserTag = (item.category === 'TROUSERS' && item.trouserFit && trouserFitLabels[item.trouserFit])
-                ? ` (${trouserFitLabels[item.trouserFit]})`
-                : '';
+            const details = [];
+            if (item.category === 'TROUSERS' && item.trouserFit && trouserFitLabels[item.trouserFit]) {
+                details.push(trouserFitLabels[item.trouserFit]);
+            } else if (item.silhouette && silhouetteShortLabels[item.silhouette]) {
+                details.push(silhouetteShortLabels[item.silhouette]);
+            }
+            if (item.length && lengthShortLabels[item.length]) {
+                details.push(lengthShortLabels[item.length]);
+            }
+            if (item.stretch && stretchShortLabels[item.stretch]) {
+                details.push(stretchShortLabels[item.stretch]);
+            }
+            const trouserTag = details.length ? ` (${details.join(' · ')})` : '';
             const returnBadge = item.returnedDueToFit ? '<span class="return-pill">Zwrot</span>' : '';
             const crossHint = buildCrossBrandHint(item);
             const feedbackOptions = Object.entries(feedbackLabels)
@@ -2019,7 +2099,12 @@
                 fitFeedback: document.getElementById('wFeedback').value,
                 fitArea: document.getElementById('wFitArea').value,
                 returnedDueToFit: document.getElementById('wReturnedDueToFit').checked,
-                trouserFit: selectedCategory === 'TROUSERS' ? (document.getElementById('wTrouserFit').value || null) : null
+                trouserFit: selectedCategory === 'TROUSERS' ? (document.getElementById('wTrouserFit').value || null) : null,
+                silhouette: selectedCategory !== 'TROUSERS' ? (document.getElementById('wSilhouette').value || null) : null,
+                stretch: document.getElementById('wStretch').value || null,
+                length: !document.getElementById('wLengthGroup').classList.contains('hidden')
+                    ? (document.getElementById('wLength').value || null)
+                    : null
             })
         });
         const toast = document.getElementById('wardrobeAddedToast');

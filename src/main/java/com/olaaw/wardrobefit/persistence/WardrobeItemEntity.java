@@ -1,8 +1,11 @@
 package com.olaaw.wardrobefit.persistence;
 
+import com.olaaw.wardrobefit.model.FabricStretch;
 import com.olaaw.wardrobefit.model.FitArea;
 import com.olaaw.wardrobefit.model.FitFeedback;
 import com.olaaw.wardrobefit.model.GarmentCategory;
+import com.olaaw.wardrobefit.model.GarmentLength;
+import com.olaaw.wardrobefit.model.GarmentSilhouette;
 import com.olaaw.wardrobefit.model.ReferenceGarment;
 import com.olaaw.wardrobefit.model.StandardSize;
 import com.olaaw.wardrobefit.model.TrouserFit;
@@ -50,6 +53,18 @@ public class WardrobeItemEntity {
     @Enumerated(EnumType.STRING)
     @Column(name = "trouser_fit", length = 32)
     private TrouserFit trouserFit;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "silhouette", length = 32)
+    private GarmentSilhouette silhouette;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "fabric_stretch", length = 32)
+    private FabricStretch stretch;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "garment_length", length = 32)
+    private GarmentLength length;
 
     @Column(nullable = false, updatable = false)
     private Instant createdAt;
@@ -104,7 +119,10 @@ public class WardrobeItemEntity {
                 size,
                 fitFeedback,
                 fitArea != null ? fitArea : FitArea.GENERAL,
-                category == GarmentCategory.TROUSERS ? trouserFit : null
+                category == GarmentCategory.TROUSERS ? trouserFit : null,
+                silhouette,
+                stretch,
+                length
         );
     }
 
@@ -138,6 +156,30 @@ public class WardrobeItemEntity {
 
     public void setTrouserFit(TrouserFit trouserFit) {
         this.trouserFit = category == GarmentCategory.TROUSERS ? trouserFit : null;
+    }
+
+    public GarmentSilhouette getSilhouette() {
+        return silhouette;
+    }
+
+    public void setSilhouette(GarmentSilhouette silhouette) {
+        this.silhouette = silhouette;
+    }
+
+    public FabricStretch getStretch() {
+        return stretch;
+    }
+
+    public void setStretch(FabricStretch stretch) {
+        this.stretch = stretch;
+    }
+
+    public GarmentLength getLength() {
+        return length;
+    }
+
+    public void setLength(GarmentLength length) {
+        this.length = length;
     }
 
     public Instant getCreatedAt() {

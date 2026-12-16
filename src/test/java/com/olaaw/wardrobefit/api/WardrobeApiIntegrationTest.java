@@ -221,4 +221,26 @@ class WardrobeApiIntegrationTest {
                 .andExpect(jsonPath("$.optionA.recommendation.decisionVerdict").value("SKIP_HIGH_RISK"))
                 .andExpect(jsonPath("$.optionB.recommendation.recommendedSize").value("M"));
     }
+
+    @Test
+    void persistsSilhouetteStretchAndLengthOnWardrobeItem() throws Exception {
+        mockMvc.perform(post("/api/wardrobe")
+                        .header(VisitorContext.HEADER_NAME, "details-test")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "brand": "Mohito",
+                                  "category": "DRESS",
+                                  "size": "M",
+                                  "fitFeedback": "PERFECT",
+                                  "silhouette": "FLARED_A_LINE",
+                                  "stretch": "HIGH",
+                                  "length": "LONG"
+                                }
+                                """))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.silhouette").value("FLARED_A_LINE"))
+                .andExpect(jsonPath("$.stretch").value("HIGH"))
+                .andExpect(jsonPath("$.length").value("LONG"));
+    }
 }

@@ -302,9 +302,22 @@ public class FitRecommendationEngine {
             double trouserOffset = garment.trouserFit() != null
                     ? garment.trouserFit().getBaselineNormalizationOffset()
                     : 0.0;
+            double stretchNorm = garment.stretch() == FabricStretch.HIGH
+                    ? 0.15
+                    : (garment.stretch() == FabricStretch.NONE ? -0.15 : 0.0);
+            double silhouetteNorm = (garment.category() != GarmentCategory.TROUSERS && garment.silhouette() != null)
+                    ? switch (garment.silhouette()) {
+                        case OVERSIZE -> 0.2;
+                        case FLARED_A_LINE, WRAP -> 0.1;
+                        case FITTED_PENCIL -> -0.1;
+                        case STRAIGHT -> 0.0;
+                    }
+                    : 0.0;
             double normalizedRank = garment.effectiveSizeRank()
                     - brandRegistry.getBrandOffset(garment.brand())
-                    + trouserOffset;
+                    + trouserOffset
+                    + stretchNorm
+                    + silhouetteNorm;
             weightedSum += normalizedRank * weight;
             totalWeight += weight;
         }

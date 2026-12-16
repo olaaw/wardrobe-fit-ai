@@ -11,10 +11,13 @@ public record ReferenceGarment(
         StandardSize size,
         FitFeedback fitFeedback,
         FitArea fitArea,
-        TrouserFit trouserFit
+        TrouserFit trouserFit,
+        GarmentSilhouette silhouette,
+        FabricStretch stretch,
+        GarmentLength length
 ) {
     public ReferenceGarment(String brand, GarmentCategory category, StandardSize size, FitFeedback fitFeedback) {
-        this(brand, category, size, fitFeedback, FitArea.GENERAL, null);
+        this(brand, category, size, fitFeedback, FitArea.GENERAL, null, null, null, null);
     }
 
     public ReferenceGarment(
@@ -24,7 +27,18 @@ public record ReferenceGarment(
             FitFeedback fitFeedback,
             FitArea fitArea
     ) {
-        this(brand, category, size, fitFeedback, fitArea, null);
+        this(brand, category, size, fitFeedback, fitArea, null, null, null, null);
+    }
+
+    public ReferenceGarment(
+            String brand,
+            GarmentCategory category,
+            StandardSize size,
+            FitFeedback fitFeedback,
+            FitArea fitArea,
+            TrouserFit trouserFit
+    ) {
+        this(brand, category, size, fitFeedback, fitArea, trouserFit, null, null, null);
     }
 
     public ReferenceGarment {

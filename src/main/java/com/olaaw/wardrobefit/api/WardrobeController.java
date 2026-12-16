@@ -67,6 +67,9 @@ public class WardrobeController {
         );
         entity.setReturnedDueToFit(Boolean.TRUE.equals(request.returnedDueToFit()));
         entity.setTrouserFit(request.trouserFit());
+        entity.setSilhouette(request.silhouette());
+        entity.setStretch(request.stretch());
+        entity.setLength(request.length());
         return repository.save(entity);
     }
 

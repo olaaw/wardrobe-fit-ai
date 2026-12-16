@@ -12,6 +12,7 @@ import com.olaaw.wardrobefit.model.FitPreference;
 import com.olaaw.wardrobefit.model.FitRecommendation;
 import com.olaaw.wardrobefit.model.GarmentCategory;
 import com.olaaw.wardrobefit.model.GarmentCut;
+import com.olaaw.wardrobefit.model.GarmentLength;
 import com.olaaw.wardrobefit.model.GarmentSilhouette;
 import com.olaaw.wardrobefit.model.GenderMode;
 import com.olaaw.wardrobefit.model.ReferenceGarment;
@@ -289,5 +290,23 @@ class FitRecommendationEngineTest {
         assertEquals(FitDecisionVerdict.SKIP_HIGH_RISK, risky.decisionVerdict());
         assertTrue(risky.verdictHeadline().contains("odpuść"));
         assertEquals(FitDecisionVerdict.TRY_TWO_SIZES, safe.decisionVerdict());
+    }
+
+    @Test
+    void warnsAndAdjustsWhenWardrobeIsStretchyFlaredAndTargetIsRigidSlim() {
+        List<ReferenceGarment> wardrobe = List.of(
+                new ReferenceGarment(
+                        "Mohito", GarmentCategory.DRESS, StandardSize.M, FitFeedback.PERFECT,
+                        FitArea.GENERAL, null, GarmentSilhouette.FLARED_A_LINE, FabricStretch.HIGH, GarmentLength.SHORT
+                )
+        );
+        TargetProduct rigidPencilDress = new TargetProduct(
+                "Mohito", "Sukienka ołówkowa", GarmentCategory.DRESS, GarmentCut.SLIM, FabricStretch.NONE
+        );
+
+        FitRecommendation rec = engine.recommend(wardrobe, FitPreference.REGULAR, rigidPencilDress);
+
+        assertEquals(StandardSize.L, rec.recommendedSize());
+        assertTrue(rec.riskNotes().stream().anyMatch(n -> n.contains("elastyczne lub luźniejsze fasony")));
     }
 }

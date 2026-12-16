@@ -309,6 +309,16 @@ final class FitAdviceFormatter {
             notes.add("W szafie masz luźniejsze spodnie (wide-leg / mom fit) — przy fasonie slim/skinny zwróć uwagę na obwód ud i bioder.");
         }
 
+        boolean wardrobeMostlyStretchyOrRoomy = !wardrobe.isEmpty() && wardrobe.stream()
+                .allMatch(g -> g.stretch() == FabricStretch.HIGH
+                        || g.silhouette() == GarmentSilhouette.FLARED_A_LINE
+                        || g.silhouette() == GarmentSilhouette.OVERSIZE);
+        if (wardrobeMostlyStretchyOrRoomy
+                && target.stretch() == FabricStretch.NONE
+                && (target.cut() == GarmentCut.SLIM || target.silhouette() == GarmentSilhouette.FITTED_PENCIL)) {
+            notes.add("W szafie masz głównie elastyczne lub luźniejsze fasony — ten model nie ma elastanu i jest dopasowany.");
+        }
+
         if (wardrobe.size() + historySignals.size() < 3) {
             notes.add("Mała liczba ubrań w profilu — dodaj jeszcze 1–2 sztuki, aby zmniejszyć margines błędu.");
         }

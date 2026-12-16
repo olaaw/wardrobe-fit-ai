@@ -1,8 +1,11 @@
 package com.olaaw.wardrobefit.api;
 
+import com.olaaw.wardrobefit.model.FabricStretch;
 import com.olaaw.wardrobefit.model.FitArea;
 import com.olaaw.wardrobefit.model.FitFeedback;
 import com.olaaw.wardrobefit.model.GarmentCategory;
+import com.olaaw.wardrobefit.model.GarmentLength;
+import com.olaaw.wardrobefit.model.GarmentSilhouette;
 import com.olaaw.wardrobefit.model.StandardSize;
 import com.olaaw.wardrobefit.model.TrouserFit;
 import jakarta.validation.constraints.NotBlank;
@@ -15,6 +18,9 @@ public record AddWardrobeItemRequest(
         @NotNull(message = "Fit feedback is required") FitFeedback fitFeedback,
         FitArea fitArea,
         Boolean returnedDueToFit,
-        TrouserFit trouserFit
+        TrouserFit trouserFit,
+        GarmentSilhouette silhouette,
+        FabricStretch stretch,
+        GarmentLength length
 ) {
 }

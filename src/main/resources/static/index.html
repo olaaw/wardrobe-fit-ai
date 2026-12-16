@@ -1291,6 +1291,49 @@
             <p class="muted">Tutaj widzisz swoją bazę i automatyczne przeliczniki dla innych marek.</p>
             <div id="wardrobeCoverage" class="wardrobe-coverage"></div>
             <div id="wardrobeList" class="list"></div>
+
+            <div id="wBraCard" style="margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--border);">
+                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px; gap:8px; flex-wrap:wrap;">
+                    <strong style="font-size:0.9rem;">Rozmiar biustonosza (opcjonalnie)</strong>
+                    <span id="wBraSaved" class="muted" style="font-size:0.8rem;">Pomaga przy bluzkach, koszulach i sukienkach</span>
+                </div>
+                <div class="row" style="align-items:end;">
+                    <div>
+                        <label>Obwód</label>
+                        <select id="wBraBand">
+                            <option value="">Nie podaję</option>
+                            <option value="60">60</option>
+                            <option value="65">65</option>
+                            <option value="70">70</option>
+                            <option value="75">75</option>
+                            <option value="80">80</option>
+                            <option value="85">85</option>
+                            <option value="90">90</option>
+                            <option value="95">95</option>
+                            <option value="100">100</option>
+                            <option value="105">105</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label>Miseczka</label>
+                        <select id="wBraCup">
+                            <option value="">Nie podaję</option>
+                            <option value="A">A</option>
+                            <option value="B">B</option>
+                            <option value="C">C</option>
+                            <option value="D">D</option>
+                            <option value="E">E</option>
+                            <option value="F">F</option>
+                            <option value="G">G</option>
+                            <option value="H">H</option>
+                            <option value="I">I</option>
+                            <option value="J">J</option>
+                        </select>
+                    </div>
+                </div>
+                <button type="button" class="secondary" style="margin-top: 10px; width: 100%;" onclick="saveWardrobeBraSize()">Zapisz rozmiar biustonosza</button>
+            </div>
+
             <button type="button" id="goToStudioBtn" class="primary-btn hidden" style="margin-top: 14px;" onclick="switchView('STUDIO')">Sprawdź rozmiar nowego ubrania →</button>
         </div>
     </section>
@@ -1796,6 +1839,42 @@
         setTimeout(() => { status.textContent = ''; }, 4000);
     }
 
+    async function saveWardrobeBraSize() {
+        const bandVal = document.getElementById('wBraBand').value;
+        const cupVal = document.getElementById('wBraCup').value;
+        const status = document.getElementById('wBraSaved');
+        if ((bandVal && !cupVal) || (!bandVal && cupVal)) {
+            status.innerHTML = '<span class="error">Wybierz obwód i miseczkę</span>';
+            return;
+        }
+        const heightVal = document.getElementById('pHeight').value;
+        const res = await apiFetch('/api/profile', {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                heightCm: heightVal ? parseInt(heightVal, 10) : null,
+                bodyType: document.getElementById('pBodyType').value,
+                braBandEu: bandVal ? parseInt(bandVal, 10) : null,
+                braCup: cupVal || null,
+                genderMode
+            })
+        });
+        if (!res.ok) {
+            const err = await res.json().catch(() => ({}));
+            status.innerHTML = `<span class="error">${err.error || 'Błąd zapisu'}</span>`;
+            return;
+        }
+        const data = await res.json();
+        document.getElementById('pBraBand').value = data.braBandEu ? String(data.braBandEu) : '';
+        document.getElementById('pBraCup').value = data.braCup || '';
+        updateBraPreview();
+        renderBestCuts(data.bestClothingChoices || []);
+        status.textContent = data.braBandEu && data.braCup
+            ? `✓ Zapisano (${data.braBandEu}${data.braCup})`
+            : '✓ Wyczyszczono';
+        setTimeout(() => { status.textContent = 'Pomaga przy bluzkach, koszulach i sukienkach'; }, 2500);
+    }
+
     async function loadProfile() {
         const res = await apiFetch('/api/profile');
         const data = await res.json();
@@ -1803,10 +1882,14 @@
         document.getElementById('pBodyType').value = data.bodyType || 'UNKNOWN';
         document.getElementById('pBraBand').value = data.braBandEu ? String(data.braBandEu) : '';
         document.getElementById('pBraCup').value = data.braCup || '';
+        document.getElementById('wBraBand').value = data.braBandEu ? String(data.braBandEu) : '';
+        document.getElementById('wBraCup').value = data.braCup || '';
         if (data.genderMode && data.genderMode !== genderMode) {
             setGenderMode(data.genderMode, false);
         }
         updateBraPreview();
+        document.getElementById('wBraBand').value = data.braBandEu ? String(data.braBandEu) : '';
+        document.getElementById('wBraCup').value = data.braCup || '';
         renderBestCuts(data.bestClothingChoices || []);
     }
 
@@ -1838,6 +1921,8 @@
             status.textContent = data.error || 'Nie udało się zapisać profilu.';
             return;
         }
+        document.getElementById('wBraBand').value = data.braBandEu ? String(data.braBandEu) : '';
+        document.getElementById('wBraCup').value = data.braCup || '';
         renderBestCuts(data.bestClothingChoices || []);
         status.textContent = '✓ Zapisano profil!';
         setTimeout(() => { status.textContent = ''; }, 2000);
@@ -2027,7 +2112,9 @@
             });
             if (res.ok) {
                 const data = await res.json();
-                renderBestCuts(data.bestClothingChoices || []);
+                document.getElementById('wBraBand').value = data.braBandEu ? String(data.braBandEu) : '';
+        document.getElementById('wBraCup').value = data.braCup || '';
+        renderBestCuts(data.bestClothingChoices || []);
             }
         }
     }
@@ -2053,7 +2140,9 @@
             });
             if (res.ok) {
                 const data = await res.json();
-                renderBestCuts(data.bestClothingChoices || []);
+                document.getElementById('wBraBand').value = data.braBandEu ? String(data.braBandEu) : '';
+        document.getElementById('wBraCup').value = data.braCup || '';
+        renderBestCuts(data.bestClothingChoices || []);
             }
         }
     }
@@ -2643,6 +2732,7 @@
         renderQuickExamples();
 
         document.getElementById('braSizeGroup').classList.toggle('hidden', genderMode === 'MEN');
+        document.getElementById('wBraCard').classList.toggle('hidden', genderMode === 'MEN');
 
         if (genderMode === 'MEN') {
             trouserFitLabels.SKINNY = 'Skinny / Bardzo wąskie';
@@ -2730,7 +2820,9 @@
             });
             if (res.ok) {
                 const data = await res.json();
-                renderBestCuts(data.bestClothingChoices || []);
+                document.getElementById('wBraBand').value = data.braBandEu ? String(data.braBandEu) : '';
+        document.getElementById('wBraCup').value = data.braCup || '';
+        renderBestCuts(data.bestClothingChoices || []);
             }
         }
     }

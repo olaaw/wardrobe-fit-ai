@@ -3,6 +3,7 @@ package com.olaaw.wardrobefit.persistence;
 import com.olaaw.wardrobefit.model.BodyType;
 import com.olaaw.wardrobefit.model.BraCup;
 import com.olaaw.wardrobefit.model.BraSize;
+import com.olaaw.wardrobefit.model.GenderMode;
 import com.olaaw.wardrobefit.model.UserProfile;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -36,6 +37,10 @@ public class UserProfileEntity {
     @Enumerated(EnumType.STRING)
     private BraCup braCup;
 
+    @Enumerated(EnumType.STRING)
+    @Column(name = "gender_mode", nullable = false, length = 16)
+    private GenderMode genderMode = GenderMode.WOMEN;
+
     protected UserProfileEntity() {
     }
 
@@ -56,7 +61,12 @@ public class UserProfileEntity {
         BraSize braSize = (braBandEu != null && braCup != null)
                 ? new BraSize(braBandEu, braCup)
                 : null;
-        return new UserProfile(heightCm, bodyType != null ? bodyType : BodyType.UNKNOWN, braSize);
+        return new UserProfile(
+                heightCm,
+                bodyType != null ? bodyType : BodyType.UNKNOWN,
+                braSize,
+                genderMode != null ? genderMode : GenderMode.WOMEN
+        );
     }
 
     public Long getId() {
@@ -93,5 +103,13 @@ public class UserProfileEntity {
 
     public void setBraCup(BraCup braCup) {
         this.braCup = braCup;
+    }
+
+    public GenderMode getGenderMode() {
+        return genderMode != null ? genderMode : GenderMode.WOMEN;
+    }
+
+    public void setGenderMode(GenderMode genderMode) {
+        this.genderMode = genderMode != null ? genderMode : GenderMode.WOMEN;
     }
 }

@@ -6,6 +6,7 @@ import com.olaaw.wardrobefit.model.FabricStretch;
 import com.olaaw.wardrobefit.model.GarmentCategory;
 import com.olaaw.wardrobefit.model.GarmentCut;
 import com.olaaw.wardrobefit.model.GarmentSilhouette;
+import com.olaaw.wardrobefit.model.GenderMode;
 import com.olaaw.wardrobefit.model.ReferenceGarment;
 import com.olaaw.wardrobefit.model.StandardSize;
 import com.olaaw.wardrobefit.model.TargetProduct;
@@ -28,6 +29,9 @@ final class FitAdviceFormatter {
     }
 
     List<String> suggestBestClothingChoices(BodyType effectiveBodyType, UserProfile profile) {
+        if (profile.genderMode() == GenderMode.MEN) {
+            return suggestMenClothingChoices(effectiveBodyType, profile);
+        }
         List<String> suggestions = new ArrayList<>();
 
         switch (effectiveBodyType) {
@@ -76,6 +80,46 @@ final class FitAdviceFormatter {
             }
         }
 
+        return suggestions;
+    }
+
+    private List<String> suggestMenClothingChoices(BodyType effectiveBodyType, UserProfile profile) {
+        List<String> suggestions = new ArrayList<>();
+        switch (effectiveBodyType) {
+            case INVERTED_TRIANGLE -> {
+                suggestions.add("Koszule i T-shirty z dodatkiem elastanu (min. 2%) lub w kroju athletic/regular — dają swobodę w klatce i barkach.");
+                suggestions.add("Marynarki o miękkiej konstrukcji ramion zamiast sztywnych, mocno watowanych fasonów.");
+                suggestions.add("Spodnie chino lub jeansy regular/tapered dla zachowania dobrych proporcji.");
+            }
+            case APPLE -> {
+                suggestions.add("Koszule o kroju regular lub lekko luźniejszym z przewiewnej bawełny/lnu — nie opinają pasa.");
+                suggestions.add("Spodnie z średnim stanem i dodatkiem elastanu (2–3%) dla wygody w talii.");
+                suggestions.add("Dzianinowe swetry i T-shirty o prostym kroju (straight) bez mocnego zwężenia.");
+            }
+            case PEAR -> {
+                suggestions.add("Spodnie o kroju relaxed, straight lub athletic taper z elastanem — zapewniają komfort w udach i biodrach.");
+                suggestions.add("Kurtki i marynarki z wyraźniejszą linią ramion, które równoważą proporcje.");
+                suggestions.add("Koszule i swetry o klasycznej długości kończącej się w połowie bioder.");
+            }
+            case HOURGLASS, RECTANGLE -> {
+                suggestions.add("Klasyczne kroje regular lub lekko dopasowane (tailored) w koszulach i marynarkach.");
+                suggestions.add("Spodnie chino i jeansy straight lub slim-straight o równym dopasowaniu.");
+                suggestions.add("Warstwowe zestawy (overshirt, lekka kurtka, T-shirt) świetnie budują proporcje.");
+            }
+            case UNKNOWN -> {
+                suggestions.add("Najbezpieczniejszy wybór bez ryzyka zwrotu: koszule i T-shirty regular z 2–3% elastanu.");
+                suggestions.add("Spodnie straight lub tapered z domieszką elastanu — najlepiej dopasowują się do różnych sylwetek.");
+                suggestions.add("Dodaj do szafy choć jedno ubranie, które było za ciasne lub idealne (z zaznaczeniem miejsca), a doprecyzujemy fasony.");
+            }
+        }
+
+        if (profile.heightCm() != null) {
+            if (profile.heightCm() < 172) {
+                suggestions.add("Przy wzroście " + profile.heightCm() + " cm zwracaj uwagę na długość rękawów i nogawek (szukaj krótszych nogawek L30).");
+            } else if (profile.heightCm() > 186) {
+                suggestions.add("Przy wzroście " + profile.heightCm() + " cm sprawdzaj długość rękawów oraz nogawek (szukaj linii Tall lub długości L34/L36).");
+            }
+        }
         return suggestions;
     }
 
@@ -131,27 +175,41 @@ final class FitAdviceFormatter {
         return altLabel + cutNote + " — wybierz je, jeśli wolisz mocniej dopasowany efekt.";
     }
 
-    String buildStyleMatchAdvice(BodyType declaredBodyType, BodyType effectiveBodyType, TargetProduct target) {
+    String buildStyleMatchAdvice(
+            BodyType declaredBodyType,
+            BodyType effectiveBodyType,
+            TargetProduct target,
+            GenderMode genderMode
+    ) {
         GarmentSilhouette silhouette = target.silhouette();
         String prefix = declaredBodyType == BodyType.UNKNOWN && effectiveBodyType != BodyType.UNKNOWN
                 ? "Na podstawie Twojej szafy (" + effectiveBodyType.getPolishLabel() + "): "
                 : "";
+        boolean isMen = genderMode == GenderMode.MEN;
 
         if (effectiveBodyType == BodyType.PEAR) {
             if (silhouette == GarmentSilhouette.FLARED_A_LINE || silhouette == GarmentSilhouette.WRAP) {
-                return prefix + "bardzo dobry fason — daje swobodę w biodrach i podkreśla talię.";
+                return prefix + (isMen
+                        ? "korzystny, swobodniejszy krój — daje komfort w udach i biodrach."
+                        : "bardzo dobry fason — daje swobodę w biodrach i podkreśla talię.");
             }
             if (silhouette == GarmentSilhouette.FITTED_PENCIL && target.stretch() == FabricStretch.NONE) {
-                return prefix + "fason ołówkowy bez elastanu jest wymagający w biodrach — bezpieczniejszy będzie krój rozkloszowany lub kopertowy.";
+                return prefix + (isMen
+                        ? "krój slim bez elastanu może być ciasny w udach i biodrach — bezpieczniejszy będzie fason regular lub z elastanem."
+                        : "fason ołówkowy bez elastanu jest wymagający w biodrach — bezpieczniejszy będzie krój rozkloszowany lub kopertowy.");
             }
         }
 
         if (effectiveBodyType == BodyType.INVERTED_TRIANGLE) {
             if (silhouette == GarmentSilhouette.WRAP) {
-                return prefix + "świetny fason kopertowy — dobrze układa się w biuście i równoważy ramiona.";
+                return prefix + (isMen
+                        ? "wygodny krój zapewniający swobodę w klatce piersiowej i ramionach."
+                        : "świetny fason kopertowy — dobrze układa się w biuście i równoważy ramiona.");
             }
             if (silhouette == GarmentSilhouette.FITTED_PENCIL && target.stretch() == FabricStretch.NONE) {
-                return prefix + "dopasowany fason bez elastanu może być wymagający w biuście — bezpieczniejszy będzie krój kopertowy lub z dodatkiem elastanu.";
+                return prefix + (isMen
+                        ? "dopasowany fason bez elastanu może ciągnąć w klatce i ramionach — bezpieczniejszy będzie krój regular lub z elastanem."
+                        : "dopasowany fason bez elastanu może być wymagający w biuście — bezpieczniejszy będzie krój kopertowy lub z dodatkiem elastanu.");
             }
         }
 
@@ -160,32 +218,36 @@ final class FitAdviceFormatter {
             return prefix + "korzystny fason — nie opina talii i ładnie układa się na sylwetce.";
         }
 
-        if (silhouette == GarmentSilhouette.WRAP || silhouette == GarmentSilhouette.FLARED_A_LINE) {
+        if (!isMen && (silhouette == GarmentSilhouette.WRAP || silhouette == GarmentSilhouette.FLARED_A_LINE)) {
             return "Uniwersalny, bezpieczny fason — dobrze dopasowuje się do różnych sylwetek.";
         }
 
         return null;
     }
 
-    String buildLengthAdvice(Integer userHeightCm, TargetProduct target) {
+    String buildLengthAdvice(Integer userHeightCm, TargetProduct target, GenderMode genderMode) {
         if (userHeightCm == null) {
             return null;
         }
-        int referenceModelHeight = target.modelHeightCm() != null ? target.modelHeightCm() : 175;
+        boolean isMen = genderMode == GenderMode.MEN;
+        int defaultModelHeight = isMen ? 183 : 175;
+        int referenceModelHeight = target.modelHeightCm() != null ? target.modelHeightCm() : defaultModelHeight;
         int diff = referenceModelHeight - userHeightCm;
         String modelLabel = target.modelHeightCm() != null
-                ? "Modelka ze sklepu ma " + referenceModelHeight + " cm"
-                : "Standardowa modelka w sklepie ma ok. " + referenceModelHeight + " cm";
+                ? (isMen ? "Model ze sklepu ma " : "Modelka ze sklepu ma ") + referenceModelHeight + " cm"
+                : (isMen ? "Standardowy model w sklepie ma ok. " : "Standardowa modelka w sklepie ma ok. ") + referenceModelHeight + " cm";
 
         if (diff >= 10) {
             int approxExtraCm = Math.max(4, diff / 2);
+            String parts = isMen ? "spodni/marynarki i rękawów" : "spódnicy/sukienki i rękawów";
             return modelLabel + ", a Ty " + userHeightCm + " cm — ubranie będzie na Tobie ok. "
-                    + approxExtraCm + " cm dłuższe (zwróć uwagę na długość spódnicy/sukienki i rękawów).";
+                    + approxExtraCm + " cm dłuższe (zwróć uwagę na długość " + parts + ").";
         }
         if (diff <= -5) {
             return modelLabel + ", a Ty " + userHeightCm + " cm — przy Twoim wzroście długość może wypaść nieco krócej niż na zdjęciu.";
         }
-        return "Twój wzrost (" + userHeightCm + " cm) jest zbliżony do wzrostu modelki — długość powinna wypaść podobnie jak na zdjęciu.";
+        String modelWord = isMen ? "modela" : "modelki";
+        return "Twój wzrost (" + userHeightCm + " cm) jest zbliżony do wzrostu " + modelWord + " — długość powinna wypaść podobnie jak na zdjęciu.";
     }
 
     List<String> buildRiskNotes(

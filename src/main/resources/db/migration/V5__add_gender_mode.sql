@@ -1,0 +1,1 @@
+ALTER TABLE user_profile ADD COLUMN gender_mode VARCHAR(16) NOT NULL DEFAULT 'WOMEN';

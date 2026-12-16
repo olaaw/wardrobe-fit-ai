@@ -101,8 +101,12 @@ public class FitRecommendationEngine {
         String alternativeFitDescription = adviceFormatter.buildAlternativeFitDescription(
                 recommendedSize, alternativeSize, target, tightAreaHint
         );
-        String styleMatchAdvice = adviceFormatter.buildStyleMatchAdvice(profile.bodyType(), effectiveBodyType, target);
-        String lengthAdvice = adviceFormatter.buildLengthAdvice(profile.heightCm(), target);
+        String styleMatchAdvice = adviceFormatter.buildStyleMatchAdvice(
+                profile.bodyType(), effectiveBodyType, target, profile.genderMode()
+        );
+        String lengthAdvice = adviceFormatter.buildLengthAdvice(
+                profile.heightCm(), target, profile.genderMode()
+        );
         List<String> riskNotes = adviceFormatter.buildRiskNotes(wardrobe, historySignals, target, tightAreaHint, profile);
 
         return new FitRecommendation(

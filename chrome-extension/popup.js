@@ -15,21 +15,46 @@ function getOrCreateVisitorId() {
     });
 }
 
-getOrCreateVisitorId().then(id => {
+const SIZE_LABELS_BY_GENDER = {
+    WOMEN: {
+        XS: 'XS (34)',
+        S: 'S (36)',
+        M: 'M (38)',
+        L: 'L (40)',
+        XL: 'XL (42)',
+        XXL: 'XXL (44)'
+    },
+    MEN: {
+        XS: 'XS (44)',
+        S: 'S (46)',
+        M: 'M (48)',
+        L: 'L (50)',
+        XL: 'XL (52)',
+        XXL: 'XXL (54)'
+    }
+};
+
+let sizeLabels = { ...SIZE_LABELS_BY_GENDER.WOMEN };
+
+getOrCreateVisitorId().then(async id => {
     const link = document.getElementById('wardrobeLink');
     if (link) {
         link.href = `${API_BASE}/?visitor=${encodeURIComponent(id)}`;
     }
+    try {
+        const res = await fetch(`${API_BASE}/api/profile`, {
+            headers: { 'X-Wardrobe-Visitor': id }
+        });
+        if (res.ok) {
+            const profile = await res.json();
+            if (profile.genderMode === 'MEN') {
+                sizeLabels = { ...SIZE_LABELS_BY_GENDER.MEN };
+            }
+        }
+    } catch {
+        // Ignore offline/network errors on popup open
+    }
 });
-
-const sizeLabels = {
-    XS: 'XS (34)',
-    S: 'S (36)',
-    M: 'M (38)',
-    L: 'L (40)',
-    XL: 'XL (42)',
-    XXL: 'XXL (44)'
-};
 
 function extractProductTextFromPage() {
     const host = window.location.hostname.replace(/^www\./, '');

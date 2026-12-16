@@ -12,6 +12,7 @@ import com.olaaw.wardrobefit.model.FitRecommendation;
 import com.olaaw.wardrobefit.model.GarmentCategory;
 import com.olaaw.wardrobefit.model.GarmentCut;
 import com.olaaw.wardrobefit.model.GarmentSilhouette;
+import com.olaaw.wardrobefit.model.GenderMode;
 import com.olaaw.wardrobefit.model.ReferenceGarment;
 import com.olaaw.wardrobefit.model.StandardSize;
 import com.olaaw.wardrobefit.model.TargetProduct;
@@ -225,5 +226,26 @@ class FitRecommendationEngineTest {
         assertEquals(StandardSize.L, blazerRec.recommendedSize());
         assertTrue(blazerRec.riskNotes().stream().anyMatch(n -> n.contains("miseczce F")));
         assertFalse(trousersRec.riskNotes().stream().anyMatch(n -> n.contains("miseczce F")));
+    }
+
+    @Test
+    void formatsMenAdviceWithoutWomenSpecificTerms() {
+        List<ReferenceGarment> wardrobe = List.of(
+                new ReferenceGarment("Zara", GarmentCategory.TOP, StandardSize.L, FitFeedback.PERFECT)
+        );
+        UserProfile menProfile = new UserProfile(190, BodyType.INVERTED_TRIANGLE, null, GenderMode.MEN);
+        TargetProduct shirt = new TargetProduct(
+                "Zara", "Koszula", GarmentCategory.TOP, GarmentCut.SLIM, FabricStretch.NONE,
+                GarmentSilhouette.FITTED_PENCIL, 184
+        );
+
+        FitRecommendation rec = engine.recommend(wardrobe, List.of(), menProfile, FitPreference.REGULAR, shirt);
+        List<String> bestChoices = engine.suggestBestClothingChoices(wardrobe, menProfile);
+
+        assertTrue(rec.styleMatchAdvice().contains("klatce"));
+        assertFalse(rec.styleMatchAdvice().contains("biuście"));
+        assertTrue(rec.lengthAdvice().contains("Model ze sklepu"));
+        assertTrue(bestChoices.stream().anyMatch(s -> s.contains("Tall") || s.contains("L34/L36")));
+        assertTrue(bestChoices.stream().noneMatch(s -> s.toLowerCase().contains("sukien")));
     }
 }

@@ -83,6 +83,31 @@ class ProfileControllerIntegrationTest {
     }
 
     @Test
+    void persistsMenGenderModeAndClearsBraSize() throws Exception {
+        mockMvc.perform(put("/api/profile")
+                        .header(VisitorContext.HEADER_NAME, "men-mode-test")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "heightCm": 188,
+                                  "bodyType": "RECTANGLE",
+                                  "braBandEu": 75,
+                                  "braCup": "D",
+                                  "genderMode": "MEN"
+                                }
+                                """))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.genderMode").value("MEN"))
+                .andExpect(jsonPath("$.braBandEu").doesNotExist())
+                .andExpect(jsonPath("$.braCup").doesNotExist());
+
+        mockMvc.perform(get("/api/profile")
+                        .header(VisitorContext.HEADER_NAME, "men-mode-test"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.genderMode").value("MEN"));
+    }
+
+    @Test
     void rejectsOutOfRangeHeightViaBeanValidation() throws Exception {
         mockMvc.perform(put("/api/profile")
                         .contentType(MediaType.APPLICATION_JSON)

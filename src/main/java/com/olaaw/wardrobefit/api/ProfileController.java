@@ -3,6 +3,7 @@ package com.olaaw.wardrobefit.api;
 import com.olaaw.wardrobefit.model.BodyType;
 import com.olaaw.wardrobefit.model.BraCup;
 import com.olaaw.wardrobefit.model.BraSize;
+import com.olaaw.wardrobefit.model.GenderMode;
 import com.olaaw.wardrobefit.model.ReferenceGarment;
 import com.olaaw.wardrobefit.model.UserProfile;
 import com.olaaw.wardrobefit.persistence.UserProfileEntity;
@@ -61,14 +62,16 @@ public class ProfileController {
                     "Podaj zarówno obwód pod biustem, jak i miseczkę (albo zostaw oba pola puste)."
             );
         }
-        BraSize braSize = request.braBandEu() != null
+        GenderMode mode = request.genderMode() != null ? request.genderMode() : GenderMode.WOMEN;
+        BraSize braSize = (mode == GenderMode.WOMEN && request.braBandEu() != null)
                 ? new BraSize(request.braBandEu(), request.braCup())
                 : null;
-        UserProfile validated = new UserProfile(request.heightCm(), request.bodyType(), braSize);
+        UserProfile validated = new UserProfile(request.heightCm(), request.bodyType(), braSize, mode);
         UserProfileEntity entity = profileRepository.findByVisitorId(visitorId)
                 .orElse(new UserProfileEntity(visitorId, validated.heightCm(), validated.bodyType()));
         entity.setHeightCm(validated.heightCm());
         entity.setBodyType(validated.bodyType());
+        entity.setGenderMode(validated.genderMode());
         entity.setBraBandEu(validated.braSize() != null ? validated.braSize().bandEu() : null);
         entity.setBraCup(validated.braSize() != null ? validated.braSize().cup() : null);
         profileRepository.save(entity);
@@ -79,7 +82,7 @@ public class ProfileController {
     private ProfileResponse toResponse(UserProfile profile, List<String> bestCuts) {
         Integer bandEu = profile.braSize() != null ? profile.braSize().bandEu() : null;
         BraCup cup = profile.braSize() != null ? profile.braSize().cup() : null;
-        return new ProfileResponse(profile.heightCm(), profile.bodyType(), bandEu, cup, bestCuts);
+        return new ProfileResponse(profile.heightCm(), profile.bodyType(), bandEu, cup, profile.genderMode(), bestCuts);
     }
 
     private UserProfile loadDomainProfile(String visitorId) {
@@ -104,7 +107,8 @@ public class ProfileController {
             @Min(value = 60, message = "EU bra band must be between 60 and 105")
             @Max(value = 105, message = "EU bra band must be between 60 and 105")
             Integer braBandEu,
-            BraCup braCup
+            BraCup braCup,
+            GenderMode genderMode
     ) {
     }
 
@@ -113,6 +117,7 @@ public class ProfileController {
             BodyType bodyType,
             Integer braBandEu,
             BraCup braCup,
+            GenderMode genderMode,
             List<String> bestClothingChoices
     ) {
     }

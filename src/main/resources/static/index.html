@@ -975,8 +975,8 @@
         </a>
 
         <div class="nav-pills" role="tablist" aria-label="Widoki aplikacji">
-            <button type="button" id="navStudio" class="nav-pill active" onclick="switchView('STUDIO')">Sprawdź rozmiar</button>
             <button type="button" id="navWardrobe" class="nav-pill" onclick="switchView('WARDROBE')">Moja szafa (0)</button>
+            <button type="button" id="navStudio" class="nav-pill active" onclick="switchView('STUDIO')">Sprawdź rozmiar</button>
             <button type="button" id="navHistory" class="nav-pill" onclick="switchView('HISTORY')">Profil i historia</button>
         </div>
 
@@ -1255,6 +1255,7 @@
             <p class="muted">Tutaj widzisz swoją bazę i automatyczne przeliczniki dla innych marek.</p>
             <div id="wardrobeCoverage" class="wardrobe-coverage"></div>
             <div id="wardrobeList" class="list"></div>
+            <button type="button" id="goToStudioBtn" class="primary-btn hidden" style="margin-top: 14px;" onclick="switchView('STUDIO')">Sprawdź rozmiar nowego ubrania →</button>
         </div>
     </section>
 
@@ -1851,11 +1852,18 @@
 
     document.getElementById('wCategory').addEventListener('change', toggleTrouserFitVisibility);
 
+    let initialRouteApplied = false;
+
     async function loadWardrobe() {
         const res = await apiFetch('/api/wardrobe');
         const items = await res.json();
         renderDnaStrip(items);
         renderWardrobeCoverage(items);
+        document.getElementById('goToStudioBtn').classList.toggle('hidden', items.length === 0);
+        if (!initialRouteApplied) {
+            initialRouteApplied = true;
+            switchView(items.length === 0 ? 'WARDROBE' : 'STUDIO');
+        }
         const container = document.getElementById('wardrobeList');
         container.innerHTML = items.length ? '' : `
             <div style="text-align:center; padding: 16px 0;">

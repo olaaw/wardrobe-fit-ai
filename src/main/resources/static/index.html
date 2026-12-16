@@ -1186,6 +1186,18 @@
                     </div>
                 </div>
 
+                <div id="wTrouserFitGroup" class="hidden">
+                    <label>Rodzaj spodni</label>
+                    <select id="wTrouserFit">
+                        <option value="STRAIGHT">Proste (Straight / Regular)</option>
+                        <option value="SKINNY">Skinny / Rurki</option>
+                        <option value="SLIM">Slim / Tapered</option>
+                        <option value="MOM_CARROT">Mom fit / Carrot</option>
+                        <option value="WIDE_LEG">Wide-leg / Relaxed</option>
+                        <option value="CHINO_TAILORED">Chino / Garniturowe</option>
+                    </select>
+                </div>
+
                 <label>Rozmiar</label>
                 <input type="hidden" id="wSize" value="M">
                 <div class="size-pills" id="wSizePills">
@@ -1463,6 +1475,16 @@
             tabAi.classList.add('active');
             aiFields.classList.remove('hidden');
         } else {
+            trouserFitLabels.SKINNY = 'Skinny / Rurki';
+            trouserFitLabels.WIDE_LEG = 'Wide-leg / Palazzo';
+            populateCategorySelect('wTrouserFit', [
+                { value: 'STRAIGHT', label: 'Proste (Straight / Regular)' },
+                { value: 'SKINNY', label: 'Skinny / Rurki' },
+                { value: 'SLIM', label: 'Slim / Tapered' },
+                { value: 'MOM_CARROT', label: 'Mom fit / Carrot' },
+                { value: 'WIDE_LEG', label: 'Wide-leg / Palazzo' },
+                { value: 'CHINO_TAILORED', label: 'Chino / Garniturowe' }
+            ]);
             tabManual.classList.add('active');
             manualFields.classList.remove('hidden');
         }
@@ -1655,6 +1677,16 @@
         } else if (band || cup) {
             preview.textContent = '· wybierz oba pola';
         } else {
+            trouserFitLabels.SKINNY = 'Skinny / Rurki';
+            trouserFitLabels.WIDE_LEG = 'Wide-leg / Palazzo';
+            populateCategorySelect('wTrouserFit', [
+                { value: 'STRAIGHT', label: 'Proste (Straight / Regular)' },
+                { value: 'SKINNY', label: 'Skinny / Rurki' },
+                { value: 'SLIM', label: 'Slim / Tapered' },
+                { value: 'MOM_CARROT', label: 'Mom fit / Carrot' },
+                { value: 'WIDE_LEG', label: 'Wide-leg / Palazzo' },
+                { value: 'CHINO_TAILORED', label: 'Chino / Garniturowe' }
+            ]);
             preview.textContent = '· pomaga przy górach i sukienkach';
         }
     }
@@ -1752,6 +1784,22 @@
         `;
     }
 
+    const trouserFitLabels = {
+        SKINNY: 'Skinny / Rurki',
+        SLIM: 'Slim / Tapered',
+        STRAIGHT: 'Proste',
+        MOM_CARROT: 'Mom fit / Carrot',
+        WIDE_LEG: 'Wide-leg / Relaxed',
+        CHINO_TAILORED: 'Chino / Garniturowe'
+    };
+
+    function toggleTrouserFitVisibility() {
+        const isTrousers = document.getElementById('wCategory').value === 'TROUSERS';
+        document.getElementById('wTrouserFitGroup').classList.toggle('hidden', !isTrousers);
+    }
+
+    document.getElementById('wCategory').addEventListener('change', toggleTrouserFitVisibility);
+
     async function loadWardrobe() {
         const res = await apiFetch('/api/wardrobe');
         const items = await res.json();
@@ -1768,6 +1816,9 @@
             const div = document.createElement('div');
             div.className = 'item';
             const area = areaLabels[item.fitArea || 'GENERAL'] || '';
+            const trouserTag = (item.category === 'TROUSERS' && item.trouserFit && trouserFitLabels[item.trouserFit])
+                ? ` (${trouserFitLabels[item.trouserFit]})`
+                : '';
             const returnBadge = item.returnedDueToFit ? '<span class="return-pill">Zwrot</span>' : '';
             const crossHint = buildCrossBrandHint(item);
             const feedbackOptions = Object.entries(feedbackLabels)
@@ -1775,7 +1826,7 @@
                 .join('');
             div.innerHTML = `
                 <div>
-                    <span><strong>${item.brand}</strong> · ${categoryLabels[item.category] || item.category} · <strong>${sizeLabels[item.size] || item.size}</strong>${area}${returnBadge}</span>
+                    <span><strong>${item.brand}</strong> · ${categoryLabels[item.category] || item.category}${trouserTag} · <strong>${sizeLabels[item.size] || item.size}</strong>${area}${returnBadge}</span>
                     ${crossHint ? `<span class="cross-brand-hint">${crossHint}</span>` : ''}
                 </div>
                 <div class="item-actions">
@@ -1796,6 +1847,7 @@
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ fitFeedback })
         });
+        toggleTrouserFitVisibility();
         loadWardrobe();
         if (syncBackend) {
             const heightVal = document.getElementById('pHeight').value;
@@ -1821,6 +1873,7 @@
 
     async function deleteWardrobe(id) {
         await apiFetch(`/api/wardrobe/${id}`, { method: 'DELETE' });
+        toggleTrouserFitVisibility();
         loadWardrobe();
         if (syncBackend) {
             const heightVal = document.getElementById('pHeight').value;
@@ -1905,12 +1958,14 @@
                 size: selectedSize,
                 fitFeedback: document.getElementById('wFeedback').value,
                 fitArea: document.getElementById('wFitArea').value,
-                returnedDueToFit: document.getElementById('wReturnedDueToFit').checked
+                returnedDueToFit: document.getElementById('wReturnedDueToFit').checked,
+                trouserFit: selectedCategory === 'TROUSERS' ? (document.getElementById('wTrouserFit').value || null) : null
             })
         });
         saveCustomBrand(selectedBrand);
         setBrandValue('wBrandSelect', 'wBrandCustom', '');
         selectFeedbackPill('PERFECT');
+        toggleTrouserFitVisibility();
         loadWardrobe();
 
         const toast = document.getElementById('wardrobeAddedToast');
@@ -1960,6 +2015,16 @@
                 preference: document.getElementById('preference').value
             };
         } else {
+            trouserFitLabels.SKINNY = 'Skinny / Rurki';
+            trouserFitLabels.WIDE_LEG = 'Wide-leg / Palazzo';
+            populateCategorySelect('wTrouserFit', [
+                { value: 'STRAIGHT', label: 'Proste (Straight / Regular)' },
+                { value: 'SKINNY', label: 'Skinny / Rurki' },
+                { value: 'SLIM', label: 'Slim / Tapered' },
+                { value: 'MOM_CARROT', label: 'Mom fit / Carrot' },
+                { value: 'WIDE_LEG', label: 'Wide-leg / Palazzo' },
+                { value: 'CHINO_TAILORED', label: 'Chino / Garniturowe' }
+            ]);
             const modelHeightVal = document.getElementById('tModelHeight').value;
             const manualBrand = getBrandValue('tBrandSelect', 'tBrandCustom');
             saveCustomBrand(manualBrand);
@@ -2239,6 +2304,16 @@
             customInput.required = false;
             customInput.value = '';
         } else {
+            trouserFitLabels.SKINNY = 'Skinny / Rurki';
+            trouserFitLabels.WIDE_LEG = 'Wide-leg / Palazzo';
+            populateCategorySelect('wTrouserFit', [
+                { value: 'STRAIGHT', label: 'Proste (Straight / Regular)' },
+                { value: 'SKINNY', label: 'Skinny / Rurki' },
+                { value: 'SLIM', label: 'Slim / Tapered' },
+                { value: 'MOM_CARROT', label: 'Mom fit / Carrot' },
+                { value: 'WIDE_LEG', label: 'Wide-leg / Palazzo' },
+                { value: 'CHINO_TAILORED', label: 'Chino / Garniturowe' }
+            ]);
             select.value = CUSTOM_BRAND_VALUE;
             customInput.classList.remove('hidden');
             customInput.required = select.required;
@@ -2318,6 +2393,15 @@
         document.getElementById('braSizeGroup').classList.toggle('hidden', genderMode === 'MEN');
 
         if (genderMode === 'MEN') {
+            trouserFitLabels.SKINNY = 'Skinny / Bardzo wąskie';
+            trouserFitLabels.WIDE_LEG = 'Relaxed / Szerokie';
+            populateCategorySelect('wTrouserFit', [
+                { value: 'STRAIGHT', label: 'Proste (Regular / Straight)' },
+                { value: 'SLIM', label: 'Slim / Tapered' },
+                { value: 'SKINNY', label: 'Skinny / Bardzo wąskie' },
+                { value: 'WIDE_LEG', label: 'Relaxed / Szerokie' },
+                { value: 'CHINO_TAILORED', label: 'Chino / Garniturowe' }
+            ]);
             categoryLabels.TOP = 'T-shirt / Koszula';
             categoryLabels.TROUSERS = 'Spodnie / Jeansy';
             categoryLabels.COAT = 'Kurtka / Płaszcz';
@@ -2340,6 +2424,16 @@
                 { value: 'HOURGLASS', label: 'Proporcjonalna' }
             ]);
         } else {
+            trouserFitLabels.SKINNY = 'Skinny / Rurki';
+            trouserFitLabels.WIDE_LEG = 'Wide-leg / Palazzo';
+            populateCategorySelect('wTrouserFit', [
+                { value: 'STRAIGHT', label: 'Proste (Straight / Regular)' },
+                { value: 'SKINNY', label: 'Skinny / Rurki' },
+                { value: 'SLIM', label: 'Slim / Tapered' },
+                { value: 'MOM_CARROT', label: 'Mom fit / Carrot' },
+                { value: 'WIDE_LEG', label: 'Wide-leg / Palazzo' },
+                { value: 'CHINO_TAILORED', label: 'Chino / Garniturowe' }
+            ]);
             categoryLabels.TOP = 'Bluzka / Koszula';
             categoryLabels.TROUSERS = 'Spodnie';
             categoryLabels.COAT = 'Płaszcz';
@@ -2363,6 +2457,7 @@
                 { value: 'RECTANGLE', label: 'Prosta / atletyczna' }
             ]);
         }
+        toggleTrouserFitVisibility();
         loadWardrobe();
         if (syncBackend) {
             const heightVal = document.getElementById('pHeight').value;

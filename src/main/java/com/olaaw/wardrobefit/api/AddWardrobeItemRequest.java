@@ -4,6 +4,7 @@ import com.olaaw.wardrobefit.model.FitArea;
 import com.olaaw.wardrobefit.model.FitFeedback;
 import com.olaaw.wardrobefit.model.GarmentCategory;
 import com.olaaw.wardrobefit.model.StandardSize;
+import com.olaaw.wardrobefit.model.TrouserFit;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 
@@ -13,6 +14,7 @@ public record AddWardrobeItemRequest(
         @NotNull(message = "Size is required") StandardSize size,
         @NotNull(message = "Fit feedback is required") FitFeedback fitFeedback,
         FitArea fitArea,
-        Boolean returnedDueToFit
+        Boolean returnedDueToFit,
+        TrouserFit trouserFit
 ) {
 }

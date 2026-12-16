@@ -303,6 +303,12 @@ final class FitAdviceFormatter {
                     + " zwróć uwagę na zapas w biuście (ryzyko opięcia lub rozchodzenia się zapięcia).");
         }
 
+        if (target.category() == GarmentCategory.TROUSERS
+                && (target.cut() == GarmentCut.SLIM || target.silhouette() == GarmentSilhouette.FITTED_PENCIL)
+                && wardrobe.stream().anyMatch(g -> g.trouserFit() != null && g.trouserFit().isRoomyCut())) {
+            notes.add("W szafie masz luźniejsze spodnie (wide-leg / mom fit) — przy fasonie slim/skinny zwróć uwagę na obwód ud i bioder.");
+        }
+
         if (wardrobe.size() + historySignals.size() < 3) {
             notes.add("Mała liczba ubrań w profilu — dodaj jeszcze 1–2 sztuki, aby zmniejszyć margines błędu.");
         }

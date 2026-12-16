@@ -242,7 +242,12 @@ public class FitRecommendationEngine {
                 continue;
             }
             double weight = computeWeight(garment, target, 1.0) * zoneFactor;
-            double normalizedRank = garment.effectiveSizeRank() - brandRegistry.getBrandOffset(garment.brand());
+            double trouserOffset = garment.trouserFit() != null
+                    ? garment.trouserFit().getBaselineNormalizationOffset()
+                    : 0.0;
+            double normalizedRank = garment.effectiveSizeRank()
+                    - brandRegistry.getBrandOffset(garment.brand())
+                    + trouserOffset;
             weightedSum += normalizedRank * weight;
             totalWeight += weight;
         }

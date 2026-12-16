@@ -5,6 +5,7 @@ import com.olaaw.wardrobefit.model.FitFeedback;
 import com.olaaw.wardrobefit.model.GarmentCategory;
 import com.olaaw.wardrobefit.model.ReferenceGarment;
 import com.olaaw.wardrobefit.model.StandardSize;
+import com.olaaw.wardrobefit.model.TrouserFit;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
@@ -45,6 +46,10 @@ public class WardrobeItemEntity {
 
     @Enumerated(EnumType.STRING)
     private FitArea fitArea;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "trouser_fit", length = 32)
+    private TrouserFit trouserFit;
 
     @Column(nullable = false, updatable = false)
     private Instant createdAt;
@@ -98,7 +103,8 @@ public class WardrobeItemEntity {
                 category,
                 size,
                 fitFeedback,
-                fitArea != null ? fitArea : FitArea.GENERAL
+                fitArea != null ? fitArea : FitArea.GENERAL,
+                category == GarmentCategory.TROUSERS ? trouserFit : null
         );
     }
 
@@ -124,6 +130,14 @@ public class WardrobeItemEntity {
 
     public FitArea getFitArea() {
         return fitArea != null ? fitArea : FitArea.GENERAL;
+    }
+
+    public TrouserFit getTrouserFit() {
+        return trouserFit;
+    }
+
+    public void setTrouserFit(TrouserFit trouserFit) {
+        this.trouserFit = category == GarmentCategory.TROUSERS ? trouserFit : null;
     }
 
     public Instant getCreatedAt() {

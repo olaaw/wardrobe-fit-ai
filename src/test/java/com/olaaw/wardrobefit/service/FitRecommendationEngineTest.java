@@ -16,6 +16,7 @@ import com.olaaw.wardrobefit.model.GenderMode;
 import com.olaaw.wardrobefit.model.ReferenceGarment;
 import com.olaaw.wardrobefit.model.StandardSize;
 import com.olaaw.wardrobefit.model.TargetProduct;
+import com.olaaw.wardrobefit.model.TrouserFit;
 import com.olaaw.wardrobefit.model.UserProfile;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -247,5 +248,23 @@ class FitRecommendationEngineTest {
         assertTrue(rec.lengthAdvice().contains("Model ze sklepu"));
         assertTrue(bestChoices.stream().anyMatch(s -> s.contains("Tall") || s.contains("L34/L36")));
         assertTrue(bestChoices.stream().noneMatch(s -> s.toLowerCase().contains("sukien")));
+    }
+
+    @Test
+    void sizesUpSlimTrousersWhenReferenceTrousersAreWideLeg() {
+        List<ReferenceGarment> wardrobe = List.of(
+                new ReferenceGarment(
+                        "Mohito", GarmentCategory.TROUSERS, StandardSize.M,
+                        FitFeedback.PERFECT, FitArea.GENERAL, TrouserFit.WIDE_LEG
+                )
+        );
+        TargetProduct slimJeans = new TargetProduct(
+                "Mohito", "Jeansy skinny", GarmentCategory.TROUSERS, GarmentCut.SLIM, FabricStretch.LOW
+        );
+
+        FitRecommendation rec = engine.recommend(wardrobe, FitPreference.REGULAR, slimJeans);
+
+        assertEquals(StandardSize.L, rec.recommendedSize());
+        assertTrue(rec.riskNotes().stream().anyMatch(n -> n.contains("wide-leg")));
     }
 }

@@ -10,10 +10,21 @@ public record ReferenceGarment(
         GarmentCategory category,
         StandardSize size,
         FitFeedback fitFeedback,
-        FitArea fitArea
+        FitArea fitArea,
+        TrouserFit trouserFit
 ) {
     public ReferenceGarment(String brand, GarmentCategory category, StandardSize size, FitFeedback fitFeedback) {
-        this(brand, category, size, fitFeedback, FitArea.GENERAL);
+        this(brand, category, size, fitFeedback, FitArea.GENERAL, null);
+    }
+
+    public ReferenceGarment(
+            String brand,
+            GarmentCategory category,
+            StandardSize size,
+            FitFeedback fitFeedback,
+            FitArea fitArea
+    ) {
+        this(brand, category, size, fitFeedback, fitArea, null);
     }
 
     public ReferenceGarment {
@@ -24,6 +35,9 @@ public record ReferenceGarment(
         Objects.requireNonNull(size, "Size cannot be null");
         Objects.requireNonNull(fitFeedback, "Fit feedback cannot be null");
         fitArea = fitArea != null ? fitArea : FitArea.GENERAL;
+        if (category != GarmentCategory.TROUSERS) {
+            trouserFit = null;
+        }
         brand = brand.trim();
     }
 

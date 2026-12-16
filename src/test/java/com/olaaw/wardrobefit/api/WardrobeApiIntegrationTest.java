@@ -152,4 +152,37 @@ class WardrobeApiIntegrationTest {
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.error").exists());
     }
+
+    @Test
+    void persistsTrouserFitForTrousersAndIgnoresForOtherCategories() throws Exception {
+        mockMvc.perform(post("/api/wardrobe")
+                        .header(VisitorContext.HEADER_NAME, "trouser-fit-test")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "brand": "Mohito",
+                                  "category": "TROUSERS",
+                                  "size": "M",
+                                  "fitFeedback": "PERFECT",
+                                  "trouserFit": "WIDE_LEG"
+                                }
+                                """))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.trouserFit").value("WIDE_LEG"));
+
+        mockMvc.perform(post("/api/wardrobe")
+                        .header(VisitorContext.HEADER_NAME, "trouser-fit-test")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "brand": "Mohito",
+                                  "category": "TOP",
+                                  "size": "M",
+                                  "fitFeedback": "PERFECT",
+                                  "trouserFit": "WIDE_LEG"
+                                }
+                                """))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.trouserFit").doesNotExist());
+    }
 }

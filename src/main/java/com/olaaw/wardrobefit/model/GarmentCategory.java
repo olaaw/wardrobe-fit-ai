@@ -7,6 +7,7 @@ package com.olaaw.wardrobefit.model;
 public enum GarmentCategory {
     DRESS(BodyZone.FULL_BODY),
     TOP(BodyZone.UPPER),
+    SHIRT(BodyZone.UPPER),
     BLAZER(BodyZone.UPPER),
     TROUSERS(BodyZone.LOWER),
     SKIRT(BodyZone.LOWER),

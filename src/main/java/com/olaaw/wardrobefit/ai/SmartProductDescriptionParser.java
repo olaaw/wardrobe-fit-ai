@@ -33,7 +33,7 @@ public class SmartProductDescriptionParser implements ProductDescriptionParser {
 
     private static final String SYSTEM_PROMPT = """
             Extract clothing attributes from the product description and return ONLY valid JSON with keys:
-            brand (string), name (short string), category (one of DRESS, TOP, BLAZER, TROUSERS, SKIRT, COAT),
+            brand (string), name (short string), category (one of DRESS, TOP, SHIRT, BLAZER, TROUSERS, SKIRT, COAT),
             cut (one of SLIM, REGULAR, OVERSIZE), stretch (one of NONE, LOW, HIGH).
             """;
 

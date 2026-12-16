@@ -142,7 +142,7 @@ class SmartProductDescriptionParserTest {
 
         TargetProduct onHttp503 = parser.parse("Zara koszula oversize, 100% bawełna, bez elastanu");
         assertEquals("Zara", onHttp503.brand());
-        assertEquals(GarmentCategory.TOP, onHttp503.category());
+        assertEquals(GarmentCategory.SHIRT, onHttp503.category());
         assertEquals(GarmentCut.OVERSIZE, onHttp503.cut());
 
         when(httpClient.send(any(HttpRequest.class), any(HttpResponse.BodyHandler.class)))

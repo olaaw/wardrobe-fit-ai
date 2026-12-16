@@ -1447,14 +1447,16 @@
     const CATEGORY_OPTIONS_BY_GENDER = {
         WOMEN: [
             { value: 'DRESS', label: 'Sukienka' },
-            { value: 'TOP', label: 'Bluzka / Koszula' },
+            { value: 'TOP', label: 'T-shirt / Top' },
+            { value: 'SHIRT', label: 'Koszula / Bluzka' },
             { value: 'BLAZER', label: 'Marynarka' },
             { value: 'TROUSERS', label: 'Spodnie' },
             { value: 'SKIRT', label: 'Spódnica' },
             { value: 'COAT', label: 'Płaszcz' }
         ],
         MEN: [
-            { value: 'TOP', label: 'T-shirt / Koszula' },
+            { value: 'TOP', label: 'T-shirt / Polo' },
+            { value: 'SHIRT', label: 'Koszula' },
             { value: 'BLAZER', label: 'Marynarka' },
             { value: 'TROUSERS', label: 'Spodnie / Jeansy' },
             { value: 'COAT', label: 'Kurtka / Płaszcz' }
@@ -1475,7 +1477,7 @@
 
     let sizeLabels = { ...SIZE_LABELS_BY_GENDER[genderMode] };
     const categoryLabels = {
-        DRESS: 'Sukienka', TOP: 'Bluzka / Koszula', BLAZER: 'Marynarka',
+        DRESS: 'Sukienka', TOP: 'T-shirt / Top', SHIRT: 'Koszula / Bluzka', BLAZER: 'Marynarka',
         TROUSERS: 'Spodnie', SKIRT: 'Spódnica', COAT: 'Płaszcz'
     };
     const cutLabels = { SLIM: 'dopasowany', REGULAR: 'standardowy', OVERSIZE: 'luźny' };
@@ -2652,7 +2654,8 @@
                 { value: 'WIDE_LEG', label: 'Relaxed / Szerokie' },
                 { value: 'CHINO_TAILORED', label: 'Chino / Garniturowe' }
             ]);
-            categoryLabels.TOP = 'T-shirt / Koszula';
+            categoryLabels.TOP = 'T-shirt / Polo';
+            categoryLabels.SHIRT = 'Koszula';
             categoryLabels.TROUSERS = 'Spodnie / Jeansy';
             categoryLabels.COAT = 'Kurtka / Płaszcz';
             areaLabels.BUST = ' · w klatce piersiowej';
@@ -2684,7 +2687,8 @@
                 { value: 'WIDE_LEG', label: 'Wide-leg / Palazzo' },
                 { value: 'CHINO_TAILORED', label: 'Chino / Garniturowe' }
             ]);
-            categoryLabels.TOP = 'Bluzka / Koszula';
+            categoryLabels.TOP = 'T-shirt / Top';
+            categoryLabels.SHIRT = 'Koszula / Bluzka';
             categoryLabels.TROUSERS = 'Spodnie';
             categoryLabels.COAT = 'Płaszcz';
             areaLabels.BUST = ' · w biuście';

@@ -32,9 +32,17 @@ class RuleBasedProductDescriptionParserTest {
         );
 
         assertEquals("Zara", product.brand());
-        assertEquals(GarmentCategory.TOP, product.category());
+        assertEquals(GarmentCategory.SHIRT, product.category());
         assertEquals(GarmentCut.OVERSIZE, product.cut());
         assertEquals(FabricStretch.NONE, product.stretch());
+    }
+
+    @Test
+    void parsesTshirtAsTopCategory() {
+        TargetProduct product = parser.parse("H&M t-shirt bawełniany, 5% elastan");
+
+        assertEquals("H&M", product.brand());
+        assertEquals(GarmentCategory.TOP, product.category());
     }
 
     @Test

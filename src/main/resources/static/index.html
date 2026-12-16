@@ -1359,66 +1359,14 @@
     <!-- VIEW 3: HISTORIA I PROFIL -->
     <section id="viewHistory" class="view-grid hidden">
         <div class="card">
-            <h2>Twój profil sylwetki</h2>
-            <p class="muted">Pomaga AI lepiej ocenić długość i najkorzystniejsze fasony.</p>
-            <form id="profileForm">
-                <div class="row">
-                    <div>
-                        <label>Wzrost (cm)</label>
-                        <input id="pHeight" type="number" min="130" max="220" placeholder="np. 164">
-                    </div>
-                    <div>
-                        <label>Typ sylwetki</label>
-                        <select id="pBodyType">
-                            <option value="UNKNOWN">Nie znam (dobierz z szafy)</option>
-                            <option value="HOURGLASS">Klepsydra</option>
-                            <option value="PEAR">Gruszka</option>
-                            <option value="APPLE">Jabłko</option>
-                            <option value="INVERTED_TRIANGLE">Szersze ramiona / biust</option>
-                            <option value="RECTANGLE">Prosta / atletyczna</option>
-                        </select>
-                    </div>
-                </div>
-                <div id="braSizeGroup" style="margin-top: 10px;">
-                    <div class="row">
-                        <div>
-                            <label>Obwód pod biustem</label>
-                            <select id="pBraBand">
-                                <option value="">Nie podaję</option>
-                                <option value="60">60</option>
-                                <option value="65">65</option>
-                                <option value="70">70</option>
-                                <option value="75">75</option>
-                                <option value="80">80</option>
-                                <option value="85">85</option>
-                                <option value="90">90</option>
-                                <option value="95">95</option>
-                                <option value="100">100</option>
-                                <option value="105">105</option>
-                            </select>
-                        </div>
-                        <div>
-                            <label>Miseczka</label>
-                            <select id="pBraCup">
-                                <option value="">Nie podaję</option>
-                                <option value="A">A</option>
-                                <option value="B">B</option>
-                                <option value="C">C</option>
-                                <option value="D">D</option>
-                                <option value="E">E</option>
-                                <option value="F">F</option>
-                                <option value="G">G</option>
-                                <option value="H">H</option>
-                                <option value="I">I</option>
-                                <option value="J">J</option>
-                            </select>
-                        </div>
-                    </div>
-                    <span id="pBraPreview" class="muted" style="display:block; font-size:0.8rem; margin-top:4px;"></span>
-                </div>
-                <button type="submit" class="primary-btn">Zapisz profil</button>
-                <span id="profileSaved" class="muted" style="display:inline-block; margin-top:8px;"></span>
-            </form>
+            <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; margin-bottom:6px;">
+                <h2 style="margin:0;">Twój profil sylwetki</h2>
+                <button type="button" class="secondary" onclick="switchView('WARDROBE')">Zmień w Mojej szafie →</button>
+            </div>
+            <p class="muted">Dane zapisują się automatycznie w Mojej szafie i pomagają AI ocenić długość oraz fasony.</p>
+            <div id="profileSummaryBox" style="background:var(--surface-soft); border:1px solid var(--border); border-radius:10px; padding:12px 14px; font-size:0.9rem; line-height:1.6;">
+                Ładowanie profilu...
+            </div>
 
             <div style="margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--border); display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap;">
                 <span class="muted" style="font-size:0.84rem;">Chcesz korzystać z tej samej szafy na telefonie?</span>
@@ -1820,21 +1768,25 @@
         list.innerHTML = choices.map(c => `<li>${c}</li>`).join('');
     }
 
-    function updateBraPreview() {
-        const band = document.getElementById('pBraBand').value;
-        const cup = document.getElementById('pBraCup').value;
-        const preview = document.getElementById('pBraPreview');
-        if (band && cup) {
-            preview.textContent = `· wybrano ${band}${cup}`;
-        } else if (band || cup) {
-            preview.textContent = '· wybierz oba pola';
-        } else {
-            preview.textContent = '· pomaga przy górach i sukienkach';
-        }
-    }
+    const bodyTypeLabels = {
+        UNKNOWN: 'Dobierana z Twojej szafy',
+        HOURGLASS: 'Klepsydra',
+        PEAR: 'Gruszka',
+        APPLE: 'Jabłko',
+        INVERTED_TRIANGLE: 'Szersze ramiona / biust',
+        RECTANGLE: 'Prosta / atletyczna'
+    };
 
-    document.getElementById('pBraBand').addEventListener('change', updateBraPreview);
-    document.getElementById('pBraCup').addEventListener('change', updateBraPreview);
+    function renderProfileSummary(data) {
+        const box = document.getElementById('profileSummaryBox');
+        if (!box) return;
+        const heightText = data.heightCm ? `${data.heightCm} cm` : 'Nie podano';
+        const bodyText = bodyTypeLabels[data.bodyType || 'UNKNOWN'] || 'Dobierana z szafy';
+        const braLine = (genderMode === 'WOMEN')
+            ? ` · Biustonosz: <strong>${(data.braBandEu && data.braCup) ? `${data.braBandEu}${data.braCup}` : 'Nie podano'}</strong>`
+            : '';
+        box.innerHTML = `Wzrost: <strong>${heightText}</strong> · Sylwetka: <strong>${bodyText}</strong>${braLine}`;
+    }
 
     async function copyWardrobeSyncLink() {
         const url = `${window.location.origin}/?visitor=${encodeURIComponent(getVisitorId())}`;
@@ -1875,11 +1827,7 @@
             return;
         }
         const data = await res.json();
-        document.getElementById('pHeight').value = data.heightCm || '';
-        document.getElementById('pBodyType').value = data.bodyType || 'UNKNOWN';
-        document.getElementById('pBraBand').value = data.braBandEu ? String(data.braBandEu) : '';
-        document.getElementById('pBraCup').value = data.braCup || '';
-        updateBraPreview();
+        renderProfileSummary(data);
         renderBestCuts(data.bestClothingChoices || []);
         status.textContent = '✓ Zapisano w profilu!';
         setTimeout(() => { status.textContent = 'Zapisuje się automatycznie w profilu'; }, 2500);
@@ -1905,61 +1853,16 @@
     async function loadProfile() {
         const res = await apiFetch('/api/profile');
         const data = await res.json();
-        document.getElementById('pHeight').value = data.heightCm || '';
-        document.getElementById('pBodyType').value = data.bodyType || 'UNKNOWN';
-        document.getElementById('pBraBand').value = data.braBandEu ? String(data.braBandEu) : '';
-        document.getElementById('pBraCup').value = data.braCup || '';
-        document.getElementById('wHeight').value = data.heightCm || '';
-        document.getElementById('wBodyType').value = data.bodyType || 'UNKNOWN';
-        document.getElementById('wBraBand').value = data.braBandEu ? String(data.braBandEu) : '';
-        document.getElementById('wBraCup').value = data.braCup || '';
         if (data.genderMode && data.genderMode !== genderMode) {
             setGenderMode(data.genderMode, false);
         }
-        updateBraPreview();
         document.getElementById('wHeight').value = data.heightCm || '';
         document.getElementById('wBodyType').value = data.bodyType || 'UNKNOWN';
         document.getElementById('wBraBand').value = data.braBandEu ? String(data.braBandEu) : '';
         document.getElementById('wBraCup').value = data.braCup || '';
+        renderProfileSummary(data);
         renderBestCuts(data.bestClothingChoices || []);
     }
-
-    document.getElementById('profileForm').addEventListener('submit', async (e) => {
-        e.preventDefault();
-        const heightVal = document.getElementById('pHeight').value;
-        const braBandVal = document.getElementById('pBraBand').value;
-        const braCupVal = document.getElementById('pBraCup').value;
-        const status = document.getElementById('profileSaved');
-
-        if (genderMode === 'WOMEN' && ((braBandVal && !braCupVal) || (!braBandVal && braCupVal))) {
-            status.textContent = 'Wybierz zarówno obwód, jak i miseczkę (lub wyczyść oba pola).';
-            return;
-        }
-
-        const res = await apiFetch('/api/profile', {
-            method: 'PUT',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-                heightCm: heightVal ? parseInt(heightVal, 10) : null,
-                bodyType: document.getElementById('pBodyType').value,
-                braBandEu: (genderMode === 'WOMEN' && braBandVal) ? parseInt(braBandVal, 10) : null,
-                braCup: (genderMode === 'WOMEN' && braCupVal) ? braCupVal : null,
-                genderMode
-            })
-        });
-        const data = await res.json();
-        if (!res.ok) {
-            status.textContent = data.error || 'Nie udało się zapisać profilu.';
-            return;
-        }
-        document.getElementById('wHeight').value = data.heightCm || '';
-        document.getElementById('wBodyType').value = data.bodyType || 'UNKNOWN';
-        document.getElementById('wBraBand').value = data.braBandEu ? String(data.braBandEu) : '';
-        document.getElementById('wBraCup').value = data.braCup || '';
-        renderBestCuts(data.bestClothingChoices || []);
-        status.textContent = '✓ Zapisano profil!';
-        setTimeout(() => { status.textContent = ''; }, 2000);
-    });
 
     function renderDnaStrip(items) {
         document.getElementById('navWardrobe').textContent = `Moja szafa (${items.length})`;
@@ -2126,62 +2029,12 @@
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ fitFeedback })
         });
-        toggleTrouserFitVisibility();
         loadWardrobe();
-        if (syncBackend) {
-            const heightVal = document.getElementById('pHeight').value;
-            const braBandVal = document.getElementById('pBraBand').value;
-            const braCupVal = document.getElementById('pBraCup').value;
-            const res = await apiFetch('/api/profile', {
-                method: 'PUT',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({
-                    heightCm: heightVal ? parseInt(heightVal, 10) : null,
-                    bodyType: document.getElementById('pBodyType').value,
-                    braBandEu: (genderMode === 'WOMEN' && braBandVal && braCupVal) ? parseInt(braBandVal, 10) : null,
-                    braCup: (genderMode === 'WOMEN' && braBandVal && braCupVal) ? braCupVal : null,
-                    genderMode
-                })
-            });
-            if (res.ok) {
-                const data = await res.json();
-                document.getElementById('wHeight').value = data.heightCm || '';
-        document.getElementById('wBodyType').value = data.bodyType || 'UNKNOWN';
-        document.getElementById('wBraBand').value = data.braBandEu ? String(data.braBandEu) : '';
-        document.getElementById('wBraCup').value = data.braCup || '';
-        renderBestCuts(data.bestClothingChoices || []);
-            }
-        }
     }
 
     async function deleteWardrobe(id) {
         await apiFetch(`/api/wardrobe/${id}`, { method: 'DELETE' });
-        toggleTrouserFitVisibility();
         loadWardrobe();
-        if (syncBackend) {
-            const heightVal = document.getElementById('pHeight').value;
-            const braBandVal = document.getElementById('pBraBand').value;
-            const braCupVal = document.getElementById('pBraCup').value;
-            const res = await apiFetch('/api/profile', {
-                method: 'PUT',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({
-                    heightCm: heightVal ? parseInt(heightVal, 10) : null,
-                    bodyType: document.getElementById('pBodyType').value,
-                    braBandEu: (genderMode === 'WOMEN' && braBandVal && braCupVal) ? parseInt(braBandVal, 10) : null,
-                    braCup: (genderMode === 'WOMEN' && braBandVal && braCupVal) ? braCupVal : null,
-                    genderMode
-                })
-            });
-            if (res.ok) {
-                const data = await res.json();
-                document.getElementById('wHeight').value = data.heightCm || '';
-        document.getElementById('wBodyType').value = data.bodyType || 'UNKNOWN';
-        document.getElementById('wBraBand').value = data.braBandEu ? String(data.braBandEu) : '';
-        document.getElementById('wBraCup').value = data.braCup || '';
-        renderBestCuts(data.bestClothingChoices || []);
-            }
-        }
     }
 
     async function loadHistory() {
@@ -2768,7 +2621,6 @@
         populateCategorySelect('tCategory', catOptions);
         renderQuickExamples();
 
-        document.getElementById('braSizeGroup').classList.toggle('hidden', genderMode === 'MEN');
         document.getElementById('wBraCard').classList.toggle('hidden', genderMode === 'MEN');
 
         if (genderMode === 'MEN') {
@@ -2803,7 +2655,6 @@
                 { value: 'PEAR', label: 'Szersze biodra / uda' },
                 { value: 'HOURGLASS', label: 'Proporcjonalna' }
             ];
-            populateCategorySelect('pBodyType', menBodyTypes);
             populateCategorySelect('wBodyType', menBodyTypes);
         } else {
             trouserFitLabels.SKINNY = 'Skinny / Rurki';
@@ -2840,21 +2691,20 @@
                 { value: 'INVERTED_TRIANGLE', label: 'Szersze ramiona / biust' },
                 { value: 'RECTANGLE', label: 'Prosta / atletyczna' }
             ];
-            populateCategorySelect('pBodyType', womenBodyTypes);
             populateCategorySelect('wBodyType', womenBodyTypes);
         }
         toggleTrouserFitVisibility();
         loadWardrobe();
         if (syncBackend) {
-            const heightVal = document.getElementById('pHeight').value;
-            const braBandVal = document.getElementById('pBraBand').value;
-            const braCupVal = document.getElementById('pBraCup').value;
+            const heightVal = document.getElementById('wHeight').value;
+            const braBandVal = document.getElementById('wBraBand').value;
+            const braCupVal = document.getElementById('wBraCup').value;
             const res = await apiFetch('/api/profile', {
                 method: 'PUT',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({
                     heightCm: heightVal ? parseInt(heightVal, 10) : null,
-                    bodyType: document.getElementById('pBodyType').value,
+                    bodyType: document.getElementById('wBodyType').value,
                     braBandEu: (genderMode === 'WOMEN' && braBandVal && braCupVal) ? parseInt(braBandVal, 10) : null,
                     braCup: (genderMode === 'WOMEN' && braBandVal && braCupVal) ? braCupVal : null,
                     genderMode
@@ -2862,11 +2712,8 @@
             });
             if (res.ok) {
                 const data = await res.json();
-                document.getElementById('wHeight').value = data.heightCm || '';
-        document.getElementById('wBodyType').value = data.bodyType || 'UNKNOWN';
-        document.getElementById('wBraBand').value = data.braBandEu ? String(data.braBandEu) : '';
-        document.getElementById('wBraCup').value = data.braCup || '';
-        renderBestCuts(data.bestClothingChoices || []);
+                renderProfileSummary(data);
+                renderBestCuts(data.bestClothingChoices || []);
             }
         }
     }

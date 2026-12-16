@@ -1,6 +1,8 @@
 package com.olaaw.wardrobefit.persistence;
 
 import com.olaaw.wardrobefit.model.BodyType;
+import com.olaaw.wardrobefit.model.BraCup;
+import com.olaaw.wardrobefit.model.BraSize;
 import com.olaaw.wardrobefit.model.UserProfile;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -29,6 +31,11 @@ public class UserProfileEntity {
     @Enumerated(EnumType.STRING)
     private BodyType bodyType = BodyType.UNKNOWN;
 
+    private Integer braBandEu;
+
+    @Enumerated(EnumType.STRING)
+    private BraCup braCup;
+
     protected UserProfileEntity() {
     }
 
@@ -46,7 +53,10 @@ public class UserProfileEntity {
     }
 
     public UserProfile toDomain() {
-        return new UserProfile(heightCm, bodyType != null ? bodyType : BodyType.UNKNOWN);
+        BraSize braSize = (braBandEu != null && braCup != null)
+                ? new BraSize(braBandEu, braCup)
+                : null;
+        return new UserProfile(heightCm, bodyType != null ? bodyType : BodyType.UNKNOWN, braSize);
     }
 
     public Long getId() {
@@ -67,5 +77,21 @@ public class UserProfileEntity {
 
     public void setBodyType(BodyType bodyType) {
         this.bodyType = bodyType != null ? bodyType : BodyType.UNKNOWN;
+    }
+
+    public Integer getBraBandEu() {
+        return braBandEu;
+    }
+
+    public void setBraBandEu(Integer braBandEu) {
+        this.braBandEu = braBandEu;
+    }
+
+    public BraCup getBraCup() {
+        return braCup;
+    }
+
+    public void setBraCup(BraCup braCup) {
+        this.braCup = braCup;
     }
 }

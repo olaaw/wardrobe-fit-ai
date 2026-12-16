@@ -36,18 +36,50 @@ class ProfileControllerIntegrationTest {
                         .content("""
                                 {
                                   "heightCm": 168,
-                                  "bodyType": "PEAR"
+                                  "bodyType": "PEAR",
+                                  "braBandEu": 75,
+                                  "braCup": "D"
                                 }
                                 """))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.heightCm").value(168))
                 .andExpect(jsonPath("$.bodyType").value("PEAR"))
+                .andExpect(jsonPath("$.braBandEu").value(75))
+                .andExpect(jsonPath("$.braCup").value("D"))
                 .andExpect(jsonPath("$.bestClothingChoices", notNullValue()));
 
         mockMvc.perform(get("/api/profile"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.heightCm").value(168))
-                .andExpect(jsonPath("$.bodyType").value("PEAR"));
+                .andExpect(jsonPath("$.bodyType").value("PEAR"))
+                .andExpect(jsonPath("$.braBandEu").value(75))
+                .andExpect(jsonPath("$.braCup").value("D"));
+    }
+
+    @Test
+    void rejectsIncompleteOrInvalidBraSize() throws Exception {
+        mockMvc.perform(put("/api/profile")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "heightCm": 168,
+                                  "bodyType": "PEAR",
+                                  "braBandEu": 75
+                                }
+                                """))
+                .andExpect(status().isBadRequest());
+
+        mockMvc.perform(put("/api/profile")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "heightCm": 168,
+                                  "bodyType": "PEAR",
+                                  "braBandEu": 73,
+                                  "braCup": "D"
+                                }
+                                """))
+                .andExpect(status().isBadRequest());
     }
 
     @Test

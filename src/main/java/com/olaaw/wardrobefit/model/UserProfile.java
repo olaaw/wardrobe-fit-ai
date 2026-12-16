@@ -1,11 +1,12 @@
 package com.olaaw.wardrobefit.model;
 
 /**
- * User's height and optional body type (no tape measure needed).
+ * User's height, optional body type, and optional EU bra size (no tape measure needed).
  */
 public record UserProfile(
         Integer heightCm,
-        BodyType bodyType
+        BodyType bodyType,
+        BraSize braSize
 ) {
     public UserProfile {
         if (heightCm != null && (heightCm < 130 || heightCm > 220)) {
@@ -14,7 +15,11 @@ public record UserProfile(
         bodyType = bodyType != null ? bodyType : BodyType.UNKNOWN;
     }
 
+    public UserProfile(Integer heightCm, BodyType bodyType) {
+        this(heightCm, bodyType, null);
+    }
+
     public static UserProfile defaultProfile() {
-        return new UserProfile(null, BodyType.UNKNOWN);
+        return new UserProfile(null, BodyType.UNKNOWN, null);
     }
 }

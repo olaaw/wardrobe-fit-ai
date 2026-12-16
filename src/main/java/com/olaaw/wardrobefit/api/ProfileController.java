@@ -1,6 +1,8 @@
 package com.olaaw.wardrobefit.api;
 
 import com.olaaw.wardrobefit.model.BodyType;
+import com.olaaw.wardrobefit.model.BraCup;
+import com.olaaw.wardrobefit.model.BraSize;
 import com.olaaw.wardrobefit.model.ReferenceGarment;
 import com.olaaw.wardrobefit.model.UserProfile;
 import com.olaaw.wardrobefit.persistence.UserProfileEntity;
@@ -45,7 +47,7 @@ public class ProfileController {
         String visitorId = VisitorContext.resolveVisitorId(visitorHeader);
         UserProfile profile = loadDomainProfile(visitorId);
         List<String> bestCuts = computeBestCuts(visitorId, profile);
-        return new ProfileResponse(profile.heightCm(), profile.bodyType(), bestCuts);
+        return toResponse(profile, bestCuts);
     }
 
     @PutMapping
@@ -54,14 +56,30 @@ public class ProfileController {
             @Valid @RequestBody UpdateProfileRequest request
     ) {
         String visitorId = VisitorContext.resolveVisitorId(visitorHeader);
-        UserProfile validated = new UserProfile(request.heightCm(), request.bodyType());
+        if ((request.braBandEu() == null) != (request.braCup() == null)) {
+            throw new IllegalArgumentException(
+                    "Podaj zarówno obwód pod biustem, jak i miseczkę (albo zostaw oba pola puste)."
+            );
+        }
+        BraSize braSize = request.braBandEu() != null
+                ? new BraSize(request.braBandEu(), request.braCup())
+                : null;
+        UserProfile validated = new UserProfile(request.heightCm(), request.bodyType(), braSize);
         UserProfileEntity entity = profileRepository.findByVisitorId(visitorId)
                 .orElse(new UserProfileEntity(visitorId, validated.heightCm(), validated.bodyType()));
         entity.setHeightCm(validated.heightCm());
         entity.setBodyType(validated.bodyType());
+        entity.setBraBandEu(validated.braSize() != null ? validated.braSize().bandEu() : null);
+        entity.setBraCup(validated.braSize() != null ? validated.braSize().cup() : null);
         profileRepository.save(entity);
 
-        return new ProfileResponse(validated.heightCm(), validated.bodyType(), computeBestCuts(visitorId, validated));
+        return toResponse(validated, computeBestCuts(visitorId, validated));
+    }
+
+    private ProfileResponse toResponse(UserProfile profile, List<String> bestCuts) {
+        Integer bandEu = profile.braSize() != null ? profile.braSize().bandEu() : null;
+        BraCup cup = profile.braSize() != null ? profile.braSize().cup() : null;
+        return new ProfileResponse(profile.heightCm(), profile.bodyType(), bandEu, cup, bestCuts);
     }
 
     private UserProfile loadDomainProfile(String visitorId) {
@@ -82,10 +100,20 @@ public class ProfileController {
             @Min(value = 130, message = "Height must be between 130 and 220 cm")
             @Max(value = 220, message = "Height must be between 130 and 220 cm")
             Integer heightCm,
-            BodyType bodyType
+            BodyType bodyType,
+            @Min(value = 60, message = "EU bra band must be between 60 and 105")
+            @Max(value = 105, message = "EU bra band must be between 60 and 105")
+            Integer braBandEu,
+            BraCup braCup
     ) {
     }
 
-    public record ProfileResponse(Integer heightCm, BodyType bodyType, List<String> bestClothingChoices) {
+    public record ProfileResponse(
+            Integer heightCm,
+            BodyType bodyType,
+            Integer braBandEu,
+            BraCup braCup,
+            List<String> bestClothingChoices
+    ) {
     }
 }

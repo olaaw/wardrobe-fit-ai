@@ -74,15 +74,17 @@ public class FitRecommendationEngine {
         UserProfile profile = userProfile != null ? userProfile : UserProfile.defaultProfile();
         BodyType effectiveBodyType = resolveEffectiveBodyType(profile.bodyType(), wardrobe);
 
-        double baselineRank = calculateWeightedBaseline(wardrobe, historySignals, target);
+        double baselineRank = calculateWeightedBaseline(wardrobe, historySignals, target, profile);
         double targetBrandOffset = brandRegistry.getBrandOffset(target.brand());
         double silhouetteOffset = calculateSilhouetteBodyOffset(effectiveBodyType, target);
+        double braBustOffset = calculateBraBustOffset(profile, target);
 
         double adjustedRank = baselineRank
                 + targetBrandOffset
                 + target.cut().getCutOffset()
                 + target.stretch().getStretchOffset()
                 + silhouetteOffset
+                + braBustOffset
                 + preference.getPreferenceOffset();
 
         int roundedRank = (int) Math.round(adjustedRank);
@@ -101,7 +103,7 @@ public class FitRecommendationEngine {
         );
         String styleMatchAdvice = adviceFormatter.buildStyleMatchAdvice(profile.bodyType(), effectiveBodyType, target);
         String lengthAdvice = adviceFormatter.buildLengthAdvice(profile.heightCm(), target);
-        List<String> riskNotes = adviceFormatter.buildRiskNotes(wardrobe, historySignals, target, tightAreaHint);
+        List<String> riskNotes = adviceFormatter.buildRiskNotes(wardrobe, historySignals, target, tightAreaHint, profile);
 
         return new FitRecommendation(
                 recommendedSize,
@@ -181,10 +183,32 @@ public class FitRecommendationEngine {
         return 0.0;
     }
 
+    private double calculateBraBustOffset(UserProfile profile, TargetProduct target) {
+        if (profile.braSize() == null || target.category().getBodyZone() == GarmentCategory.BodyZone.LOWER) {
+            return 0.0;
+        }
+        var cup = profile.braSize().cup();
+        boolean fittedOrRigid = target.cut() == GarmentCut.SLIM
+                || target.silhouette() == GarmentSilhouette.FITTED_PENCIL;
+
+        if (cup.isVeryFullBust()) {
+            if (target.stretch() == FabricStretch.NONE && fittedOrRigid) {
+                return 0.5;
+            }
+            if (target.stretch() != FabricStretch.HIGH && target.cut() != GarmentCut.OVERSIZE) {
+                return 0.25;
+            }
+        } else if (cup.isFullBust() && target.stretch() == FabricStretch.NONE && fittedOrRigid) {
+            return 0.25;
+        }
+        return 0.0;
+    }
+
     private double calculateWeightedBaseline(
             List<ReferenceGarment> wardrobe,
             List<ReferenceGarment> historySignals,
-            TargetProduct target
+            TargetProduct target,
+            UserProfile profile
     ) {
         GarmentCategory.BodyZone targetZone = target.category().getBodyZone();
         List<ReferenceGarment> allSignals = new ArrayList<>(wardrobe.size() + historySignals.size());
@@ -200,6 +224,10 @@ public class FitRecommendationEngine {
                             || g.category().getBodyZone() == GarmentCategory.BodyZone.FULL_BODY);
             case FULL_BODY -> true;
         };
+
+        if (targetZone == GarmentCategory.BodyZone.UPPER && !hasMatchingZoneOrDress && profile.braSize() != null) {
+            return profile.braSize().estimatedUpperRank();
+        }
 
         double weightedSum = 0.0;
         double totalWeight = 0.0;

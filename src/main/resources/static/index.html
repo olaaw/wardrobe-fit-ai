@@ -3,790 +3,1185 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Wardrobe Fit AI — Dobierz rozmiar bez miarki</title>
+    <title>Wardrobe Fit AI — Smart Fit Studio</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
     <style>
         :root {
-            --bg: #f7f5f0;
-            --surface: #ffffff;
-            --surface-soft: #faf8f4;
-            --text: #18201c;
-            --muted: #616a65;
-            --accent: #1d4d3e;
-            --accent-hover: #14382d;
-            --accent-soft: #e9f2ee;
-            --border: #e4e0d8;
-            --high: #1f7a4c;
-            --medium: #b87314;
-            --low: #b63b3b;
-            --shadow: 0 10px 30px rgba(24, 32, 28, 0.06);
+            --bg: #F5F7FB;
+            --surface: #FFFFFF;
+            --surface-soft: #F8FAFC;
+            --text: #0E1320;
+            --muted: #64748B;
+            --accent: #5B4BFF;
+            --accent-hover: #4A3AE0;
+            --accent-soft: #EEF0FF;
+            --border: #E5E9F2;
+            --high: #12B76A;
+            --high-soft: rgba(18, 183, 106, 0.14);
+            --medium: #F59E0B;
+            --medium-soft: rgba(245, 158, 11, 0.14);
+            --low: #EF4444;
+            --low-soft: rgba(239, 68, 68, 0.14);
+            --shadow: 0 12px 32px rgba(14, 19, 32, 0.05);
+            --mirror-bg: #0E1320;
+            --mirror-surface: rgba(255, 255, 255, 0.05);
+            --mirror-border: rgba(255, 255, 255, 0.1);
         }
+
         [data-theme="dark"] {
-            --bg: #111614;
-            --surface: #19211e;
-            --surface-soft: #1f2925;
-            --text: #eef2ef;
-            --muted: #9aa7a0;
-            --accent: #38a17d;
-            --accent-hover: #2d8667;
-            --accent-soft: #1c332b;
-            --border: #2b3833;
-            --high: #4cc38a;
-            --medium: #e3a040;
-            --low: #e36868;
-            --shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+            --bg: #070A12;
+            --surface: #111625;
+            --surface-soft: #171E31;
+            --text: #F1F5F9;
+            --muted: #94A3B8;
+            --accent: #6D5FFD;
+            --accent-hover: #5B4BFF;
+            --accent-soft: rgba(109, 95, 253, 0.16);
+            --border: #202940;
+            --shadow: 0 16px 40px rgba(0, 0, 0, 0.45);
         }
-        [data-theme="dark"] .topbar { background: rgba(25, 33, 30, 0.92); }
-        [data-theme="dark"] input,
-        [data-theme="dark"] select,
-        [data-theme="dark"] textarea,
-        [data-theme="dark"] .size-pill,
-        [data-theme="dark"] .feedback-pill,
-        [data-theme="dark"] .vision-preview,
-        [data-theme="dark"] .fit-option,
-        [data-theme="dark"] .best-cuts-box {
-            background: #141b18;
-            color: var(--text);
-        }
-        [data-theme="dark"] .size-pill.active {
-            background: var(--accent);
-            color: #ffffff;
-        }
-        [data-theme="dark"] .feedback-pill.active {
-            background: var(--accent-soft);
-            color: var(--high);
-        }
-        [data-theme="dark"] .tab-btn,
-        [data-theme="dark"] .secondary,
-        [data-theme="dark"] .gender-toggle,
-        [data-theme="dark"] .wardrobe-coverage,
-        [data-theme="dark"] .coverage-pill,
-        [data-theme="dark"] .brand-badge.custom {
-            background: #222d28;
-            color: var(--text);
-        }
-        [data-theme="dark"] .gender-btn.active {
-            background: #141b18;
-            color: var(--high);
-        }
-        [data-theme="dark"] .brand-badge.calibrated,
-        [data-theme="dark"] .coverage-pill.ok,
-        [data-theme="dark"] .saved-toast {
-            background: #1c382c;
-            color: var(--high);
-        }
-        [data-theme="dark"] .result-box { background: #14221c; }
-        [data-theme="dark"] .fit-option.advice { background: #1b2234; }
+
         * { box-sizing: border-box; }
         html { scroll-behavior: smooth; }
         body {
             margin: 0;
-            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
             background: var(--bg);
             color: var(--text);
-            line-height: 1.55;
+            line-height: 1.5;
+            -webkit-font-smoothing: antialiased;
         }
+        h1, h2, h3, .brand, .size-hero {
+            font-family: "Plus Jakarta Sans", "Inter", -apple-system, sans-serif;
+        }
+
+        .hidden { display: none !important; }
+
+        /* Top Navigation */
         .topbar {
-            background: rgba(255, 255, 255, 0.9);
-            backdrop-filter: blur(8px);
+            background: rgba(255, 255, 255, 0.85);
+            backdrop-filter: blur(14px);
             border-bottom: 1px solid var(--border);
             position: sticky;
             top: 0;
-            z-index: 20;
+            z-index: 30;
+        }
+        [data-theme="dark"] .topbar {
+            background: rgba(17, 22, 37, 0.88);
         }
         .topbar-inner {
-            max-width: 1140px;
+            max-width: 1240px;
             margin: 0 auto;
-            padding: 14px 20px;
+            padding: 12px 24px;
             display: flex;
             align-items: center;
             justify-content: space-between;
             gap: 16px;
+            flex-wrap: wrap;
         }
         .brand {
             font-weight: 800;
-            font-size: 1.15rem;
-            letter-spacing: -0.02em;
-            color: var(--accent);
+            font-size: 1.12rem;
+            letter-spacing: -0.025em;
+            color: var(--text);
             display: flex;
             align-items: center;
-            gap: 8px;
+            gap: 10px;
+            text-decoration: none;
         }
-        .brand-pill {
-            font-size: 0.72rem;
-            font-weight: 700;
+        .brand-icon {
+            width: 32px;
+            height: 32px;
+            border-radius: 10px;
             background: var(--accent-soft);
             color: var(--accent);
-            padding: 2px 8px;
-            border-radius: 999px;
-            text-transform: uppercase;
-            letter-spacing: 0.04em;
+            display: grid;
+            place-items: center;
         }
+
+        .nav-pills {
+            display: inline-flex;
+            align-items: center;
+            background: var(--surface-soft);
+            border: 1px solid var(--border);
+            border-radius: 999px;
+            padding: 4px;
+            gap: 4px;
+        }
+        .nav-pill {
+            border: none;
+            background: transparent;
+            color: var(--muted);
+            font-weight: 600;
+            font-size: 0.86rem;
+            padding: 7px 16px;
+            border-radius: 999px;
+            cursor: pointer;
+            transition: all 0.18s ease;
+            white-space: nowrap;
+        }
+        .nav-pill:hover { color: var(--text); }
+        .nav-pill.active {
+            background: #0E1320;
+            color: #FFFFFF;
+        }
+        [data-theme="dark"] .nav-pill.active {
+            background: var(--accent);
+            color: #FFFFFF;
+        }
+
         .nav-actions {
             display: flex;
             align-items: center;
             gap: 10px;
         }
-        .hero {
-            max-width: 1140px;
-            margin: 28px auto 18px;
-            padding: 0 20px;
-        }
-        .hero-card {
-            background: linear-gradient(135deg, #173d31 0%, #245b4a 100%);
-            color: #ffffff;
-            border-radius: 20px;
-            padding: 40px 36px;
-            box-shadow: var(--shadow);
-            display: grid;
-            grid-template-columns: 1.35fr 0.95fr;
-            gap: 28px;
-            align-items: center;
-        }
-        @media (max-width: 880px) {
-            .hero-card { grid-template-columns: 1fr; padding: 28px 22px; }
-        }
-        .hero-eyebrow {
-            display: inline-block;
-            font-size: 0.78rem;
-            font-weight: 700;
-            letter-spacing: 0.06em;
-            text-transform: uppercase;
-            background: rgba(255, 255, 255, 0.14);
-            padding: 4px 12px;
+        .gender-toggle {
+            display: inline-flex;
+            background: var(--surface-soft);
+            border: 1px solid var(--border);
             border-radius: 999px;
-            margin-bottom: 14px;
+            padding: 3px;
+            gap: 2px;
         }
-        .hero h1 {
-            margin: 0 0 12px;
-            font-size: clamp(1.75rem, 3.2vw, 2.45rem);
-            line-height: 1.15;
-            letter-spacing: -0.02em;
-        }
-        .hero p {
-            margin: 0 0 22px;
-            color: rgba(255, 255, 255, 0.88);
-            font-size: 1.02rem;
-            max-width: 580px;
-        }
-        .hero-cta-row {
-            display: flex;
-            flex-wrap: wrap;
-            gap: 12px;
-        }
-        .btn-hero {
-            background: #ffffff;
-            color: var(--accent);
+        .gender-btn {
             border: none;
-            padding: 12px 20px;
-            border-radius: 10px;
-            font-weight: 700;
-            font-size: 0.95rem;
+            background: transparent;
+            color: var(--muted);
+            padding: 5px 12px;
+            border-radius: 999px;
+            font-size: 0.8rem;
+            font-weight: 600;
             cursor: pointer;
-            text-decoration: none;
+            transition: all 0.15s ease;
+        }
+        .gender-btn.active {
+            background: var(--surface);
+            color: var(--text);
+            box-shadow: 0 1px 4px rgba(0, 0, 0, 0.08);
+        }
+        .icon-btn {
+            border: 1px solid var(--border);
+            background: var(--surface);
+            color: var(--text);
+            height: 34px;
+            padding: 0 12px;
+            border-radius: 999px;
+            font-size: 0.82rem;
+            font-weight: 600;
+            cursor: pointer;
             display: inline-flex;
             align-items: center;
             gap: 6px;
+            transition: border-color 0.15s ease, background 0.15s ease;
         }
-        .btn-hero:hover { background: #eef4f1; }
-        .btn-hero-outline {
-            background: rgba(255, 255, 255, 0.12);
-            color: #ffffff;
-            border: 1px solid rgba(255, 255, 255, 0.35);
+        .icon-btn:hover { border-color: var(--accent); }
+
+        /* Main Container */
+        .page-shell {
+            max-width: 1240px;
+            margin: 0 auto;
+            padding: 22px 24px 56px;
+        }
+
+        /* DNA Bar */
+        .dna-bar {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 16px;
             padding: 12px 18px;
-            border-radius: 10px;
-            font-weight: 600;
-            font-size: 0.95rem;
-            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 14px;
+            flex-wrap: wrap;
+            box-shadow: var(--shadow);
+            margin-bottom: 22px;
         }
-        .btn-hero-outline:hover { background: rgba(255, 255, 255, 0.2); }
-        .hero-steps {
-            background: rgba(255, 255, 255, 0.1);
-            border: 1px solid rgba(255, 255, 255, 0.18);
-            border-radius: 14px;
-            padding: 20px;
+        .dna-left {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            flex-wrap: wrap;
+            flex: 1;
+        }
+        .dna-title {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-weight: 700;
+            font-size: 0.88rem;
+            color: var(--text);
+            white-space: nowrap;
+        }
+        .dna-subtitle {
+            font-size: 0.82rem;
+            color: var(--muted);
+            font-weight: 500;
+        }
+        .dna-chips {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+        .dna-chip {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            background: var(--surface-soft);
+            border: 1px solid var(--border);
+            border-radius: 999px;
+            padding: 5px 12px;
+            font-size: 0.8rem;
+            font-weight: 600;
+            color: var(--text);
+        }
+        .dna-dot {
+            width: 7px;
+            height: 7px;
+            border-radius: 50%;
+            background: var(--high);
+            flex-shrink: 0;
+        }
+        .dna-dot.warn { background: var(--medium); }
+        .dna-actions {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        /* Studio Split Workspace */
+        .studio-grid {
+            display: grid;
+            grid-template-columns: 1.05fr 0.95fr;
+            gap: 24px;
+            align-items: stretch;
+        }
+        @media (max-width: 960px) {
+            .studio-grid { grid-template-columns: 1fr; }
+        }
+
+        .studio-card {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 22px;
+            padding: 26px;
+            box-shadow: var(--shadow);
             display: flex;
             flex-direction: column;
-            gap: 12px;
         }
-        .hero-step {
-            display: flex;
-            gap: 12px;
-            align-items: flex-start;
+        .eyebrow {
+            font-size: 0.72rem;
+            font-weight: 700;
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+            color: var(--muted);
+            margin-bottom: 6px;
+        }
+        .studio-card h1 {
+            margin: 0 0 6px;
+            font-size: 1.65rem;
+            letter-spacing: -0.03em;
+            line-height: 1.2;
+        }
+        .studio-sub {
+            margin: 0 0 18px;
             font-size: 0.92rem;
+            color: var(--muted);
         }
-        .step-num {
-            width: 26px;
-            height: 26px;
-            border-radius: 999px;
-            background: #ffffff;
+
+        /* Mode Tabs */
+        .mode-tabs {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 6px;
+            background: var(--surface-soft);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 4px;
+            margin-bottom: 16px;
+        }
+        .tab-btn {
+            border: none;
+            background: transparent;
+            color: var(--muted);
+            padding: 8px 10px;
+            border-radius: 9px;
+            font-size: 0.83rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.15s ease;
+        }
+        .tab-btn.active {
+            background: var(--surface);
+            color: var(--text);
+            box-shadow: 0 2px 8px rgba(14, 19, 32, 0.06);
+        }
+
+        /* Dropzone */
+        .vision-drop {
+            border: 1.5px dashed #C7C2FF;
+            background: linear-gradient(180deg, rgba(91, 75, 255, 0.04) 0%, rgba(91, 75, 255, 0.015) 100%);
+            border-radius: 16px;
+            padding: 24px 18px;
+            text-align: center;
+            transition: all 0.18s ease;
+            margin-bottom: 14px;
+        }
+        [data-theme="dark"] .vision-drop {
+            border-color: #3C3678;
+            background: rgba(109, 95, 253, 0.06);
+        }
+        .vision-drop.dragover {
+            border-color: var(--accent);
+            background: var(--accent-soft);
+        }
+        .drop-icon {
+            width: 42px;
+            height: 42px;
+            margin: 0 auto 10px;
+            border-radius: 12px;
+            background: var(--accent-soft);
             color: var(--accent);
-            font-weight: 800;
+            display: grid;
+            place-items: center;
+        }
+        .vision-drop p {
+            margin: 0 0 10px;
+            font-size: 0.9rem;
+            color: var(--text);
+        }
+        .vision-drop .hint-sub {
+            font-size: 0.8rem;
+            color: var(--muted);
+            margin-bottom: 12px;
+        }
+        .vision-preview {
+            margin-top: 12px;
+            padding: 10px 12px;
+            border-radius: 12px;
+            background: var(--surface);
+            border: 1px solid var(--border);
+            font-size: 0.85rem;
+            text-align: left;
+        }
+        .vision-thumb {
+            max-width: 100%;
+            max-height: 120px;
+            border-radius: 10px;
+            margin-top: 10px;
+            border: 1px solid var(--border);
+        }
+
+        /* Quick-try chips */
+        .quick-try {
+            margin: 4px 0 16px;
+        }
+        .quick-try-label {
+            font-size: 0.78rem;
+            color: var(--muted);
+            font-weight: 600;
+            margin-bottom: 8px;
+            display: block;
+        }
+        .chip-row {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+        .example-chip {
+            border: 1px solid var(--border);
+            background: var(--surface);
+            color: var(--text);
+            padding: 7px 12px;
+            border-radius: 10px;
             font-size: 0.82rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.15s ease;
+        }
+        .example-chip:hover, .example-chip.active {
+            border-color: var(--accent);
+            color: var(--accent);
+            background: var(--accent-soft);
+        }
+
+        /* Form controls */
+        label {
+            display: block;
+            font-size: 0.8rem;
+            font-weight: 600;
+            color: var(--muted);
+            margin: 10px 0 5px;
+        }
+        input, select, textarea {
+            width: 100%;
+            padding: 10px 12px;
+            border-radius: 11px;
+            border: 1px solid var(--border);
+            background: var(--surface);
+            color: var(--text);
+            font-family: inherit;
+            font-size: 0.9rem;
+            transition: border-color 0.15s ease, box-shadow 0.15s ease;
+        }
+        input:focus, select:focus, textarea:focus {
+            outline: none;
+            border-color: var(--accent);
+            box-shadow: 0 0 0 3px var(--accent-soft);
+        }
+        .row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+        }
+        @media (max-width: 600px) {
+            .row { grid-template-columns: 1fr; }
+        }
+
+        .primary-btn {
+            width: 100%;
+            margin-top: 14px;
+            padding: 13px 18px;
+            border: none;
+            border-radius: 12px;
+            background: var(--accent);
+            color: #FFFFFF;
+            font-family: "Plus Jakarta Sans", "Inter", sans-serif;
+            font-size: 0.95rem;
+            font-weight: 700;
+            cursor: pointer;
             display: inline-flex;
             align-items: center;
             justify-content: center;
-            flex-shrink: 0;
+            gap: 8px;
+            transition: background 0.15s ease, transform 0.12s ease;
         }
-        main {
-            max-width: 1140px;
-            margin: 18px auto 48px;
-            padding: 0 20px;
+        .primary-btn:hover { background: var(--accent-hover); }
+        .primary-btn:active { transform: scale(0.99); }
+
+        .secondary {
+            border: 1px solid var(--border);
+            background: var(--surface);
+            color: var(--text);
+            padding: 8px 14px;
+            border-radius: 10px;
+            font-size: 0.84rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.15s ease;
+        }
+        .secondary:hover {
+            border-color: var(--accent);
+            color: var(--accent);
+        }
+
+        /* Dark Hero AI Verdict Card ("Mirror") */
+        .verdict-card {
+            background: radial-gradient(circle at 85% 15%, rgba(91, 75, 255, 0.24), transparent 45%),
+                        radial-gradient(circle at 15% 85%, rgba(18, 183, 106, 0.12), transparent 45%),
+                        var(--mirror-bg);
+            color: #F8FAFC;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 22px;
+            padding: 26px;
+            box-shadow: 0 20px 50px rgba(14, 19, 32, 0.22);
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            min-height: 520px;
+        }
+        .verdict-top {
+            display: flex;
+            align-items: flex-start;
+            justify-content: space-between;
+            gap: 12px;
+        }
+        .verdict-eyebrow {
+            font-size: 0.72rem;
+            font-weight: 700;
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+            color: #818CF8;
+            margin-bottom: 4px;
+        }
+        .verdict-product {
+            font-size: 1.15rem;
+            font-weight: 700;
+            color: #FFFFFF;
+            margin: 0;
+        }
+        .verdict-meta {
+            font-size: 0.82rem;
+            color: #94A3B8;
+            margin-top: 3px;
+        }
+        .confidence-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 6px 12px;
+            border-radius: 999px;
+            font-size: 0.8rem;
+            font-weight: 700;
+            white-space: nowrap;
+            background: rgba(18, 183, 106, 0.16);
+            color: #34D399;
+            border: 1px solid rgba(52, 211, 153, 0.3);
+        }
+        .confidence-pill.MEDIUM {
+            background: rgba(245, 158, 11, 0.16);
+            color: #FBBF24;
+            border-color: rgba(251, 191, 36, 0.3);
+        }
+        .confidence-pill.LOW {
+            background: rgba(239, 68, 68, 0.16);
+            color: #F87171;
+            border-color: rgba(248, 113, 113, 0.3);
+        }
+
+        .size-centerpiece {
+            text-align: center;
+            padding: 22px 12px;
+            margin: 14px 0;
+        }
+        .size-bracket {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            padding: 12px 32px;
+            border-radius: 18px;
+            border: 1px solid rgba(129, 140, 248, 0.35);
+            background: rgba(91, 75, 255, 0.1);
+            box-shadow: 0 0 36px rgba(91, 75, 255, 0.18);
+        }
+        .size-hero {
+            font-size: 2.6rem;
+            font-weight: 800;
+            letter-spacing: -0.03em;
+            color: #FFFFFF;
+            line-height: 1.1;
+        }
+        .size-caption {
+            margin-top: 10px;
+            font-size: 0.86rem;
+            color: #94A3B8;
+        }
+
+        /* Fit Radar */
+        .radar-box {
+            margin: 6px 0 16px;
+        }
+        .radar-title {
+            font-size: 0.82rem;
+            font-weight: 700;
+            color: #E2E8F0;
+            margin-bottom: 12px;
+        }
+        .radar-row {
+            display: grid;
+            grid-template-columns: 88px 1fr 96px;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 11px;
+            font-size: 0.84rem;
+        }
+        .radar-label { color: #94A3B8; font-weight: 500; }
+        .radar-track {
+            height: 6px;
+            border-radius: 999px;
+            background: rgba(255, 255, 255, 0.1);
+            position: relative;
+        }
+        .radar-dot {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            background: #34D399;
+            box-shadow: 0 0 12px rgba(52, 211, 153, 0.8);
+            position: absolute;
+            top: 50%;
+            transform: translate(-50%, -50%);
+            transition: left 0.35s ease;
+        }
+        .radar-dot.warn {
+            background: #60A5FA;
+            box-shadow: 0 0 12px rgba(96, 165, 250, 0.8);
+        }
+        .radar-val {
+            text-align: right;
+            font-weight: 600;
+            color: #34D399;
+            font-size: 0.82rem;
+        }
+        .radar-val.warn { color: #7DD3FC; }
+
+        .why-box {
+            background: var(--mirror-surface);
+            border: 1px solid var(--mirror-border);
+            border-radius: 14px;
+            padding: 14px 16px;
+            margin-bottom: 16px;
+            font-size: 0.86rem;
+            color: #CBD5E1;
+        }
+        .why-box strong {
+            color: #FFFFFF;
+            display: block;
+            margin-bottom: 4px;
+            font-size: 0.88rem;
+        }
+        .why-extra {
+            margin-top: 8px;
+            padding-top: 8px;
+            border-top: 1px solid rgba(255, 255, 255, 0.08);
+            font-size: 0.82rem;
+            color: #94A3B8;
+        }
+        .why-extra ul {
+            margin: 6px 0 0 16px;
+            padding: 0;
+        }
+
+        .verdict-actions {
+            display: grid;
+            grid-template-columns: 1fr 1.25fr;
+            gap: 10px;
+        }
+        .mirror-btn-ghost {
+            border: 1px solid rgba(255, 255, 255, 0.16);
+            background: rgba(255, 255, 255, 0.04);
+            color: #E2E8F0;
+            padding: 11px 14px;
+            border-radius: 12px;
+            font-size: 0.85rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.15s ease;
+        }
+        .mirror-btn-ghost:hover { background: rgba(255, 255, 255, 0.1); }
+        .mirror-btn-primary {
+            border: none;
+            background: var(--accent);
+            color: #FFFFFF;
+            padding: 11px 14px;
+            border-radius: 12px;
+            font-size: 0.85rem;
+            font-weight: 700;
+            cursor: pointer;
+            transition: background 0.15s ease;
+        }
+        .mirror-btn-primary:hover { background: var(--accent-hover); }
+
+        .verdict-empty {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            padding: 30px 18px;
+        }
+        .verdict-empty-icon {
+            width: 58px;
+            height: 58px;
+            border-radius: 18px;
+            background: rgba(91, 75, 255, 0.16);
+            color: #A5B4FC;
+            display: grid;
+            place-items: center;
+            margin-bottom: 16px;
+        }
+        .verdict-empty h3 {
+            margin: 0 0 8px;
+            font-size: 1.15rem;
+            color: #FFFFFF;
+        }
+        .verdict-empty p {
+            margin: 0 0 18px;
+            font-size: 0.88rem;
+            color: #94A3B8;
+            max-width: 340px;
+        }
+
+        /* Secondary Views (Wardrobe & History) */
+        .view-grid {
             display: grid;
             grid-template-columns: 1fr 1fr;
-            gap: 22px;
+            gap: 24px;
+            align-items: start;
         }
-        @media (max-width: 880px) {
-            main { grid-template-columns: 1fr; }
+        @media (max-width: 960px) {
+            .view-grid { grid-template-columns: 1fr; }
         }
         .card {
             background: var(--surface);
             border: 1px solid var(--border);
-            border-radius: 16px;
+            border-radius: 20px;
             padding: 24px;
             box-shadow: var(--shadow);
         }
-        .card.full { grid-column: 1 / -1; }
-        h2 { margin: 0 0 6px; font-size: 1.15rem; letter-spacing: -0.01em; }
-        label { display: block; font-size: 0.84rem; color: var(--muted); margin: 11px 0 4px; font-weight: 500; }
-        input, select, textarea {
-            width: 100%;
-            padding: 10px 12px;
-            border: 1px solid var(--border);
-            border-radius: 9px;
-            font-size: 0.95rem;
-            font-family: inherit;
-            background: #fff;
+        .card h2 {
+            margin: 0 0 6px;
+            font-size: 1.25rem;
+            letter-spacing: -0.02em;
         }
-        input:focus, select:focus, textarea:focus {
-            outline: 2px solid var(--accent-soft);
-            border-color: var(--accent);
-        }
-        textarea { min-height: 86px; resize: vertical; }
-        .row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-        .profile-grid {
-            display: grid;
-            grid-template-columns: 1fr 1.25fr;
-            gap: 22px;
-            align-items: start;
-        }
-        @media (max-width: 880px) {
-            .profile-grid { grid-template-columns: 1fr; }
-        }
-        .best-cuts-box {
-            background: var(--surface-soft);
-            border: 1px solid var(--border);
-            border-radius: 12px;
-            padding: 16px 18px;
-        }
-        .best-cuts-box h3 { margin: 0 0 8px; font-size: 0.98rem; color: var(--accent); }
-        .vision-drop {
-            border: 2px dashed #bfd0c9;
-            background: var(--accent-soft);
-            border-radius: 12px;
-            padding: 16px;
-            margin: 12px 0;
-            text-align: center;
-            transition: border-color 0.2s, background 0.2s;
-        }
-        .vision-drop.dragover {
-            border-color: var(--accent);
-            background: #dcece5;
-        }
-        .vision-drop p { margin: 0 0 8px; font-size: 0.9rem; }
-        .vision-preview {
-            margin-top: 10px;
-            padding: 10px 12px;
-            background: #ffffff;
-            border: 1px solid var(--border);
-            border-radius: 10px;
-            font-size: 0.86rem;
-            text-align: left;
-        }
-        .tabs {
-            display: grid;
-            grid-template-columns: repeat(3, 1fr);
-            gap: 8px;
-            margin: 14px 0 8px;
-        }
-        .tab-btn {
-            margin-top: 0;
-            padding: 9px 10px;
-            background: #efede8;
-            color: var(--text);
-            border: 1px solid var(--border);
-            font-weight: 600;
-            font-size: 0.84rem;
-            border-radius: 9px;
-            cursor: pointer;
-        }
-        .tab-btn.active {
-            background: var(--accent);
-            color: #fff;
-            border-color: var(--accent);
-        }
-        .hidden { display: none; }
-        button.primary-btn {
-            margin-top: 14px;
-            padding: 11px 18px;
-            border: none;
-            border-radius: 9px;
-            background: var(--accent);
-            color: #fff;
-            font-weight: 600;
-            cursor: pointer;
-            font-size: 0.95rem;
-        }
-        button.primary-btn:hover { background: var(--accent-hover); }
-        button.secondary {
-            background: #efede8;
-            color: var(--text);
-            border: 1px solid var(--border);
-            border-radius: 8px;
-            padding: 6px 11px;
-            font-size: 0.82rem;
-            font-weight: 600;
-            cursor: pointer;
-        }
-        button.secondary:hover { background: #e5e1d8; }
-        .list { margin-top: 14px; display: flex; flex-direction: column; gap: 8px; }
-        .item {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            padding: 10px 12px;
-            border: 1px solid var(--border);
-            border-radius: 10px;
-            font-size: 0.9rem;
-            gap: 10px;
-            background: var(--surface-soft);
-        }
-        .result-box {
-            margin-top: 16px;
-            padding: 18px;
-            border-radius: 12px;
-            border: 1px solid var(--border);
-            background: var(--surface-soft);
-        }
-        .size-big { font-size: 1.85rem; font-weight: 800; color: var(--accent); }
-        .badge {
-            display: inline-block;
-            padding: 4px 10px;
-            border-radius: 999px;
-            color: #fff;
-            font-size: 0.8rem;
-            font-weight: 600;
-            margin-left: 8px;
-            vertical-align: middle;
-        }
-        .HIGH { background: var(--high); }
-        .MEDIUM { background: var(--medium); }
-        .LOW { background: var(--low); }
-        .fit-compare {
-            margin: 12px 0;
-            display: flex;
-            flex-direction: column;
-            gap: 8px;
-        }
-        .fit-option {
-            padding: 10px 12px;
-            border-radius: 9px;
-            background: #ffffff;
-            border: 1px solid var(--border);
-            font-size: 0.9rem;
-        }
-        .fit-option.primary { border-left: 4px solid var(--accent); }
-        .fit-option.alt { border-left: 4px solid var(--medium); }
-        .fit-option.advice { border-left: 4px solid #4c6ef5; background: #f8f9ff; }
-        .error { color: var(--low); margin-top: 10px; font-size: 0.9rem; font-weight: 500; }
-        ul { margin: 8px 0 0 18px; padding: 0; font-size: 0.88rem; }
-        .muted { color: var(--muted); font-size: 0.86rem; }
-        .card-header-row {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            gap: 10px;
-            flex-wrap: wrap;
-            margin-bottom: 4px;
-        }
-        .card-header-row h2 { margin: 0; }
-        .gender-toggle {
-            display: inline-flex;
-            background: #f1f0ec;
-            padding: 3px;
-            border-radius: 9px;
-            gap: 3px;
-        }
-        .gender-btn {
-            border: 0;
-            background: transparent;
-            color: var(--muted);
-            padding: 5px 11px;
-            border-radius: 7px;
-            font-size: 0.82rem;
-            font-weight: 600;
-            cursor: pointer;
-            margin: 0;
-        }
-        .gender-btn.active {
-            background: #ffffff;
-            color: var(--accent);
-            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
-        }
-        .size-pills {
-            display: grid;
-            grid-template-columns: repeat(6, 1fr);
-            gap: 6px;
-        }
-        @media (max-width: 520px) {
-            .size-pills { grid-template-columns: repeat(3, 1fr); }
-        }
-        .size-pill {
-            padding: 8px 4px;
-            border: 1px solid var(--border);
-            border-radius: 8px;
-            background: #fff;
-            color: var(--text);
-            font-size: 0.8rem;
-            font-weight: 600;
-            cursor: pointer;
-            text-align: center;
-            margin: 0;
-        }
-        .size-pill.active {
-            background: var(--accent);
-            color: #fff;
-            border-color: var(--accent);
-        }
-        .feedback-pills {
-            display: grid;
-            grid-template-columns: repeat(5, 1fr);
-            gap: 6px;
-        }
-        @media (max-width: 600px) {
-            .feedback-pills { grid-template-columns: repeat(2, 1fr); }
-        }
-        .feedback-pill {
-            padding: 8px 4px;
-            border: 1px solid var(--border);
-            border-radius: 8px;
-            background: #fff;
-            color: var(--text);
-            font-size: 0.78rem;
-            font-weight: 600;
-            cursor: pointer;
-            text-align: center;
-            margin: 0;
-        }
-        .feedback-pill.active {
-            background: var(--accent-soft);
-            color: var(--accent);
-            border-color: var(--accent);
-        }
-        .brand-hint {
-            margin-top: 5px;
-            font-size: 0.76rem;
-            min-height: 18px;
-        }
-        .brand-badge {
-            display: inline-block;
-            padding: 2px 7px;
-            border-radius: 999px;
-            font-weight: 600;
-        }
-        .brand-badge.calibrated {
-            background: #e6f4ea;
-            color: var(--high);
-        }
-        .brand-badge.custom {
-            background: #f1f0ec;
-            color: var(--muted);
-        }
-        .vision-thumb {
-            max-width: 110px;
-            max-height: 110px;
-            border-radius: 8px;
-            border: 1px solid var(--border);
-            margin: 10px auto 0;
-            display: block;
-            object-fit: cover;
-        }
-        .vision-thumb.hidden {
-            display: none;
-        }
+        .muted { color: var(--muted); font-size: 0.88rem; }
+
         .tabs-2 {
             display: grid;
-            grid-template-columns: repeat(2, 1fr);
+            grid-template-columns: 1fr 1fr;
+            gap: 6px;
+            background: var(--surface-soft);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 4px;
+            margin: 14px 0;
+        }
+
+        .size-pills, .feedback-pills {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 7px;
+            margin-bottom: 10px;
+        }
+        .size-pill, .feedback-pill {
+            border: 1px solid var(--border);
+            background: var(--surface-soft);
+            color: var(--text);
+            padding: 7px 12px;
+            border-radius: 10px;
+            font-size: 0.82rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.15s ease;
+        }
+        .size-pill.active, .feedback-pill.active {
+            background: var(--accent);
+            border-color: var(--accent);
+            color: #FFFFFF;
+        }
+
+        .brand-hint { margin-top: 6px; min-height: 20px; }
+        .brand-badge {
+            display: inline-block;
+            font-size: 0.76rem;
+            font-weight: 600;
+            padding: 3px 9px;
+            border-radius: 999px;
+        }
+        .brand-badge.calibrated { background: var(--high-soft); color: var(--high); }
+        .brand-badge.custom { background: var(--surface-soft); color: var(--muted); border: 1px solid var(--border); }
+
+        .wardrobe-coverage {
+            display: flex;
+            align-items: center;
             gap: 8px;
-            margin: 10px 0 8px;
+            flex-wrap: wrap;
+            padding: 10px 12px;
+            border-radius: 12px;
+            background: var(--surface-soft);
+            border: 1px solid var(--border);
+            margin-bottom: 14px;
+            font-size: 0.82rem;
+        }
+        .coverage-pill {
+            padding: 3px 10px;
+            border-radius: 999px;
+            font-weight: 700;
+            background: var(--surface);
+            border: 1px solid var(--border);
+            color: var(--muted);
+        }
+        .coverage-pill.ok {
+            background: var(--high-soft);
+            border-color: transparent;
+            color: var(--high);
+        }
+
+        .list {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+        .item {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            flex-wrap: wrap;
+            padding: 12px 14px;
+            border-radius: 14px;
+            background: var(--surface-soft);
+            border: 1px solid var(--border);
+            font-size: 0.88rem;
+        }
+        .item-actions {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+        .inline-feedback-select {
+            width: auto;
+            padding: 5px 10px;
+            font-size: 0.8rem;
+            border-radius: 9px;
+        }
+        .cross-brand-hint {
+            display: block;
+            font-size: 0.78rem;
+            color: var(--muted);
+            margin-top: 2px;
         }
         .return-pill {
-            display: inline-block;
-            padding: 2px 7px;
-            border-radius: 999px;
+            margin-left: 6px;
             font-size: 0.72rem;
             font-weight: 700;
-            background: #fdecec;
+            padding: 2px 7px;
+            border-radius: 999px;
+            background: var(--low-soft);
             color: var(--low);
-            margin-left: 6px;
         }
-        [data-theme="dark"] .return-pill {
-            background: #3d1d1d;
+        .outcome-btn.active {
+            background: var(--accent);
+            border-color: var(--accent);
+            color: #FFFFFF;
+        }
+
+        .saved-toast {
+            margin-top: 10px;
+            padding: 10px 14px;
+            border-radius: 11px;
+            background: var(--high-soft);
+            color: var(--high);
+            font-size: 0.84rem;
+            font-weight: 600;
+        }
+        .error {
             color: var(--low);
+            font-size: 0.85rem;
+            font-weight: 600;
+            margin-top: 10px;
         }
         .checkbox-inline {
             display: flex;
             align-items: center;
             gap: 8px;
             margin-top: 10px;
-            font-size: 0.85rem;
+            font-size: 0.84rem;
             color: var(--text);
             cursor: pointer;
         }
-        .checkbox-inline input {
-            width: auto;
-            margin: 0;
+        .checkbox-inline input { width: auto; }
+
+        .best-cuts-box {
+            margin-top: 16px;
+            padding: 16px;
+            border-radius: 14px;
+            background: var(--surface-soft);
+            border: 1px solid var(--border);
         }
-        .cross-brand-hint {
-            display: block;
-            font-size: 0.76rem;
-            color: var(--muted);
-            margin-top: 2px;
-        }
-        .fit-scale-bar {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            gap: 8px;
-            margin: 10px 0 6px;
-            padding: 7px 12px;
-            border-radius: 999px;
-            background: rgba(29, 77, 62, 0.08);
-            font-size: 0.78rem;
-            color: var(--muted);
-        }
-        .fit-scale-pill {
-            padding: 2px 10px;
-            border-radius: 999px;
-            background: var(--accent);
-            color: #fff;
-            font-weight: 700;
-        }
-        .outcome-btn.active {
-            background: var(--accent) !important;
-            color: #fff !important;
-            border-color: var(--accent) !important;
-        }
+        .best-cuts-box h3 { margin: 0 0 8px; font-size: 0.98rem; }
+        .best-cuts-box ul { margin: 0; padding-left: 18px; font-size: 0.88rem; color: var(--muted); }
+        .best-cuts-box li { margin-bottom: 4px; }
+
+        /* Modal */
         .modal-backdrop {
             position: fixed;
             inset: 0;
-            background: rgba(0, 0, 0, 0.55);
+            background: rgba(14, 19, 32, 0.65);
+            backdrop-filter: blur(6px);
+            display: grid;
+            place-items: center;
+            padding: 20px;
+            z-index: 50;
+        }
+        .modal-card {
+            width: 100%;
+            max-width: 780px;
+            max-height: 88vh;
+            overflow-y: auto;
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 22px;
+            padding: 26px;
+            box-shadow: 0 24px 60px rgba(0, 0, 0, 0.3);
+        }
+        .card-header-row {
             display: flex;
             align-items: center;
-            justify-content: center;
-            padding: 20px;
-            z-index: 100;
-        }
-        .modal-backdrop.hidden { display: none; }
-        .modal-card {
-            background: var(--surface);
-            color: var(--text);
-            border: 1px solid var(--border);
-            border-radius: 16px;
-            max-width: 720px;
-            width: 100%;
-            max-height: 85vh;
-            overflow-y: auto;
-            padding: 24px;
-            box-shadow: var(--shadow);
+            justify-content: space-between;
+            gap: 12px;
+            margin-bottom: 10px;
         }
         .b2b-kpi-grid {
             display: grid;
             grid-template-columns: repeat(3, 1fr);
-            gap: 10px;
+            gap: 12px;
             margin: 14px 0;
-        }
-        @media (max-width: 600px) {
-            .b2b-kpi-grid { grid-template-columns: 1fr; }
         }
         .b2b-kpi {
             background: var(--surface-soft);
             border: 1px solid var(--border);
-            border-radius: 10px;
-            padding: 12px;
+            border-radius: 14px;
+            padding: 14px;
             text-align: center;
         }
-        .b2b-kpi strong { font-size: 1.35rem; color: var(--accent); display: block; }
+        .b2b-kpi strong { display: block; font-size: 1.5rem; color: var(--accent); }
         .b2b-table {
             width: 100%;
             border-collapse: collapse;
             font-size: 0.84rem;
-            margin: 10px 0 14px;
+            margin: 14px 0;
         }
         .b2b-table th, .b2b-table td {
             text-align: left;
-            padding: 8px 6px;
+            padding: 9px 10px;
             border-bottom: 1px solid var(--border);
         }
         .b2b-code {
-            width: 100%;
-            font-family: monospace;
-            font-size: 0.78rem;
-            background: var(--surface-soft);
-            color: var(--text);
-            border: 1px solid var(--border);
-            border-radius: 8px;
-            padding: 10px;
-        }
-        .saved-toast {
-            margin-top: 8px;
-            padding: 8px 12px;
-            border-radius: 8px;
-            background: #e6f4ea;
-            color: var(--high);
-            font-size: 0.85rem;
-            font-weight: 600;
-            text-align: center;
-        }
-        .wardrobe-coverage {
-            display: flex;
-            flex-wrap: wrap;
-            align-items: center;
-            gap: 8px;
-            margin-top: 14px;
-            padding: 9px 12px;
-            border-radius: 9px;
-            background: #f8f7f4;
-            border: 1px solid var(--border);
-            font-size: 0.82rem;
-        }
-        .coverage-pill {
-            padding: 2px 8px;
-            border-radius: 999px;
-            font-weight: 600;
-            background: #eceae4;
-            color: var(--muted);
-        }
-        .coverage-pill.ok {
-            background: #e6f4ea;
-            color: var(--high);
-        }
-        .item-actions {
-            display: flex;
-            align-items: center;
-            gap: 6px;
-            flex-shrink: 0;
-        }
-        .inline-feedback-select {
-            width: auto;
-            padding: 4px 8px;
+            font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
             font-size: 0.8rem;
-            border-radius: 7px;
+            background: var(--surface-soft);
+        }
+
+        @media (max-width: 820px) {
+            .topbar-inner { justify-content: center; }
+            .b2b-kpi-grid { grid-template-columns: 1fr; }
         }
     </style>
 </head>
 <body>
+
 <nav class="topbar">
     <div class="topbar-inner">
-        <div class="brand">
-            Wardrobe Fit AI <span class="brand-pill">Beta</span>
+        <a href="#" class="brand" onclick="switchView('STUDIO'); return false;">
+            <span class="brand-icon" aria-hidden="true">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M12 6a2 2 0 1 0-2-2c0 1.2 2 2 2 3.5V9l8.5 5.2A1.5 1.5 0 0 1 19.7 17H4.3a1.5 1.5 0 0 1-.8-2.8L12 9"/>
+                </svg>
+            </span>
+            Wardrobe Fit AI
+        </a>
+
+        <div class="nav-pills" role="tablist" aria-label="Widoki aplikacji">
+            <button type="button" id="navStudio" class="nav-pill active" onclick="switchView('STUDIO')">Studio rozmiaru</button>
+            <button type="button" id="navWardrobe" class="nav-pill" onclick="switchView('WARDROBE')">Moja szafa (0)</button>
+            <button type="button" id="navHistory" class="nav-pill" onclick="switchView('HISTORY')">Historia i profil</button>
+            <button type="button" class="nav-pill" onclick="openB2bModal()">Dla sklepów</button>
         </div>
+
         <div class="nav-actions">
-            <button type="button" id="themeToggleBtn" class="secondary" onclick="toggleTheme()" title="Przełącz motyw jasny / ciemny">🌙 Ciemny</button>
-            <button type="button" class="secondary" onclick="openB2bModal()" title="Podgląd danych Data Flywheel i widgetu dla sklepów">📊 Panel B2B</button>
-            <button type="button" id="clearSessionBtn" class="secondary" title="Usuń swoje zapisane ubrania, profil i historię">Wyczyść dane</button>
-            <a href="/swagger-ui.html" class="secondary" style="text-decoration:none;">API / B2B Docs</a>
-            <a href="#demo" class="btn-hero" style="padding: 8px 14px; font-size: 0.85rem; background: var(--accent); color:#fff;">Przetestuj demo</a>
-        </div>
-    </div>
-</nav>
-
-<section class="hero">
-    <div class="hero-card">
-        <div>
-            <span class="hero-eyebrow">Fashion-Tech · Zero miarki krawieckiej</span>
-            <h1>Dobierz idealny rozmiar w 15 sekund na podstawie swojej szafy.</h1>
-            <p>
-                Zrób zdjęcie metki ulubionego ubrania albo wrzuć zrzut ekranu ze sklepu.
-                Nasze AI porówna rozmiarówki marek, krój i elastan, żebyś nie musiał(a) odsyłać paczek.
-            </p>
-            <div class="hero-cta-row">
-                <a href="#demo" class="btn-hero">Sprawdź swój rozmiar</a>
-                <button type="button" id="seedDemoBtn" class="btn-hero-outline">Załaduj przykładową szafę (1 klik)</button>
-            </div>
-        </div>
-        <div class="hero-steps">
-            <div class="hero-step">
-                <span class="step-num">1</span>
-                <div><strong>Zeskanuj metkę lub wpisz 2 ubrania</strong> — wystarczy wiedzieć, co już dobrze na Tobie leży.</div>
-            </div>
-            <div class="hero-step">
-                <span class="step-num">2</span>
-                <div><strong>Wrzuć screena lub opis ze sklepu</strong> — AI wyciągnie markę, krój i skład materiału.</div>
-            </div>
-            <div class="hero-step">
-                <span class="step-num">3</span>
-                <div><strong>Odbierz pewną rekomendację</strong> — wraz z porównaniem sąsiedniego rozmiaru i ryzykiem długości.</div>
-            </div>
-        </div>
-    </div>
-</section>
-
-<main id="demo">
-    <section class="card">
-        <div class="card-header-row">
-            <h2>1. Twoja szafa referencyjna</h2>
             <div class="gender-toggle" role="group" aria-label="Tryb rozmiarówki">
                 <button type="button" id="genderWomenBtn" class="gender-btn active" onclick="setGenderMode('WOMEN')">Damska</button>
                 <button type="button" id="genderMenBtn" class="gender-btn" onclick="setGenderMode('MEN')">Męska</button>
             </div>
+            <button type="button" id="themeToggleBtn" class="icon-btn" onclick="toggleTheme()" title="Przełącz motyw">🌙</button>
+            <button type="button" id="clearSessionBtn" class="icon-btn" title="Wyczyść zapisane dane">Wyczyść</button>
         </div>
-        <p class="muted">Zeskanuj metkę, wklej tekst zamówienia albo dodaj ubranie ręcznie.</p>
+    </div>
+</nav>
 
-        <div class="tabs-2">
-            <button type="button" id="wTabScan" class="tab-btn active" onclick="setWardrobeInputTab('SCAN')">Skaner metki (AI)</button>
-            <button type="button" id="wTabImport" class="tab-btn" onclick="setWardrobeInputTab('IMPORT')">Wklej zamówienie</button>
-        </div>
+<div class="page-shell">
 
-        <div class="vision-drop" id="wardrobeVisionDrop">
-            <p><strong>Skaner metki AI Vision</strong> — przeciągnij lub wybierz zdjęcie metki (JPG, PNG, WEBP)</p>
-            <input type="file" id="wardrobePhotoInput" accept="image/*" class="hidden">
-            <input type="text" id="wardrobePhotoHint" placeholder="Opcjonalna podpowiedź, np. Zara sukienka M" style="margin-bottom: 8px;">
-            <button type="button" class="secondary" onclick="document.getElementById('wardrobePhotoInput').click()">Wybierz zdjęcie metki</button>
-            <img id="wardrobePhotoThumb" class="vision-thumb hidden" alt="Podgląd metki">
-            <div id="wardrobeVisionStatus" class="vision-preview hidden"></div>
-        </div>
-
-        <div id="wardrobeImportBox" class="vision-drop hidden" style="text-align: left;">
-            <p style="margin-bottom: 6px;"><strong>Szybki import z maila / zamówienia</strong> — wklej pozycje (każda w nowej linii):</p>
-            <textarea id="wardrobeImportText" rows="3" placeholder="np. Zara marynarka M&#10;H&M jeansy 38&#10;Mohito sukienka S (odesłane, za ciasne)"></textarea>
-            <button type="button" class="primary-btn" style="margin-top: 8px;" onclick="importWardrobeOrder()">Importuj do szafy</button>
-            <div id="wardrobeImportStatus" class="vision-preview hidden"></div>
-        </div>
-
-        <form id="wardrobeForm">
-            <div class="row">
-                <div>
-                    <label>Marka</label>
-                    <select id="wBrandSelect" required>
-                        <option value="" disabled selected>Wybierz markę...</option>
-                        <option value="__CUSTOM__">+ Dodaj swoją markę...</option>
-                    </select>
-                    <input id="wBrandCustom" class="hidden" placeholder="Wpisz nazwę marki" style="margin-top: 8px;">
-                    <div id="wBrandBadge" class="brand-hint"></div>
-                </div>
-                <div>
-                    <label>Kategoria</label>
-                    <select id="wCategory">
-                        <option value="DRESS">Sukienka</option>
-                        <option value="TOP">Bluzka / Koszula</option>
-                        <option value="BLAZER">Marynarka</option>
-                        <option value="TROUSERS">Spodnie</option>
-                        <option value="SKIRT">Spódnica</option>
-                        <option value="COAT">Płaszcz</option>
-                    </select>
-                </div>
+    <!-- DNA Twojej Szafy Strip -->
+    <section class="dna-bar" aria-label="DNA Twojej szafy">
+        <div class="dna-left">
+            <div class="dna-title">
+                <span>🧬 DNA Twojej Szafy</span>
+                <span class="dna-subtitle" id="dnaSubtitle">Twoja baza odniesienia:</span>
             </div>
-            <div>
+            <div class="dna-chips" id="dnaChips"></div>
+        </div>
+        <div class="dna-actions">
+            <button type="button" id="seedDemoBtn" class="secondary">Załaduj przykład</button>
+            <button type="button" class="secondary" onclick="switchView('WARDROBE')">+ Dodaj ubranie</button>
+        </div>
+    </section>
+
+    <!-- VIEW 1: STUDIO ROZMIARU -->
+    <section id="viewStudio" class="studio-grid">
+        <!-- Left Column: Input -->
+        <div class="studio-card">
+            <span class="eyebrow">1. Pokaż produkt ze sklepu</span>
+            <h1>Sprawdź rozmiar w sekundę</h1>
+            <p class="studio-sub">Wgraj zrzut ekranu, wklej opis albo wybierz markę — AI porówna fason z Twoją szafą.</p>
+
+            <div class="mode-tabs">
+                <button type="button" id="tabVision" class="tab-btn active">Zrzut ekranu (AI)</button>
+                <button type="button" id="tabAi" class="tab-btn">Wklej opis (AI)</button>
+                <button type="button" id="tabManual" class="tab-btn">Ręcznie</button>
+            </div>
+
+            <form id="recommendForm">
+                <div id="visionFields">
+                    <div class="vision-drop" id="targetVisionDrop">
+                        <div class="drop-icon">
+                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                                <polyline points="17 8 12 3 7 8"/>
+                                <line x1="12" y1="3" x2="12" y2="15"/>
+                            </svg>
+                        </div>
+                        <p><strong>Upuść zrzut ekranu, zdjęcie metki lub screen ze sklepu</strong></p>
+                        <div class="hint-sub">Obsługujemy Zalando, Zarę, H&amp;M, Mango, COS, Vinted</div>
+                        <input type="file" id="targetPhotoInput" accept="image/*" class="hidden">
+                        <input type="text" id="targetPhotoHint" placeholder="Opcjonalnie: marka lub opis, np. Zara marynarka" style="margin-bottom: 10px;">
+                        <button type="button" class="secondary" onclick="document.getElementById('targetPhotoInput').click()">Wybierz plik</button>
+                        <div id="targetVisionStatus" class="vision-preview hidden"></div>
+                    </div>
+                </div>
+
+                <div id="aiFields" class="hidden">
+                    <label>Opis produktu ze sklepu</label>
+                    <textarea id="rawDescription" rows="4" placeholder="np. Mohito sukienka rozkloszowana, 98% bawełna, 2% elastan, modelka ma 176 cm i nosi S"></textarea>
+                </div>
+
+                <div id="manualFields" class="hidden">
+                    <div class="row">
+                        <div>
+                            <label>Marka sklepu</label>
+                            <select id="tBrandSelect">
+                                <option value="__CUSTOM__">+ Dodaj swoją markę...</option>
+                            </select>
+                            <input id="tBrandCustom" class="hidden" placeholder="Wpisz nazwę marki" style="margin-top: 8px;">
+                        </div>
+                        <div>
+                            <label>Nazwa produktu (opcjonalnie)</label>
+                            <input id="tName" placeholder="np. Marynarka wełniana">
+                        </div>
+                    </div>
+                    <div class="row">
+                        <div>
+                            <label>Kategoria</label>
+                            <select id="tCategory">
+                                <option value="DRESS">Sukienka</option>
+                                <option value="TOP">Bluzka / Koszula</option>
+                                <option value="BLAZER">Marynarka</option>
+                                <option value="TROUSERS">Spodnie</option>
+                                <option value="SKIRT">Spódnica</option>
+                                <option value="COAT">Płaszcz</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label>Fason</label>
+                            <select id="tSilhouette">
+                                <option value="FITTED_PENCIL">Ołówkowy / dopasowany</option>
+                                <option value="FLARED_A_LINE">Rozkloszowany / trapezowy</option>
+                                <option value="WRAP">Kopertowy / wiązany</option>
+                                <option value="STRAIGHT" selected>Prosty</option>
+                                <option value="OVERSIZE">Oversize / luźny</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="row">
+                        <div>
+                            <label>Krój</label>
+                            <select id="tCut">
+                                <option value="SLIM">Dopasowany</option>
+                                <option value="REGULAR" selected>Standardowy</option>
+                                <option value="OVERSIZE">Luźny</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label>Elastyczność materiału</label>
+                            <select id="tStretch">
+                                <option value="NONE">Brak elastanu (sztywny)</option>
+                                <option value="LOW" selected>Niska (1–4% elastanu)</option>
+                                <option value="HIGH">Wysoka (dzianina / stretch)</option>
+                            </select>
+                        </div>
+                    </div>
+                    <label>Wzrost modelki ze strony sklepu w cm (opcjonalnie)</label>
+                    <input id="tModelHeight" type="number" min="145" max="200" placeholder="np. 176 (ze strony Mohito)">
+                </div>
+
+                <div class="quick-try">
+                    <span class="quick-try-label">Nie masz zdjęcia pod ręką? Wypróbuj 1 kliknięciem:</span>
+                    <div class="chip-row" id="quickExampleChips"></div>
+                </div>
+
+                <label>Jak lubisz nosić ubrania?</label>
+                <select id="preference">
+                    <option value="FITTED">Bardziej dopasowane</option>
+                    <option value="REGULAR" selected>Standardowo</option>
+                    <option value="RELAXED">Luźniejsze</option>
+                </select>
+
+                <button type="submit" class="primary-btn">Analizuj dopasowanie →</button>
+            </form>
+            <div id="recommendError" class="error"></div>
+        </div>
+
+        <!-- Right Column: Dark AI Verdict Mirror -->
+        <div class="verdict-card" id="recommendResult">
+            <div class="verdict-empty">
+                <div class="verdict-empty-icon">
+                    <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83"/>
+                    </svg>
+                </div>
+                <h3>Twój werdykt AI pojawi się tutaj</h3>
+                <p>Wgraj zrzut ekranu produktu po lewej lub kliknij jeden z gotowych przykładów, aby zobaczyć rekomendację rozmiaru i Radar dopasowania.</p>
+                <button type="button" class="mirror-btn-primary" onclick="runQuickExample(0)">Zobacz szybki przykład →</button>
+            </div>
+        </div>
+    </section>
+
+    <!-- VIEW 2: MOJA SZAFA -->
+    <section id="viewWardrobe" class="view-grid hidden">
+        <div class="card">
+            <h2>Dodaj ubranie do bazy</h2>
+            <p class="muted">Im więcej dobrze dobranych ubrań podasz, tym dokładniej AI przeliczy rozmiary innych marek.</p>
+
+            <div class="tabs-2">
+                <button type="button" id="wTabScan" class="tab-btn active" onclick="setWardrobeInputTab('SCAN')">Skaner metki (AI)</button>
+                <button type="button" id="wTabImport" class="tab-btn" onclick="setWardrobeInputTab('IMPORT')">Wklej zamówienie</button>
+            </div>
+
+            <div class="vision-drop" id="wardrobeVisionDrop">
+                <p><strong>Skaner metki AI Vision</strong> — przeciągnij lub wybierz zdjęcie metki</p>
+                <input type="file" id="wardrobePhotoInput" accept="image/*" class="hidden">
+                <input type="text" id="wardrobePhotoHint" placeholder="Opcjonalna podpowiedź, np. Zara sukienka M" style="margin-bottom: 10px;">
+                <button type="button" class="secondary" onclick="document.getElementById('wardrobePhotoInput').click()">Wybierz zdjęcie metki</button>
+                <img id="wardrobePhotoThumb" class="vision-thumb hidden" alt="Podgląd metki">
+                <div id="wardrobeVisionStatus" class="vision-preview hidden"></div>
+            </div>
+
+            <div id="wardrobeImportBox" class="vision-drop hidden" style="text-align: left;">
+                <p style="margin-bottom: 6px;"><strong>Szybki import z maila / zamówienia</strong> — każda pozycja w nowej linii:</p>
+                <textarea id="wardrobeImportText" rows="3" placeholder="np. Zara marynarka M&#10;H&M jeansy 38&#10;Mohito sukienka S (odesłane, za ciasne)"></textarea>
+                <button type="button" class="primary-btn" style="margin-top: 10px;" onclick="importWardrobeOrder()">Importuj do szafy</button>
+                <div id="wardrobeImportStatus" class="vision-preview hidden"></div>
+            </div>
+
+            <form id="wardrobeForm">
+                <div class="row">
+                    <div>
+                        <label>Marka</label>
+                        <select id="wBrandSelect" required>
+                            <option value="" disabled selected>Wybierz markę...</option>
+                            <option value="__CUSTOM__">+ Dodaj swoją markę...</option>
+                        </select>
+                        <input id="wBrandCustom" class="hidden" placeholder="Wpisz nazwę marki" style="margin-top: 8px;">
+                        <div id="wBrandBadge" class="brand-hint"></div>
+                    </div>
+                    <div>
+                        <label>Kategoria</label>
+                        <select id="wCategory">
+                            <option value="DRESS">Sukienka</option>
+                            <option value="TOP">Bluzka / Koszula</option>
+                            <option value="BLAZER">Marynarka</option>
+                            <option value="TROUSERS">Spodnie</option>
+                            <option value="SKIRT">Spódnica</option>
+                            <option value="COAT">Płaszcz</option>
+                        </select>
+                    </div>
+                </div>
+
                 <label>Rozmiar</label>
                 <input type="hidden" id="wSize" value="M">
                 <div class="size-pills" id="wSizePills">
@@ -797,8 +1192,7 @@
                     <button type="button" class="size-pill" data-size="XL">XL (42)</button>
                     <button type="button" class="size-pill" data-size="XXL">XXL (44)</button>
                 </div>
-            </div>
-            <div>
+
                 <label>Jak leży?</label>
                 <input type="hidden" id="wFeedback" value="PERFECT">
                 <div class="feedback-pills" id="wFeedbackPills">
@@ -808,132 +1202,41 @@
                     <button type="button" class="feedback-pill" data-feedback="SLIGHTLY_LOOSE">Lekko luźne</button>
                     <button type="button" class="feedback-pill" data-feedback="TOO_LOOSE">Za luźne</button>
                 </div>
-            </div>
-            <div id="wFitAreaWrapper" class="hidden">
-                <label>Gdzie ubranie najbardziej przylega lub ma luz? (opcjonalnie)</label>
-                <select id="wFitArea">
-                    <option value="GENERAL" selected>Równomiernie na całej sylwetce</option>
-                    <option value="BUST" id="wFitAreaBustOption">W biuście</option>
-                    <option value="SHOULDERS">W ramionach / barkach</option>
-                    <option value="WAIST">W talii</option>
-                    <option value="HIPS">W biodrach</option>
-                    <option value="LENGTH">Na długość</option>
-                </select>
-                <label class="checkbox-inline">
-                    <input type="checkbox" id="wReturnedDueToFit">
-                    Odesłane / zwrot z powodu rozmiaru
-                </label>
-            </div>
-            <button type="submit" class="primary-btn">Dodaj do szafy</button>
-            <div id="wardrobeAddedToast" class="saved-toast hidden"></div>
-        </form>
 
-        <div id="wardrobeCoverage" class="wardrobe-coverage"></div>
-        <div id="wardrobeList" class="list"></div>
-    </section>
+                <div id="wFitAreaWrapper" class="hidden">
+                    <label>Gdzie ubranie najbardziej przylega lub ma luz? (opcjonalnie)</label>
+                    <select id="wFitArea">
+                        <option value="GENERAL" selected>Równomiernie na całej sylwetce</option>
+                        <option value="BUST" id="wFitAreaBustOption">W biuście</option>
+                        <option value="SHOULDERS">W ramionach / barkach</option>
+                        <option value="WAIST">W talii</option>
+                        <option value="HIPS">W biodrach</option>
+                        <option value="LENGTH">Na długość</option>
+                    </select>
+                    <label class="checkbox-inline">
+                        <input type="checkbox" id="wReturnedDueToFit">
+                        Odesłane / zwrot z powodu rozmiaru
+                    </label>
+                </div>
 
-    <section class="card">
-        <h2>2. Sprawdź produkt ze sklepu</h2>
-        <p class="muted">Wrzuć zrzut ekranu produktu, wklej opis albo wybierz parametry ręcznie.</p>
-
-        <div class="tabs">
-            <button type="button" id="tabVision" class="tab-btn active">Zrzut ekranu (AI)</button>
-            <button type="button" id="tabAi" class="tab-btn">Wklej opis (AI)</button>
-            <button type="button" id="tabManual" class="tab-btn">Ręcznie</button>
+                <button type="submit" class="primary-btn">Dodaj do szafy</button>
+                <div id="wardrobeAddedToast" class="saved-toast hidden"></div>
+            </form>
         </div>
 
-        <form id="recommendForm">
-            <div id="visionFields">
-                <div class="vision-drop" id="targetVisionDrop">
-                    <p><strong>Analiza produktu ze zdjęcia</strong> (np. screen z Zalando, Zary, Vinted)</p>
-                    <input type="file" id="targetPhotoInput" accept="image/*" class="hidden">
-                    <input type="text" id="targetPhotoHint" placeholder="Opcjonalnie: marka lub opis, np. Reserved marynarka" style="margin-bottom: 8px;">
-                    <button type="button" class="secondary" onclick="document.getElementById('targetPhotoInput').click()">Wybierz zrzut ekranu</button>
-                    <div id="targetVisionStatus" class="vision-preview hidden"></div>
-                </div>
-            </div>
-
-            <div id="aiFields" class="hidden">
-                <label>Opis produktu ze sklepu</label>
-                <textarea id="rawDescription" placeholder="np. Mohito sukienka rozkloszowana, 98% bawełna, 2% elastan, modelka ma 176 cm i nosi S"></textarea>
-            </div>
-
-            <div id="manualFields" class="hidden">
-                <div class="row">
-                    <div>
-                        <label>Marka sklepu</label>
-                        <select id="tBrandSelect">
-                            <option value="__CUSTOM__">+ Dodaj swoją markę...</option>
-                        </select>
-                        <input id="tBrandCustom" class="hidden" placeholder="Wpisz nazwę marki" style="margin-top: 8px;">
-                    </div>
-                    <div>
-                        <label>Nazwa produktu (opcjonalnie)</label>
-                        <input id="tName" placeholder="np. Sukienka ołówkowa">
-                    </div>
-                </div>
-                <div class="row">
-                    <div>
-                        <label>Kategoria</label>
-                        <select id="tCategory">
-                            <option value="DRESS">Sukienka</option>
-                            <option value="TOP">Bluzka / Koszula</option>
-                            <option value="BLAZER">Marynarka</option>
-                            <option value="TROUSERS">Spodnie</option>
-                            <option value="SKIRT">Spódnica</option>
-                            <option value="COAT">Płaszcz</option>
-                        </select>
-                    </div>
-                    <div>
-                        <label>Fason</label>
-                        <select id="tSilhouette">
-                            <option value="FITTED_PENCIL">Ołówkowy / dopasowany</option>
-                            <option value="FLARED_A_LINE">Rozkloszowany / trapezowy</option>
-                            <option value="WRAP">Kopertowy / wiązany</option>
-                            <option value="STRAIGHT" selected>Prosty</option>
-                            <option value="OVERSIZE">Oversize / luźny</option>
-                        </select>
-                    </div>
-                </div>
-                <div class="row">
-                    <div>
-                        <label>Krój</label>
-                        <select id="tCut">
-                            <option value="SLIM">Dopasowany</option>
-                            <option value="REGULAR" selected>Standardowy</option>
-                            <option value="OVERSIZE">Luźny</option>
-                        </select>
-                    </div>
-                    <div>
-                        <label>Elastyczność materiału</label>
-                        <select id="tStretch">
-                            <option value="NONE">Brak elastanu (sztywny)</option>
-                            <option value="LOW" selected>Niska (1–4% elastanu)</option>
-                            <option value="HIGH">Wysoka (dzianina / stretch)</option>
-                        </select>
-                    </div>
-                </div>
-                <label>Wzrost modelki ze strony sklepu w cm (opcjonalnie)</label>
-                <input id="tModelHeight" type="number" min="145" max="200" placeholder="np. 176 (ze strony Mohito)">
-            </div>
-
-            <label>Jak lubisz nosić ubrania?</label>
-            <select id="preference">
-                <option value="FITTED">Bardziej dopasowane</option>
-                <option value="REGULAR" selected>Standardowo</option>
-                <option value="RELAXED">Luźniejsze</option>
-            </select>
-
-            <button type="submit" class="primary-btn">Dobierz mój rozmiar</button>
-        </form>
-
-        <div id="recommendError" class="error"></div>
-        <div id="recommendResult"></div>
+        <div class="card">
+            <h2>Zapisane ubrania</h2>
+            <p class="muted">Tutaj widzisz swoją bazę i automatyczne przeliczniki dla innych marek.</p>
+            <div id="wardrobeCoverage" class="wardrobe-coverage"></div>
+            <div id="wardrobeList" class="list"></div>
+        </div>
     </section>
 
-    <section class="card full">
-        <h2>3. Twój profil i najlepsze fasony dla Ciebie</h2>
-        <div class="profile-grid">
+    <!-- VIEW 3: HISTORIA I PROFIL -->
+    <section id="viewHistory" class="view-grid hidden">
+        <div class="card">
+            <h2>Twój profil sylwetki</h2>
+            <p class="muted">Pomaga AI lepiej ocenić długość i najkorzystniejsze fasony.</p>
             <form id="profileForm">
                 <div class="row">
                     <div>
@@ -952,8 +1255,42 @@
                         </select>
                     </div>
                 </div>
+                <div id="braSizeGroup" class="row" style="margin-top: 8px;">
+                    <div>
+                        <label>Rozmiar biustonosza — obwód (opcjonalnie)</label>
+                        <select id="pBraBand">
+                            <option value="">Nie podaję</option>
+                            <option value="60">60</option>
+                            <option value="65">65</option>
+                            <option value="70">70</option>
+                            <option value="75">75</option>
+                            <option value="80">80</option>
+                            <option value="85">85</option>
+                            <option value="90">90</option>
+                            <option value="95">95</option>
+                            <option value="100">100</option>
+                            <option value="105">105</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label>Miseczka <span id="pBraPreview" class="muted" style="font-weight:400;"></span></label>
+                        <select id="pBraCup">
+                            <option value="">Nie podaję</option>
+                            <option value="A">A</option>
+                            <option value="B">B</option>
+                            <option value="C">C</option>
+                            <option value="D">D</option>
+                            <option value="E">E</option>
+                            <option value="F">F</option>
+                            <option value="G">G</option>
+                            <option value="H">H</option>
+                            <option value="I">I</option>
+                            <option value="J">J</option>
+                        </select>
+                    </div>
+                </div>
                 <button type="submit" class="primary-btn">Zapisz profil</button>
-                <span id="profileSaved" class="muted" style="margin-left: 10px;"></span>
+                <span id="profileSaved" class="muted" style="display:inline-block; margin-top:8px;"></span>
             </form>
 
             <div class="best-cuts-box">
@@ -961,20 +1298,25 @@
                 <ul id="bestCutsList"></ul>
             </div>
         </div>
+
+        <div class="card">
+            <h2>Historia rekomendacji</h2>
+            <p class="muted">Oznacz, jak leżał zakup — aplikacja uczy się na Twoich zwrotach i trafieniach.</p>
+            <div id="historyList" class="list"></div>
+        </div>
     </section>
 
-    <section class="card full">
-        <h2>4. Historia rekomendacji (pętla uczenia na zwrotach)</h2>
-        <p class="muted">Oznacz, jak leżał zakup — aplikacja wykorzysta to przy kolejnych rekomendacjach.</p>
-        <div id="historyList" class="list"></div>
-    </section>
-</main>
+</div>
 
+<!-- B2B Modal -->
 <div id="b2bModal" class="modal-backdrop hidden" onclick="if (event.target === this) closeB2bModal()">
     <div class="modal-card">
         <div class="card-header-row">
-            <h2>📊 Panel B2B · Data Flywheel & Widget dla sklepów</h2>
-            <button type="button" class="secondary" onclick="closeB2bModal()">Zamknij</button>
+            <h2>📊 Panel B2B · Data Flywheel &amp; Widget</h2>
+            <div style="display:flex; gap:8px;">
+                <a href="/swagger-ui.html" class="secondary" style="text-decoration:none;">API Docs</a>
+                <button type="button" class="secondary" onclick="closeB2bModal()">Zamknij</button>
+            </div>
         </div>
         <p class="muted">Anonimowe statystyki zwrotów i dynamiczna kalibracja rozmiarówek marek na podstawie sygnałów z szaf i historii dopasowań.</p>
         <div id="b2bContent"><p class="muted">Ładowanie danych...</p></div>
@@ -984,6 +1326,16 @@
 <script>
     let activeMode = 'VISION';
     let analyzedTargetFromVision = null;
+    let lastRecommendationId = null;
+
+    function switchView(view) {
+        const views = { STUDIO: 'viewStudio', WARDROBE: 'viewWardrobe', HISTORY: 'viewHistory' };
+        const pills = { STUDIO: 'navStudio', WARDROBE: 'navWardrobe', HISTORY: 'navHistory' };
+        Object.keys(views).forEach(k => {
+            document.getElementById(views[k]).classList.toggle('hidden', k !== view);
+            document.getElementById(pills[k]).classList.toggle('active', k === view);
+        });
+    }
 
     function getVisitorId() {
         const key = 'wardrobeVisitorId';
@@ -1030,6 +1382,19 @@
             { value: 'COAT', label: 'Kurtka / Płaszcz' }
         ]
     };
+    const QUICK_EXAMPLES_BY_GENDER = {
+        WOMEN: [
+            { label: 'Zara · Marynarka', brand: 'Zara', name: 'Marynarka wełniana oversize', category: 'BLAZER', silhouette: 'OVERSIZE', cut: 'OVERSIZE', stretch: 'NONE' },
+            { label: 'H&M · Jeansy', brand: 'H&M', name: 'Jeansy straight fit', category: 'TROUSERS', silhouette: 'STRAIGHT', cut: 'REGULAR', stretch: 'LOW' },
+            { label: 'Mango · Sukienka', brand: 'Mango', name: 'Sukienka kopertowa', category: 'DRESS', silhouette: 'WRAP', cut: 'SLIM', stretch: 'LOW' }
+        ],
+        MEN: [
+            { label: 'Zara · Marynarka', brand: 'Zara', name: 'Marynarka slim fit', category: 'BLAZER', silhouette: 'FITTED_PENCIL', cut: 'SLIM', stretch: 'LOW' },
+            { label: "Levi's · Jeansy", brand: "Levi's", name: 'Jeansy 501 regular', category: 'TROUSERS', silhouette: 'STRAIGHT', cut: 'REGULAR', stretch: 'NONE' },
+            { label: 'COS · Koszula', brand: 'COS', name: 'Koszula bawełniana oversize', category: 'TOP', silhouette: 'OVERSIZE', cut: 'OVERSIZE', stretch: 'NONE' }
+        ]
+    };
+
     let sizeLabels = { ...SIZE_LABELS_BY_GENDER[genderMode] };
     const categoryLabels = {
         DRESS: 'Sukienka', TOP: 'Bluzka / Koszula', BLAZER: 'Marynarka',
@@ -1046,6 +1411,28 @@
         GENERAL: '', BUST: ' · w biuście', SHOULDERS: ' · w ramionach',
         WAIST: ' · w talii', HIPS: ' · w biodrach', LENGTH: ' · na długość'
     };
+
+    function renderQuickExamples() {
+        const container = document.getElementById('quickExampleChips');
+        const examples = QUICK_EXAMPLES_BY_GENDER[genderMode];
+        container.innerHTML = examples.map((ex, idx) =>
+            `<button type="button" class="example-chip" onclick="runQuickExample(${idx})">${ex.label}</button>`
+        ).join('');
+    }
+
+    async function runQuickExample(idx) {
+        const ex = QUICK_EXAMPLES_BY_GENDER[genderMode][idx];
+        if (!ex) return;
+        document.querySelectorAll('.example-chip').forEach((c, i) => c.classList.toggle('active', i === idx));
+        setTab('MANUAL');
+        setBrandValue('tBrandSelect', 'tBrandCustom', ex.brand);
+        document.getElementById('tName').value = ex.name;
+        document.getElementById('tCategory').value = ex.category;
+        document.getElementById('tSilhouette').value = ex.silhouette;
+        document.getElementById('tCut').value = ex.cut;
+        document.getElementById('tStretch').value = ex.stretch;
+        document.getElementById('recommendForm').requestSubmit();
+    }
 
     const tabVision = document.getElementById('tabVision');
     const tabAi = document.getElementById('tabAi');
@@ -1102,7 +1489,7 @@
             const hint = document.getElementById('wardrobePhotoHint').value;
             const res = await analyzeImageFile(file, hint);
             if (res.analysisMode === 'OFFLINE_FALLBACK' && !res.category) {
-                box.innerHTML = `<span class="error">Tryb offline (brak klucza AI Vision) — zdjęcie nie zostało przeanalizowane. Podaj opis w polu wyżej lub uzupełnij formularz ręcznie.</span>`;
+                box.innerHTML = `<span class="error">Tryb offline (brak klucza AI Vision) — uzupełnij formularz ręcznie poniżej.</span>`;
                 return;
             }
             if (res.brand && res.brand !== 'Unknown') {
@@ -1119,7 +1506,7 @@
                 ${res.brand || 'Nieznana marka'} · ${categoryLabels[res.category] || res.category || ''}
                 ${res.size ? '· rozmiar <strong>' + res.size + '</strong>' : ''}
                 ${res.materialNote ? '<br><span class="muted">' + res.materialNote + '</span>' : ''}
-                <br><span class="muted">Formularz poniżej został uzupełniony — kliknij „Dodaj do szafy”.</span>
+                <br><span class="muted">Formularz uzupełniony — kliknij „Dodaj do szafy”.</span>
             `;
         } catch (err) {
             box.innerHTML = `<span class="error">${err.message}</span>`;
@@ -1131,24 +1518,16 @@
     });
 
     const wardrobeVisionDrop = document.getElementById('wardrobeVisionDrop');
-    wardrobeVisionDrop.addEventListener('dragover', (e) => {
-        e.preventDefault();
-        wardrobeVisionDrop.classList.add('dragover');
-    });
-    wardrobeVisionDrop.addEventListener('dragleave', () => {
-        wardrobeVisionDrop.classList.remove('dragover');
-    });
+    wardrobeVisionDrop.addEventListener('dragover', (e) => { e.preventDefault(); wardrobeVisionDrop.classList.add('dragover'); });
+    wardrobeVisionDrop.addEventListener('dragleave', () => wardrobeVisionDrop.classList.remove('dragover'));
     wardrobeVisionDrop.addEventListener('drop', (e) => {
         e.preventDefault();
         wardrobeVisionDrop.classList.remove('dragover');
         const file = e.dataTransfer?.files?.[0];
-        if (file && file.type.startsWith('image/')) {
-            handleWardrobePhotoFile(file);
-        }
+        if (file && file.type.startsWith('image/')) handleWardrobePhotoFile(file);
     });
 
-    document.getElementById('targetPhotoInput').addEventListener('change', async (e) => {
-        const file = e.target.files[0];
+    async function handleTargetPhotoFile(file) {
         if (!file) return;
         const box = document.getElementById('targetVisionStatus');
         box.classList.remove('hidden');
@@ -1158,7 +1537,7 @@
             const res = await analyzeImageFile(file, hint);
             if (res.analysisMode === 'OFFLINE_FALLBACK' && !res.category) {
                 analyzedTargetFromVision = null;
-                box.innerHTML = `<span class="error">Tryb offline (brak klucza AI Vision) — zrzut ekranu nie został przeanalizowany. Wpisz opis produktu w podpowiedzi wyżej albo użyj zakładki „Wklej opis (AI)” / „Ręcznie”.</span>`;
+                box.innerHTML = `<span class="error">Tryb offline (brak klucza AI Vision) — użyj zakładki „Wklej opis (AI)” lub kliknij gotowy przykład poniżej.</span>`;
                 return;
             }
             analyzedTargetFromVision = res;
@@ -1169,23 +1548,34 @@
             document.getElementById('tStretch').value = res.stretch || 'LOW';
             box.innerHTML = `
                 <strong>Rozpoznano (${res.analysisMode}):</strong>
-                ${res.brand} — ${res.name} (${categoryLabels[res.category] || res.category}, krój ${cutLabels[res.cut] || res.cut}, ${stretchLabels[res.stretch] || res.stretch})
+                ${res.brand} — ${res.name} (${categoryLabels[res.category] || res.category}, krój ${cutLabels[res.cut] || res.cut})
                 ${res.materialNote ? '<br><span class="muted">' + res.materialNote + '</span>' : ''}
             `;
         } catch (err) {
             box.innerHTML = `<span class="error">${err.message}</span>`;
         }
+    }
+
+    document.getElementById('targetPhotoInput').addEventListener('change', (e) => {
+        handleTargetPhotoFile(e.target.files[0]);
+    });
+    const targetVisionDrop = document.getElementById('targetVisionDrop');
+    targetVisionDrop.addEventListener('dragover', (e) => { e.preventDefault(); targetVisionDrop.classList.add('dragover'); });
+    targetVisionDrop.addEventListener('dragleave', () => targetVisionDrop.classList.remove('dragover'));
+    targetVisionDrop.addEventListener('drop', (e) => {
+        e.preventDefault();
+        targetVisionDrop.classList.remove('dragover');
+        const file = e.dataTransfer?.files?.[0];
+        if (file && file.type.startsWith('image/')) handleTargetPhotoFile(file);
     });
 
     document.getElementById('clearSessionBtn').addEventListener('click', async () => {
-        if (!confirm('Czy na pewno chcesz wyczyścić zapisaną szafę, profil i historię rekomendacji?')) {
-            return;
-        }
+        if (!confirm('Czy na pewno chcesz wyczyścić zapisaną szafę, profil i historię rekomendacji?')) return;
         await apiFetch('/api/session', { method: 'DELETE' });
         localStorage.removeItem('wardrobeVisitorId');
         localStorage.removeItem('wardrobeCustomBrands');
         analyzedTargetFromVision = null;
-        document.getElementById('recommendResult').innerHTML = '';
+        lastRecommendationId = null;
         document.getElementById('recommendError').textContent = '';
         document.getElementById('rawDescription').value = '';
         document.getElementById('wardrobeImportText').value = '';
@@ -1197,20 +1587,37 @@
         document.getElementById('wardrobeImportStatus').classList.add('hidden');
         document.getElementById('wardrobePhotoThumb').classList.add('hidden');
         document.getElementById('targetVisionStatus').classList.add('hidden');
+        resetVerdictCard();
         await loadBrands();
         await loadWardrobe();
         await loadHistory();
     });
 
-    async function seedDemoWardrobe(scrollToDemo) {
+    function resetVerdictCard() {
+        document.getElementById('recommendResult').innerHTML = `
+            <div class="verdict-empty">
+                <div class="verdict-empty-icon">
+                    <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83"/>
+                    </svg>
+                </div>
+                <h3>Twój werdykt AI pojawi się tutaj</h3>
+                <p>Wgraj zrzut ekranu produktu po lewej lub kliknij jeden z gotowych przykładów, aby zobaczyć rekomendację rozmiaru i Radar dopasowania.</p>
+                <button type="button" class="mirror-btn-primary" onclick="runQuickExample(0)">Zobacz szybki przykład →</button>
+            </div>
+        `;
+    }
+
+    async function seedDemoWardrobe() {
         const samples = genderMode === 'MEN'
             ? [
                 { brand: 'Zara', category: 'TOP', size: 'L', fitFeedback: 'PERFECT', fitArea: 'GENERAL' },
                 { brand: "Levi's", category: 'TROUSERS', size: 'M', fitFeedback: 'PERFECT', fitArea: 'GENERAL' }
             ]
             : [
+                { brand: 'COS', category: 'BLAZER', size: 'S', fitFeedback: 'PERFECT', fitArea: 'GENERAL' },
                 { brand: 'Zara', category: 'DRESS', size: 'M', fitFeedback: 'PERFECT', fitArea: 'GENERAL' },
-                { brand: 'H&M', category: 'TOP', size: 'S', fitFeedback: 'PERFECT', fitArea: 'GENERAL' }
+                { brand: 'Mango', category: 'TROUSERS', size: 'M', fitFeedback: 'PERFECT', fitArea: 'GENERAL' }
             ];
         for (const item of samples) {
             await apiFetch('/api/wardrobe', {
@@ -1220,43 +1627,90 @@
             });
         }
         await loadWardrobe();
-        if (scrollToDemo) {
-            document.getElementById('demo').scrollIntoView({ behavior: 'smooth' });
-        }
     }
 
-    document.getElementById('seedDemoBtn').addEventListener('click', () => seedDemoWardrobe(true));
+    document.getElementById('seedDemoBtn').addEventListener('click', seedDemoWardrobe);
 
     function renderBestCuts(choices) {
         const list = document.getElementById('bestCutsList');
         list.innerHTML = choices.map(c => `<li>${c}</li>`).join('');
     }
 
+    function updateBraPreview() {
+        const band = document.getElementById('pBraBand').value;
+        const cup = document.getElementById('pBraCup').value;
+        const preview = document.getElementById('pBraPreview');
+        if (band && cup) {
+            preview.textContent = `· wybrano ${band}${cup}`;
+        } else if (band || cup) {
+            preview.textContent = '· wybierz oba pola';
+        } else {
+            preview.textContent = '· pomaga przy górach i sukienkach';
+        }
+    }
+
+    document.getElementById('pBraBand').addEventListener('change', updateBraPreview);
+    document.getElementById('pBraCup').addEventListener('change', updateBraPreview);
+
     async function loadProfile() {
         const res = await apiFetch('/api/profile');
         const data = await res.json();
         document.getElementById('pHeight').value = data.heightCm || '';
         document.getElementById('pBodyType').value = data.bodyType || 'UNKNOWN';
+        document.getElementById('pBraBand').value = data.braBandEu ? String(data.braBandEu) : '';
+        document.getElementById('pBraCup').value = data.braCup || '';
+        updateBraPreview();
         renderBestCuts(data.bestClothingChoices || []);
     }
 
     document.getElementById('profileForm').addEventListener('submit', async (e) => {
         e.preventDefault();
         const heightVal = document.getElementById('pHeight').value;
+        const braBandVal = document.getElementById('pBraBand').value;
+        const braCupVal = document.getElementById('pBraCup').value;
+        const status = document.getElementById('profileSaved');
+
+        if ((braBandVal && !braCupVal) || (!braBandVal && braCupVal)) {
+            status.textContent = 'Wybierz zarówno obwód, jak i miseczkę (lub wyczyść oba pola).';
+            return;
+        }
+
         const res = await apiFetch('/api/profile', {
             method: 'PUT',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
                 heightCm: heightVal ? parseInt(heightVal, 10) : null,
-                bodyType: document.getElementById('pBodyType').value
+                bodyType: document.getElementById('pBodyType').value,
+                braBandEu: (genderMode === 'WOMEN' && braBandVal) ? parseInt(braBandVal, 10) : null,
+                braCup: (genderMode === 'WOMEN' && braCupVal) ? braCupVal : null
             })
         });
         const data = await res.json();
+        if (!res.ok) {
+            status.textContent = data.error || 'Nie udało się zapisać profilu.';
+            return;
+        }
         renderBestCuts(data.bestClothingChoices || []);
-        const status = document.getElementById('profileSaved');
-        status.textContent = 'Zapisano!';
+        status.textContent = '✓ Zapisano profil!';
         setTimeout(() => { status.textContent = ''; }, 2000);
     });
+
+    function renderDnaStrip(items) {
+        document.getElementById('navWardrobe').textContent = `Moja szafa (${items.length})`;
+        const chips = document.getElementById('dnaChips');
+        const sub = document.getElementById('dnaSubtitle');
+        if (!items.length) {
+            sub.textContent = 'Brak bazy odniesienia — załaduj przykład lub dodaj ulubione ubranie.';
+            chips.innerHTML = '';
+            return;
+        }
+        sub.textContent = 'Twoja baza odniesienia:';
+        chips.innerHTML = items.slice(0, 4).map(item => {
+            const isPerfect = item.fitFeedback === 'PERFECT';
+            const fbText = feedbackLabels[item.fitFeedback] || item.fitFeedback;
+            return `<span class="dna-chip"><span class="dna-dot ${isPerfect ? '' : 'warn'}"></span>${item.brand} · ${sizeLabels[item.size] || item.size} (${fbText})</span>`;
+        }).join('') + (items.length > 4 ? `<span class="dna-chip">+${items.length - 4} więcej</span>` : '');
+    }
 
     function renderWardrobeCoverage(items) {
         const box = document.getElementById('wardrobeCoverage');
@@ -1275,12 +1729,13 @@
     async function loadWardrobe() {
         const res = await apiFetch('/api/wardrobe');
         const items = await res.json();
+        renderDnaStrip(items);
         renderWardrobeCoverage(items);
         const container = document.getElementById('wardrobeList');
         container.innerHTML = items.length ? '' : `
-            <div style="text-align:center; padding: 10px 0;">
-                <p class="muted" style="margin: 0 0 8px;">Brak ubrań w szafie. Użyj skanera wyżej lub dodaj przykładowe ubrania:</p>
-                <button type="button" class="secondary" onclick="seedDemoWardrobe(false)">+ Załaduj przykładową szafę (1 klik)</button>
+            <div style="text-align:center; padding: 16px 0;">
+                <p class="muted" style="margin: 0 0 10px;">Brak ubrań w szafie. Użyj formularza obok lub załaduj przykładową szafę:</p>
+                <button type="button" class="secondary" onclick="seedDemoWardrobe()">+ Załaduj przykładową szafę (1 klik)</button>
             </div>
         `;
         items.forEach(item => {
@@ -1326,6 +1781,9 @@
     async function loadHistory() {
         const res = await apiFetch('/api/recommendations/history');
         const items = await res.json();
+        if (items.length > 0) {
+            lastRecommendationId = items[0].id;
+        }
         const container = document.getElementById('historyList');
         container.innerHTML = items.length ? '' : '<p class="muted">Brak zapisanych rekomendacji.</p>';
         items.forEach(item => {
@@ -1335,7 +1793,7 @@
             div.innerHTML = `
                 <span>
                     <strong>${item.targetBrand}</strong> — ${item.targetName}
-                    → <strong>${sizeLabels[item.recommendedSize] || item.recommendedSize}</strong> (${item.confidencePercent}% · ${confidenceLabels[item.confidenceLevel] || item.confidenceLevel})${outcome}
+                    → <strong>${sizeLabels[item.recommendedSize] || item.recommendedSize}</strong> (${item.confidencePercent}%)${outcome}
                 </span>
                 <span>
                     <button class="secondary outcome-btn ${item.actualOutcome === 'PASUJE' ? 'active' : ''}" onclick="markOutcome(${item.id}, 'PASUJE')">Pasuje ✓</button>
@@ -1355,6 +1813,16 @@
             body: JSON.stringify({ outcome })
         });
         loadHistory();
+    }
+
+    async function confirmLatestFit(btn) {
+        if (!lastRecommendationId) {
+            switchView('HISTORY');
+            return;
+        }
+        await markOutcome(lastRecommendationId, 'PASUJE');
+        btn.textContent = '✓ Potwierdzono: Pasuje!';
+        btn.disabled = true;
     }
 
     document.getElementById('wardrobeForm').addEventListener('submit', async (e) => {
@@ -1386,12 +1854,23 @@
         window._wardrobeToastTimer = setTimeout(() => toast.classList.add('hidden'), 2800);
     });
 
+    function buildFitRadarData(prod, rec) {
+        const isOversize = prod.cut === 'OVERSIZE' || prod.silhouette === 'OVERSIZE';
+        const isSlim = prod.cut === 'SLIM' || prod.silhouette === 'FITTED_PENCIL';
+        const shoulders = { label: 'Ramiona', pct: isOversize ? 58 : 50, text: isOversize ? 'Lekki luz' : 'Idealnie', warn: isOversize };
+        const waist = { label: 'Talia', pct: isOversize ? 66 : (isSlim ? 42 : 50), text: isOversize ? 'Lekko luźna' : (isSlim ? 'Dopasowana' : 'W sam raz'), warn: isOversize || isSlim };
+        const lengthNote = (rec.lengthAdvice || '').toLowerCase();
+        let lenPct = 50, lenText = 'W sam raz', lenWarn = false;
+        if (lengthNote.includes('krót')) { lenPct = 34; lenText = 'Może być krótsza'; lenWarn = true; }
+        else if (lengthNote.includes('dłuż')) { lenPct = 66; lenText = 'Nieco dłuższa'; lenWarn = true; }
+        return [shoulders, waist, { label: 'Długość', pct: lenPct, text: lenText, warn: lenWarn }];
+    }
+
     document.getElementById('recommendForm').addEventListener('submit', async (e) => {
         e.preventDefault();
         const errorBox = document.getElementById('recommendError');
         const resultBox = document.getElementById('recommendResult');
         errorBox.textContent = '';
-        resultBox.innerHTML = '';
 
         let payload;
         if (activeMode === 'AI') {
@@ -1400,13 +1879,10 @@
                 errorBox.textContent = 'Wklej opis produktu ze sklepu przed sprawdzeniem rozmiaru.';
                 return;
             }
-            payload = {
-                rawDescription,
-                preference: document.getElementById('preference').value
-            };
+            payload = { rawDescription, preference: document.getElementById('preference').value };
         } else if (activeMode === 'VISION') {
             if (!analyzedTargetFromVision) {
-                errorBox.textContent = 'Najpierw wybierz zrzut ekranu produktu (albo przełącz na zakładkę „Wklej opis” / „Ręcznie”).';
+                errorBox.textContent = 'Najpierw wybierz zrzut ekranu produktu (albo kliknij gotowy przykład poniżej).';
                 return;
             }
             payload = {
@@ -1448,49 +1924,64 @@
         const rec = data.recommendation;
         const prod = data.analyzedProduct;
         const sizeLabel = sizeLabels[rec.recommendedSize] || rec.recommendedSize;
-        const altBlock = rec.alternativeFitDescription
-            ? `<div class="fit-option alt">${rec.alternativeFitDescription}</div>`
-            : '';
-        const styleBlock = rec.styleMatchAdvice
-            ? `<div class="fit-option advice"><strong>Dopasowanie fasonu:</strong> ${rec.styleMatchAdvice}</div>`
-            : '';
-        const lengthBlock = rec.lengthAdvice
-            ? `<div class="fit-option advice"><strong>Długość i wzrost:</strong> ${rec.lengthAdvice}</div>`
-            : '';
-        const notes = rec.riskNotes.length
+        const radarRows = buildFitRadarData(prod, rec).map(r => `
+            <div class="radar-row">
+                <span class="radar-label">${r.label}</span>
+                <div class="radar-track"><div class="radar-dot ${r.warn ? 'warn' : ''}" style="left: ${r.pct}%;"></div></div>
+                <span class="radar-val ${r.warn ? 'warn' : ''}">${r.text}</span>
+            </div>
+        `).join('');
+
+        const extraParts = [];
+        if (rec.alternativeFitDescription) extraParts.push(rec.alternativeFitDescription);
+        if (rec.styleMatchAdvice) extraParts.push(`<strong>Fason:</strong> ${rec.styleMatchAdvice}`);
+        if (rec.lengthAdvice) extraParts.push(`<strong>Długość:</strong> ${rec.lengthAdvice}`);
+        const notesHtml = rec.riskNotes && rec.riskNotes.length
             ? `<ul>${rec.riskNotes.map(n => `<li>${n}</li>`).join('')}</ul>`
             : '';
 
         resultBox.innerHTML = `
-            <div class="result-box">
-                <div>
-                    <span class="size-big">${sizeLabel}</span>
-                    <span class="badge ${rec.confidenceLevel}">${rec.confidencePercent}% · ${confidenceLabels[rec.confidenceLevel] || rec.confidenceLevel}</span>
+            <div>
+                <div class="verdict-top">
+                    <div>
+                        <div class="verdict-eyebrow">2. Twój werdykt AI</div>
+                        <h2 class="verdict-product">${prod.brand} · ${prod.name || categoryLabels[prod.category] || prod.category}</h2>
+                        <div class="verdict-meta">${categoryLabels[prod.category] || prod.category} · krój ${cutLabels[prod.cut] || prod.cut} · ${stretchLabels[prod.stretch] || prod.stretch}</div>
+                    </div>
+                    <span class="confidence-pill ${rec.confidenceLevel}">✓ ${rec.confidencePercent}% pewności</span>
                 </div>
-                <div class="fit-scale-bar">
-                    <span>Za ciasne</span>
-                    <span class="fit-scale-pill">● ${sizeLabel} (Optymalny)</span>
-                    <span>Za luźne</span>
+
+                <div class="size-centerpiece">
+                    <div class="size-bracket">
+                        <span class="size-hero">${sizeLabel}</span>
+                    </div>
+                    <div class="size-caption">Rekomendowany rozmiar dla Twojej sylwetki</div>
                 </div>
-                <p class="muted">
-                    ${prod.brand} · ${categoryLabels[prod.category] || prod.category} · krój ${cutLabels[prod.cut] || prod.cut} · ${stretchLabels[prod.stretch] || prod.stretch}
-                </p>
-                <div class="fit-compare">
-                    <div class="fit-option primary">${rec.primaryFitDescription}</div>
-                    ${altBlock}
-                    ${styleBlock}
-                    ${lengthBlock}
+
+                <div class="radar-box">
+                    <div class="radar-title">Radar dopasowania</div>
+                    ${radarRows}
                 </div>
-                ${notes}
+
+                <div class="why-box">
+                    <strong>✨ Dlaczego ${sizeLabel}?</strong>
+                    ${rec.primaryFitDescription}
+                    ${(extraParts.length || notesHtml) ? `<div class="why-extra">${extraParts.join('<br>')}${notesHtml}</div>` : ''}
+                </div>
+            </div>
+
+            <div class="verdict-actions">
+                <button type="button" class="mirror-btn-ghost" onclick="switchView('HISTORY')">Zobacz w historii</button>
+                <button type="button" class="mirror-btn-primary" onclick="confirmLatestFit(this)">✓ Kupiłem · Potwierdź fit</button>
             </div>
         `;
-        loadHistory();
+        await loadHistory();
     });
 
     const CUSTOM_BRAND_VALUE = '__CUSTOM__';
     const CUSTOM_BRANDS_KEY = 'wardrobeCustomBrands';
     const FALLBACK_BRANDS = [
-        'Bershka', 'Cropp', 'H&M', 'House', 'Mango', 'Massimo Dutti',
+        'Bershka', 'COS', 'Cropp', 'H&M', 'House', "Levi's", 'Mango', 'Massimo Dutti',
         'Medicine', 'Mohito', 'Pull&Bear', 'Reserved', 'Sinsay', 'Stradivarius', 'Zara'
     ];
     let baseBrands = [...FALLBACK_BRANDS];
@@ -1562,9 +2053,7 @@
                 body: JSON.stringify({ rawText })
             });
             const data = await res.json();
-            if (!res.ok) {
-                throw new Error(data.error || 'Nie udało się zaimportować');
-            }
+            if (!res.ok) throw new Error(data.error || 'Nie udało się zaimportować');
             document.getElementById('wardrobeImportText').value = '';
             statusBox.innerHTML = `<strong>✓ Zaimportowano ${data.length} ${data.length === 1 ? 'ubranie' : 'ubrania/ubrań'} do szafy.</strong>`;
             await loadWardrobe();
@@ -1577,9 +2066,7 @@
         try {
             const parsed = JSON.parse(localStorage.getItem(CUSTOM_BRANDS_KEY) || '[]');
             return Array.isArray(parsed) ? parsed : [];
-        } catch (_) {
-            return [];
-        }
+        } catch (_) { return []; }
     }
 
     function mergeBrands(primary, custom) {
@@ -1589,10 +2076,7 @@
             const trimmed = (b || '').trim();
             if (!trimmed) return;
             const key = trimmed.toLowerCase();
-            if (!seen.has(key)) {
-                seen.add(key);
-                merged.push(trimmed);
-            }
+            if (!seen.has(key)) { seen.add(key); merged.push(trimmed); }
         });
         return merged.sort((a, b) => a.localeCompare(b, 'pl', { sensitivity: 'base' }));
     }
@@ -1600,14 +2084,13 @@
     function saveCustomBrand(brand) {
         const trimmed = (brand || '').trim();
         if (!trimmed) return;
-        const existsInBase = baseBrands.some(b => b.toLowerCase() === trimmed.toLowerCase());
-        if (existsInBase) return;
+        if (baseBrands.some(b => b.toLowerCase() === trimmed.toLowerCase())) return;
         const custom = getCustomBrands();
         if (!custom.some(b => b.toLowerCase() === trimmed.toLowerCase())) {
             custom.push(trimmed);
             localStorage.setItem(CUSTOM_BRANDS_KEY, JSON.stringify(custom));
             const allBrands = mergeBrands(baseBrands, custom);
-            const currentTargetBrand = getBrandValue('tBrandSelect', 'tBrandCustom') || 'Mohito';
+            const currentTargetBrand = getBrandValue('tBrandSelect', 'tBrandCustom') || 'Zara';
             populateBrandSelect('wBrandSelect', 'wBrandCustom', allBrands, '');
             populateBrandSelect('tBrandSelect', 'tBrandCustom', allBrands, currentTargetBrand);
         }
@@ -1617,10 +2100,7 @@
         const badgeBox = document.getElementById('wBrandBadge');
         if (!badgeBox) return;
         const select = document.getElementById('wBrandSelect');
-        if (!select.value) {
-            badgeBox.innerHTML = '';
-            return;
-        }
+        if (!select.value) { badgeBox.innerHTML = ''; return; }
         if (select.value === CUSTOM_BRAND_VALUE) {
             badgeBox.innerHTML = '<span class="brand-badge custom">Użyjemy standardowej rozmiarówki</span>';
             return;
@@ -1638,14 +2118,8 @@
             const isCustom = select.value === CUSTOM_BRAND_VALUE;
             customInput.classList.toggle('hidden', !isCustom);
             customInput.required = isCustom && select.required;
-            if (isCustom) {
-                customInput.focus();
-            } else {
-                customInput.value = '';
-            }
-            if (selectId === 'wBrandSelect') {
-                updateBrandBadge();
-            }
+            if (isCustom) customInput.focus(); else customInput.value = '';
+            if (selectId === 'wBrandSelect') updateBrandBadge();
         });
     }
 
@@ -1670,18 +2144,12 @@
         customOpt.value = CUSTOM_BRAND_VALUE;
         customOpt.textContent = '+ Dodaj swoją markę...';
         select.appendChild(customOpt);
-
-        if (defaultValue) {
-            setBrandValue(selectId, customInputId, defaultValue);
-        }
+        if (defaultValue) setBrandValue(selectId, customInputId, defaultValue);
     }
 
     function getBrandValue(selectId, customInputId) {
         const select = document.getElementById(selectId);
-        if (select.value === CUSTOM_BRAND_VALUE) {
-            return document.getElementById(customInputId).value.trim();
-        }
-        return select.value;
+        return select.value === CUSTOM_BRAND_VALUE ? document.getElementById(customInputId).value.trim() : select.value;
     }
 
     function setBrandValue(selectId, customInputId, brand) {
@@ -1692,9 +2160,7 @@
             customInput.classList.add('hidden');
             customInput.required = false;
             customInput.value = '';
-            if (selectId === 'wBrandSelect') {
-                updateBrandBadge();
-            }
+            if (selectId === 'wBrandSelect') updateBrandBadge();
             return;
         }
         const normalized = brand.trim().toLowerCase();
@@ -1712,58 +2178,36 @@
             customInput.required = select.required;
             customInput.value = brand;
         }
-        if (selectId === 'wBrandSelect') {
-            updateBrandBadge();
-        }
+        if (selectId === 'wBrandSelect') updateBrandBadge();
     }
 
     async function loadBrands() {
         baseBrands = [...FALLBACK_BRANDS];
         try {
-            const [brandsRes, offsetsRes] = await Promise.all([
-                apiFetch('/api/brands'),
-                apiFetch('/api/brands/offsets')
-            ]);
+            const [brandsRes, offsetsRes] = await Promise.all([apiFetch('/api/brands'), apiFetch('/api/brands/offsets')]);
             if (brandsRes.ok) {
                 const data = await brandsRes.json();
-                if (Array.isArray(data) && data.length > 0) {
-                    baseBrands = data;
-                }
+                if (Array.isArray(data) && data.length > 0) baseBrands = data;
             }
-            if (offsetsRes.ok) {
-                brandOffsets = await offsetsRes.json();
-            }
-        } catch (_) {
-            // Fallback to built-in list when offline
-        }
+            if (offsetsRes.ok) brandOffsets = await offsetsRes.json();
+        } catch (_) {}
         const allBrands = mergeBrands(baseBrands, getCustomBrands());
         populateBrandSelect('wBrandSelect', 'wBrandCustom', allBrands, '');
-        populateBrandSelect('tBrandSelect', 'tBrandCustom', allBrands, 'Mohito');
+        populateBrandSelect('tBrandSelect', 'tBrandCustom', allBrands, 'Zara');
     }
 
     function selectSizePill(size) {
-        const input = document.getElementById('wSize');
-        input.value = size;
-        document.querySelectorAll('#wSizePills .size-pill').forEach(btn => {
-            btn.classList.toggle('active', btn.dataset.size === size);
-        });
+        document.getElementById('wSize').value = size;
+        document.querySelectorAll('#wSizePills .size-pill').forEach(btn => btn.classList.toggle('active', btn.dataset.size === size));
     }
-
-    document.querySelectorAll('#wSizePills .size-pill').forEach(btn => {
-        btn.addEventListener('click', () => selectSizePill(btn.dataset.size));
-    });
+    document.querySelectorAll('#wSizePills .size-pill').forEach(btn => btn.addEventListener('click', () => selectSizePill(btn.dataset.size)));
 
     function selectFeedbackPill(feedback) {
         document.getElementById('wFeedback').value = feedback;
-        document.querySelectorAll('#wFeedbackPills .feedback-pill').forEach(btn => {
-            btn.classList.toggle('active', btn.dataset.feedback === feedback);
-        });
+        document.querySelectorAll('#wFeedbackPills .feedback-pill').forEach(btn => btn.classList.toggle('active', btn.dataset.feedback === feedback));
         toggleFitAreaVisibility();
     }
-
-    document.querySelectorAll('#wFeedbackPills .feedback-pill').forEach(btn => {
-        btn.addEventListener('click', () => selectFeedbackPill(btn.dataset.feedback));
-    });
+    document.querySelectorAll('#wFeedbackPills .feedback-pill').forEach(btn => btn.addEventListener('click', () => selectFeedbackPill(btn.dataset.feedback)));
 
     function toggleFitAreaVisibility() {
         const feedback = document.getElementById('wFeedback').value;
@@ -1786,9 +2230,7 @@
             opt.textContent = o.label;
             select.appendChild(opt);
         });
-        if (options.some(o => o.value === current)) {
-            select.value = current;
-        }
+        if (options.some(o => o.value === current)) select.value = current;
     }
 
     function setGenderMode(mode) {
@@ -1805,6 +2247,10 @@
         const catOptions = CATEGORY_OPTIONS_BY_GENDER[genderMode];
         populateCategorySelect('wCategory', catOptions);
         populateCategorySelect('tCategory', catOptions);
+        renderQuickExamples();
+
+        document.getElementById('braSizeGroup').classList.toggle('hidden', genderMode === 'MEN');
+
         if (genderMode === 'MEN') {
             categoryLabels.TOP = 'T-shirt / Koszula';
             categoryLabels.TROUSERS = 'Spodnie / Jeansy';
@@ -1899,9 +2345,7 @@
         document.documentElement.setAttribute('data-theme', isDark ? 'dark' : 'light');
         localStorage.setItem('wardrobeTheme', isDark ? 'dark' : 'light');
         const btn = document.getElementById('themeToggleBtn');
-        if (btn) {
-            btn.textContent = isDark ? '☀️ Jasny' : '🌙 Ciemny';
-        }
+        if (btn) btn.textContent = isDark ? '☀️' : '🌙';
     }
 
     function toggleTheme() {

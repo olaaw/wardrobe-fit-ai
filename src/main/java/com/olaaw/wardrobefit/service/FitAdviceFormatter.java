@@ -63,6 +63,11 @@ final class FitAdviceFormatter {
             }
         }
 
+        if (profile.braSize() != null && profile.braSize().cup().isFullBust()) {
+            suggestions.add("Przy miseczce " + profile.braSize().cup().name() + " (" + profile.braSize().formatted()
+                    + ") świetnie sprawdzają się dekolty V-neck, fasony kopertowe oraz koszule i marynarki z min. 2% elastanu.");
+        }
+
         if (profile.heightCm() != null) {
             if (profile.heightCm() < 162) {
                 suggestions.add("Przy wzroście " + profile.heightCm() + " cm szukaj długości mini/midi (maxi często wymagają skrócenia) oraz spodni typu ankle / 7/8.");
@@ -187,7 +192,8 @@ final class FitAdviceFormatter {
             List<ReferenceGarment> wardrobe,
             List<ReferenceGarment> historySignals,
             TargetProduct target,
-            String tightAreaHint
+            String tightAreaHint,
+            UserProfile profile
     ) {
         List<String> notes = new ArrayList<>();
 
@@ -211,10 +217,28 @@ final class FitAdviceFormatter {
         GarmentCategory.BodyZone targetZone = target.category().getBodyZone();
         if (targetZone == GarmentCategory.BodyZone.UPPER
                 && wardrobe.stream().noneMatch(g -> g.category().getBodyZone() != GarmentCategory.BodyZone.LOWER)) {
-            notes.add("W szafie masz na razie tylko dół (spodnie/spódnice) — wynik dla góry może być mniej dokładny.");
+            if (profile != null && profile.braSize() != null) {
+                notes.add("W szafie masz tylko dół — wynik dla góry został wsparty Twoim rozmiarem biustonosza ("
+                        + profile.braSize().formatted() + ").");
+            } else {
+                notes.add("W szafie masz na razie tylko dół (spodnie/spódnice) — wynik dla góry może być mniej dokładny.");
+            }
         } else if (targetZone == GarmentCategory.BodyZone.LOWER
                 && wardrobe.stream().noneMatch(g -> g.category().getBodyZone() != GarmentCategory.BodyZone.UPPER)) {
             notes.add("W szafie masz na razie tylko górę (bluzki/marynarki) — wynik dla dołu może być mniej dokładny.");
+        }
+
+        if (profile != null
+                && profile.braSize() != null
+                && profile.braSize().cup().isFullBust()
+                && targetZone != GarmentCategory.BodyZone.LOWER
+                && target.stretch() != FabricStretch.HIGH
+                && (target.cut() == GarmentCut.SLIM
+                || target.silhouette() == GarmentSilhouette.FITTED_PENCIL
+                || target.stretch() == FabricStretch.NONE)) {
+            String reason = target.stretch() == FabricStretch.NONE ? "braku elastanu" : "dopasowanym fasonie";
+            notes.add("Przy miseczce " + profile.braSize().cup().name() + " i " + reason
+                    + " zwróć uwagę na zapas w biuście (ryzyko opięcia lub rozchodzenia się zapięcia).");
         }
 
         if (wardrobe.size() + historySignals.size() < 3) {

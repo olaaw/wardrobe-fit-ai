@@ -1,6 +1,8 @@
 package com.olaaw.wardrobefit.service;
 
 import com.olaaw.wardrobefit.model.BodyType;
+import com.olaaw.wardrobefit.model.BraCup;
+import com.olaaw.wardrobefit.model.BraSize;
 import com.olaaw.wardrobefit.model.ConfidenceLevel;
 import com.olaaw.wardrobefit.model.FabricStretch;
 import com.olaaw.wardrobefit.model.FitArea;
@@ -185,5 +187,43 @@ class FitRecommendationEngineTest {
         assertEquals(StandardSize.S, engine.recommend(wardrobe, FitPreference.REGULAR, blazer).recommendedSize());
         assertEquals(StandardSize.M, engine.recommend(wardrobe, FitPreference.REGULAR, trousers).recommendedSize());
         assertEquals(StandardSize.M, engine.recommend(wardrobe, FitPreference.REGULAR, pencilDress).recommendedSize());
+    }
+
+    @Test
+    void usesBraSizeToSupportUpperBodyPredictionWhenWardrobeHasOnlyLowerItems() {
+        List<ReferenceGarment> wardrobe = List.of(
+                new ReferenceGarment("Mohito", GarmentCategory.TROUSERS, StandardSize.L, FitFeedback.PERFECT)
+        );
+        UserProfile profile = new UserProfile(165, BodyType.PEAR, new BraSize(70, BraCup.B));
+        TargetProduct top = new TargetProduct(
+                "Mohito", "Bluzka regular", GarmentCategory.TOP, GarmentCut.REGULAR, FabricStretch.LOW
+        );
+
+        FitRecommendation result = engine.recommend(wardrobe, List.of(), profile, FitPreference.REGULAR, top);
+
+        assertEquals(StandardSize.S, result.recommendedSize());
+        assertTrue(result.riskNotes().stream().anyMatch(n -> n.contains("70B")));
+    }
+
+    @Test
+    void addsBustRiskNoteAndSizesUpForVeryFullBustOnRigidSlimBlazer() {
+        List<ReferenceGarment> wardrobe = List.of(
+                new ReferenceGarment("Mohito", GarmentCategory.TOP, StandardSize.M, FitFeedback.PERFECT),
+                new ReferenceGarment("Reserved", GarmentCategory.BLAZER, StandardSize.M, FitFeedback.PERFECT)
+        );
+        UserProfile profile = new UserProfile(168, BodyType.HOURGLASS, new BraSize(75, BraCup.F));
+        TargetProduct rigidBlazer = new TargetProduct(
+                "Mohito", "Marynarka taliowana", GarmentCategory.BLAZER, GarmentCut.SLIM, FabricStretch.NONE
+        );
+        TargetProduct trousers = new TargetProduct(
+                "Mohito", "Spodnie", GarmentCategory.TROUSERS, GarmentCut.SLIM, FabricStretch.NONE
+        );
+
+        FitRecommendation blazerRec = engine.recommend(wardrobe, List.of(), profile, FitPreference.REGULAR, rigidBlazer);
+        FitRecommendation trousersRec = engine.recommend(wardrobe, List.of(), profile, FitPreference.REGULAR, trousers);
+
+        assertEquals(StandardSize.L, blazerRec.recommendedSize());
+        assertTrue(blazerRec.riskNotes().stream().anyMatch(n -> n.contains("miseczce F")));
+        assertFalse(trousersRec.riskNotes().stream().anyMatch(n -> n.contains("miseczce F")));
     }
 }

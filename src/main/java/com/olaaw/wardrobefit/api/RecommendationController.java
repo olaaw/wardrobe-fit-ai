@@ -21,6 +21,7 @@ import com.olaaw.wardrobefit.persistence.WardrobeItemRepository;
 import com.olaaw.wardrobefit.service.FitRecommendationEngine;
 import jakarta.persistence.EntityNotFoundException;
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.NotNull;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -63,6 +64,54 @@ public class RecommendationController {
             @RequestBody RecommendationRequest request
     ) {
         String visitorId = VisitorContext.resolveVisitorId(visitorHeader);
+        return evaluateRecommendation(visitorId, request, true);
+    }
+
+    @PostMapping("/compare")
+    public CompareProductsResponse compare(
+            @RequestHeader(value = VisitorContext.HEADER_NAME, required = false) String visitorHeader,
+            @Valid @RequestBody CompareProductsRequest request
+    ) {
+        String visitorId = VisitorContext.resolveVisitorId(visitorHeader);
+        RecommendationResponse optionA = evaluateRecommendation(visitorId, request.productA(), false);
+        RecommendationResponse optionB = evaluateRecommendation(visitorId, request.productB(), false);
+
+        int scoreA = scoreForComparison(optionA.recommendation());
+        int scoreB = scoreForComparison(optionB.recommendation());
+
+        String winner;
+        String summary;
+        if (scoreA > scoreB) {
+            winner = "A";
+            summary = "Wygrywa Opcja A (" + optionA.analyzedProduct().brand() + " · "
+                    + optionA.recommendation().recommendedSize().displayLabel()
+                    + ") — mniejsze ryzyko zwrotu (" + optionA.recommendation().confidencePercent()
+                    + "% vs " + optionB.recommendation().confidencePercent() + "%).";
+        } else if (scoreB > scoreA) {
+            winner = "B";
+            summary = "Wygrywa Opcja B (" + optionB.analyzedProduct().brand() + " · "
+                    + optionB.recommendation().recommendedSize().displayLabel()
+                    + ") — mniejsze ryzyko zwrotu (" + optionB.recommendation().confidencePercent()
+                    + "% vs " + optionA.recommendation().confidencePercent() + "%).";
+        } else {
+            winner = "TIE";
+            summary = "Remis — oba produkty mają bardzo podobny poziom dopasowania i ryzyka.";
+        }
+
+        return new CompareProductsResponse(optionA, optionB, winner, summary);
+    }
+
+    private int scoreForComparison(FitRecommendation rec) {
+        return rec.decisionVerdict().getSafetyScore() * 1000
+                + rec.confidencePercent() * 10
+                - rec.riskNotes().size();
+    }
+
+    private RecommendationResponse evaluateRecommendation(
+            String visitorId,
+            RecommendationRequest request,
+            boolean saveHistory
+    ) {
         List<ReferenceGarment> wardrobe = wardrobeRepository.findAllByVisitorIdOrderByCreatedAtDesc(visitorId)
                 .stream()
                 .map(WardrobeItemEntity::toDomain)
@@ -87,24 +136,42 @@ public class RecommendationController {
 
         FitRecommendation recommendation = engine.recommend(wardrobe, learnedHistory, userProfile, preference, target);
 
-        RecommendationHistoryEntity saved = historyRepository.save(new RecommendationHistoryEntity(
-                visitorId,
-                target.brand(),
-                target.name(),
-                target.category(),
-                target.cut(),
-                target.stretch(),
-                recommendation.recommendedSize(),
-                recommendation.alternativeSize(),
-                recommendation.confidencePercent(),
-                recommendation.confidenceLevel()
-        ));
+        Long historyId = null;
+        if (saveHistory) {
+            RecommendationHistoryEntity saved = historyRepository.save(new RecommendationHistoryEntity(
+                    visitorId,
+                    target.brand(),
+                    target.name(),
+                    target.category(),
+                    target.cut(),
+                    target.stretch(),
+                    recommendation.recommendedSize(),
+                    recommendation.alternativeSize(),
+                    recommendation.confidencePercent(),
+                    recommendation.confidenceLevel()
+            ));
+            historyId = saved.getId();
+        }
 
         String parserMode = (descriptionParser instanceof SmartProductDescriptionParser smart && smart.isAiEnabled())
                 ? "AI_LLM"
                 : "RULE_BASED";
 
-        return new RecommendationResponse(saved.getId(), target, recommendation, parserMode);
+        return new RecommendationResponse(historyId, target, recommendation, parserMode);
+    }
+
+    public record CompareProductsRequest(
+            @NotNull(message = "Produkt A jest wymagany") RecommendationRequest productA,
+            @NotNull(message = "Produkt B jest wymagany") RecommendationRequest productB
+    ) {
+    }
+
+    public record CompareProductsResponse(
+            RecommendationResponse optionA,
+            RecommendationResponse optionB,
+            String winner,
+            String summary
+    ) {
     }
 
     @GetMapping("/history")

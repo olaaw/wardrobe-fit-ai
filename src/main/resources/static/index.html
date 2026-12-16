@@ -1020,6 +1020,7 @@
                 <button type="button" id="tabVision" class="tab-btn active">Zrzut ekranu (AI)</button>
                 <button type="button" id="tabAi" class="tab-btn">Wklej opis (AI)</button>
                 <button type="button" id="tabManual" class="tab-btn">Ręcznie</button>
+                <button type="button" id="tabCompare" class="tab-btn">Porównaj A vs B</button>
             </div>
 
             <form id="recommendForm">
@@ -1044,6 +1045,13 @@
                 <div id="aiFields" class="hidden">
                     <label>Opis produktu ze sklepu</label>
                     <textarea id="rawDescription" rows="4" placeholder="np. Mohito sukienka rozkloszowana, 98% bawełna, 2% elastan, modelka ma 176 cm i nosi S"></textarea>
+                </div>
+
+                <div id="compareFields" class="hidden">
+                    <label>Produkt A (opis ze sklepu)</label>
+                    <textarea id="compareDescA" rows="2" placeholder="np. Zara marynarka slim fit, 100% len"></textarea>
+                    <label style="margin-top:8px;">Produkt B (opis ze sklepu)</label>
+                    <textarea id="compareDescB" rows="2" placeholder="np. Mango marynarka regular, 97% bawełna, 3% elastan"></textarea>
                 </div>
 
                 <div id="manualFields" class="hidden">
@@ -1470,32 +1478,27 @@
     const tabVision = document.getElementById('tabVision');
     const tabAi = document.getElementById('tabAi');
     const tabManual = document.getElementById('tabManual');
+    const tabCompare = document.getElementById('tabCompare');
     const visionFields = document.getElementById('visionFields');
     const aiFields = document.getElementById('aiFields');
     const manualFields = document.getElementById('manualFields');
+    const compareFields = document.getElementById('compareFields');
 
     function setTab(mode) {
         activeMode = mode;
         document.getElementById('recommendError').textContent = '';
-        [tabVision, tabAi, tabManual].forEach(b => b.classList.remove('active'));
-        [visionFields, aiFields, manualFields].forEach(f => f.classList.add('hidden'));
+        [tabVision, tabAi, tabManual, tabCompare].forEach(b => b.classList.remove('active'));
+        [visionFields, aiFields, manualFields, compareFields].forEach(f => f.classList.add('hidden'));
         if (mode === 'VISION') {
             tabVision.classList.add('active');
             visionFields.classList.remove('hidden');
         } else if (mode === 'AI') {
             tabAi.classList.add('active');
             aiFields.classList.remove('hidden');
+        } else if (mode === 'COMPARE') {
+            tabCompare.classList.add('active');
+            compareFields.classList.remove('hidden');
         } else {
-            trouserFitLabels.SKINNY = 'Skinny / Rurki';
-            trouserFitLabels.WIDE_LEG = 'Wide-leg / Palazzo';
-            populateCategorySelect('wTrouserFit', [
-                { value: 'STRAIGHT', label: 'Proste (Straight / Regular)' },
-                { value: 'SKINNY', label: 'Skinny / Rurki' },
-                { value: 'SLIM', label: 'Slim / Tapered' },
-                { value: 'MOM_CARROT', label: 'Mom fit / Carrot' },
-                { value: 'WIDE_LEG', label: 'Wide-leg / Palazzo' },
-                { value: 'CHINO_TAILORED', label: 'Chino / Garniturowe' }
-            ]);
             tabManual.classList.add('active');
             manualFields.classList.remove('hidden');
         }
@@ -1504,6 +1507,7 @@
     tabVision.addEventListener('click', () => setTab('VISION'));
     tabAi.addEventListener('click', () => setTab('AI'));
     tabManual.addEventListener('click', () => setTab('MANUAL'));
+    tabCompare.addEventListener('click', () => setTab('COMPARE'));
 
     async function analyzeImageFile(file, hint) {
         const formData = new FormData();
@@ -1635,6 +1639,42 @@
         await loadWardrobe();
         await loadHistory();
     });
+
+    function renderComparisonResult(resultBox, cmp) {
+        const verdictShort = {
+            BUY: 'BEZPIECZNY',
+            TRY_TWO_SIZES: 'NA GRANICY',
+            SKIP_HIGH_RISK: 'ODPUŚĆ'
+        };
+        const renderOpt = (label, opt, isWinner) => {
+            const rec = opt.recommendation;
+            const prod = opt.analyzedProduct;
+            const size = sizeLabels[rec.recommendedSize] || rec.recommendedSize;
+            const border = isWinner ? '1px solid #34D399' : '1px solid rgba(255,255,255,0.12)';
+            const badge = isWinner ? '<span style="color:#34D399; font-weight:800; font-size:0.74rem;">★ WYGRYWA</span>' : '';
+            return `
+                <div style="background:rgba(255,255,255,0.04); border:${border}; border-radius:12px; padding:14px; margin-bottom:10px;">
+                    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">
+                        <strong style="color:#F8FAFC;">Opcja ${label}: ${prod.brand} · ${prod.name || categoryLabels[prod.category]}</strong>
+                        ${badge}
+                    </div>
+                    <div style="font-size:0.86rem; color:#CBD5E1;">
+                        Rozmiar: <strong style="color:#fff;">${size}</strong> · Werdykt: <strong>${verdictShort[rec.decisionVerdict] || rec.decisionVerdict}</strong> · ${rec.confidencePercent}% pewności
+                    </div>
+                    <div style="font-size:0.8rem; color:#94A3B8; margin-top:4px;">${rec.verdictHeadline || rec.primaryFitDescription}</div>
+                </div>
+            `;
+        };
+
+        resultBox.innerHTML = `
+            <div>
+                <div class="verdict-eyebrow">Pojedynek A vs B</div>
+                <h2 class="verdict-product" style="margin:6px 0 12px;">${cmp.summary}</h2>
+                ${renderOpt('A', cmp.optionA, cmp.winner === 'A')}
+                ${renderOpt('B', cmp.optionB, cmp.winner === 'B')}
+            </div>
+        `;
+    }
 
     function resetVerdictCard() {
         document.getElementById('recommendResult').innerHTML = `
@@ -2004,6 +2044,31 @@
         const resultBox = document.getElementById('recommendResult');
         errorBox.textContent = '';
 
+        if (activeMode === 'COMPARE') {
+            const descA = document.getElementById('compareDescA').value.trim();
+            const descB = document.getElementById('compareDescB').value.trim();
+            if (!descA || !descB) {
+                errorBox.textContent = 'Wpisz opis obu produktów (A i B), aby je porównać.';
+                return;
+            }
+            const preference = document.getElementById('preference').value;
+            const res = await apiFetch('/api/recommendations/compare', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    productA: { rawDescription: descA, preference },
+                    productB: { rawDescription: descB, preference }
+                })
+            });
+            const cmp = await res.json();
+            if (!res.ok) {
+                errorBox.textContent = cmp.error || 'Nie udało się porównać produktów.';
+                return;
+            }
+            renderComparisonResult(resultBox, cmp);
+            return;
+        }
+
         let payload;
         if (activeMode === 'AI') {
             const rawDescription = document.getElementById('rawDescription').value.trim();
@@ -2082,8 +2147,19 @@
             ? `<ul>${rec.riskNotes.map(n => `<li>${n}</li>`).join('')}</ul>`
             : '';
 
+        const verdictColors = {
+            BUY: { bg: 'rgba(18, 183, 106, 0.16)', border: 'rgba(18, 183, 106, 0.45)', text: '#34D399', label: 'BEZPIECZNY ZAKUP' },
+            TRY_TWO_SIZES: { bg: 'rgba(245, 158, 11, 0.16)', border: 'rgba(245, 158, 11, 0.45)', text: '#FBBF24', label: 'NA GRANICY' },
+            SKIP_HIGH_RISK: { bg: 'rgba(239, 68, 68, 0.18)', border: 'rgba(239, 68, 68, 0.5)', text: '#F87171', label: 'RYZYKO ZWROTU — ODPUŚĆ' }
+        };
+        const vc = verdictColors[rec.decisionVerdict] || verdictColors.TRY_TWO_SIZES;
+
         resultBox.innerHTML = `
             <div>
+                <div style="background:${vc.bg}; border:1px solid ${vc.border}; border-radius:12px; padding:12px 14px; margin-bottom:16px;">
+                    <div style="font-size:0.72rem; font-weight:800; letter-spacing:0.06em; color:${vc.text}; text-transform:uppercase;">${vc.label}</div>
+                    <div style="font-size:0.96rem; font-weight:700; color:#F8FAFC; margin-top:2px;">${rec.verdictHeadline || ''}</div>
+                </div>
                 <div class="verdict-top">
                     <div>
                         <div class="verdict-eyebrow">2. Twój werdykt AI</div>
@@ -2119,6 +2195,42 @@
         `;
         await loadHistory();
     });
+
+    function renderComparisonResult(resultBox, cmp) {
+        const verdictShort = {
+            BUY: 'BEZPIECZNY',
+            TRY_TWO_SIZES: 'NA GRANICY',
+            SKIP_HIGH_RISK: 'ODPUŚĆ'
+        };
+        const renderOpt = (label, opt, isWinner) => {
+            const rec = opt.recommendation;
+            const prod = opt.analyzedProduct;
+            const size = sizeLabels[rec.recommendedSize] || rec.recommendedSize;
+            const border = isWinner ? '1px solid #34D399' : '1px solid rgba(255,255,255,0.12)';
+            const badge = isWinner ? '<span style="color:#34D399; font-weight:800; font-size:0.74rem;">★ WYGRYWA</span>' : '';
+            return `
+                <div style="background:rgba(255,255,255,0.04); border:${border}; border-radius:12px; padding:14px; margin-bottom:10px;">
+                    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">
+                        <strong style="color:#F8FAFC;">Opcja ${label}: ${prod.brand} · ${prod.name || categoryLabels[prod.category]}</strong>
+                        ${badge}
+                    </div>
+                    <div style="font-size:0.86rem; color:#CBD5E1;">
+                        Rozmiar: <strong style="color:#fff;">${size}</strong> · Werdykt: <strong>${verdictShort[rec.decisionVerdict] || rec.decisionVerdict}</strong> · ${rec.confidencePercent}% pewności
+                    </div>
+                    <div style="font-size:0.8rem; color:#94A3B8; margin-top:4px;">${rec.verdictHeadline || rec.primaryFitDescription}</div>
+                </div>
+            `;
+        };
+
+        resultBox.innerHTML = `
+            <div>
+                <div class="verdict-eyebrow">Pojedynek A vs B</div>
+                <h2 class="verdict-product" style="margin:6px 0 12px;">${cmp.summary}</h2>
+                ${renderOpt('A', cmp.optionA, cmp.winner === 'A')}
+                ${renderOpt('B', cmp.optionB, cmp.winner === 'B')}
+            </div>
+        `;
+    }
 
     const CUSTOM_BRAND_VALUE = '__CUSTOM__';
     const CUSTOM_BRANDS_KEY = 'wardrobeCustomBrands';

@@ -128,6 +128,12 @@ document.getElementById('checkBtn').addEventListener('click', async () => {
 
         const rec = data.recommendation;
         const sizeLabel = sizeLabels[rec.recommendedSize] || rec.recommendedSize;
+        const verdictLabels = {
+            BUY: 'BEZPIECZNY ZAKUP',
+            TRY_TWO_SIZES: 'NA GRANICY',
+            SKIP_HIGH_RISK: 'RYZYKO ZWROTU — ODPUŚĆ'
+        };
+        const verdictText = verdictLabels[rec.decisionVerdict] || '';
         const altBlock = rec.alternativeFitDescription
             ? `<p class="fit-note alt">${rec.alternativeFitDescription}</p>`
             : '';
@@ -147,8 +153,8 @@ document.getElementById('checkBtn').addEventListener('click', async () => {
                     <span class="size-big">${sizeLabel}</span>
                     <span class="badge ${rec.confidenceLevel}">${rec.confidencePercent}%</span>
                 </div>
-                <p class="muted">${data.analyzedProduct.brand} · ${data.analyzedProduct.category}</p>
-                <p class="fit-note primary">${rec.primaryFitDescription}</p>
+                <p class="muted">${data.analyzedProduct.brand} · ${data.analyzedProduct.category}${verdictText ? ` · <strong>${verdictText}</strong>` : ''}</p>
+                <p class="fit-note primary">${rec.verdictHeadline || rec.primaryFitDescription}</p>
                 ${altBlock}
                 ${styleBlock}
                 ${lengthBlock}

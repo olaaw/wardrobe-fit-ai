@@ -185,4 +185,40 @@ class WardrobeApiIntegrationTest {
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.trouserFit").doesNotExist());
     }
+
+    @Test
+    void comparesTwoProductsAndPicksSaferOption() throws Exception {
+        mockMvc.perform(post("/api/wardrobe")
+                        .header(VisitorContext.HEADER_NAME, "compare-test")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "brand": "Mohito",
+                                  "category": "DRESS",
+                                  "size": "M",
+                                  "fitFeedback": "PERFECT"
+                                }
+                                """))
+                .andExpect(status().isCreated());
+
+        mockMvc.perform(post("/api/recommendations/compare")
+                        .header(VisitorContext.HEADER_NAME, "compare-test")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "productA": {
+                                    "rawDescription": "LocalBrand sukienka slim fit, 100% len",
+                                    "preference": "REGULAR"
+                                  },
+                                  "productB": {
+                                    "rawDescription": "Mohito sukienka regular, 95% wiskoza, 5% elastan",
+                                    "preference": "REGULAR"
+                                  }
+                                }
+                                """))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.winner").value("B"))
+                .andExpect(jsonPath("$.optionA.recommendation.decisionVerdict").value("SKIP_HIGH_RISK"))
+                .andExpect(jsonPath("$.optionB.recommendation.recommendedSize").value("M"));
+    }
 }

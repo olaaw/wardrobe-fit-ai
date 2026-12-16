@@ -4,6 +4,7 @@ import com.olaaw.wardrobefit.model.BodyType;
 import com.olaaw.wardrobefit.model.ConfidenceLevel;
 import com.olaaw.wardrobefit.model.FabricStretch;
 import com.olaaw.wardrobefit.model.FitArea;
+import com.olaaw.wardrobefit.model.FitDecisionVerdict;
 import com.olaaw.wardrobefit.model.FitFeedback;
 import com.olaaw.wardrobefit.model.FitPreference;
 import com.olaaw.wardrobefit.model.FitRecommendation;
@@ -108,12 +109,18 @@ public class FitRecommendationEngine {
                 profile.heightCm(), target, profile.genderMode()
         );
         List<String> riskNotes = adviceFormatter.buildRiskNotes(wardrobe, historySignals, target, tightAreaHint, profile);
+        FitDecisionVerdict decisionVerdict = resolveDecisionVerdict(
+                wardrobe, profile, effectiveBodyType, target, alternativeSize, confidencePercent, confidenceLevel
+        );
+        String verdictHeadline = buildVerdictHeadline(decisionVerdict, recommendedSize, alternativeSize);
 
         return new FitRecommendation(
                 recommendedSize,
                 alternativeSize,
                 confidencePercent,
                 confidenceLevel,
+                decisionVerdict,
+                verdictHeadline,
                 primaryFitDescription,
                 alternativeFitDescription,
                 styleMatchAdvice,
@@ -131,6 +138,56 @@ public class FitRecommendationEngine {
         List<ReferenceGarment> items = wardrobe == null ? List.of() : wardrobe;
         BodyType effectiveBodyType = resolveEffectiveBodyType(profile.bodyType(), items);
         return adviceFormatter.suggestBestClothingChoices(effectiveBodyType, profile);
+    }
+
+    private FitDecisionVerdict resolveDecisionVerdict(
+            List<ReferenceGarment> wardrobe,
+            UserProfile profile,
+            BodyType effectiveBodyType,
+            TargetProduct target,
+            StandardSize alternativeSize,
+            int confidencePercent,
+            ConfidenceLevel confidenceLevel
+    ) {
+        boolean rigidFitted = target.stretch() == FabricStretch.NONE
+                && (target.cut() == GarmentCut.SLIM || target.silhouette() == GarmentSilhouette.FITTED_PENCIL);
+
+        boolean upperConflict = target.category().getBodyZone() != GarmentCategory.BodyZone.LOWER
+                && ((profile.braSize() != null && profile.braSize().cup().isFullBust())
+                || wardrobe.stream().anyMatch(g ->
+                (g.fitArea() == FitArea.BUST || g.fitArea() == FitArea.SHOULDERS)
+                        && (g.fitFeedback() == FitFeedback.TOO_TIGHT || g.fitFeedback() == FitFeedback.SLIGHTLY_TIGHT))
+                || effectiveBodyType == BodyType.INVERTED_TRIANGLE);
+
+        boolean lowerConflict = (target.category() == GarmentCategory.TROUSERS || target.category() == GarmentCategory.DRESS)
+                && ((target.category() == GarmentCategory.TROUSERS && wardrobe.stream().anyMatch(g ->
+                g.trouserFit() != null && g.trouserFit().isRoomyCut()))
+                || wardrobe.stream().anyMatch(g -> g.fitArea() == FitArea.HIPS
+                && (g.fitFeedback() == FitFeedback.TOO_TIGHT || g.fitFeedback() == FitFeedback.SLIGHTLY_TIGHT))
+                || effectiveBodyType == BodyType.PEAR);
+
+        if (confidencePercent < 50 || (rigidFitted && (confidencePercent < 62 || upperConflict || lowerConflict))) {
+            return FitDecisionVerdict.SKIP_HIGH_RISK;
+        }
+        if (alternativeSize != null || confidenceLevel != ConfidenceLevel.HIGH || hasHighWardrobeVariance(wardrobe)) {
+            return FitDecisionVerdict.TRY_TWO_SIZES;
+        }
+        return FitDecisionVerdict.BUY;
+    }
+
+    private String buildVerdictHeadline(
+            FitDecisionVerdict verdict,
+            StandardSize recommendedSize,
+            StandardSize alternativeSize
+    ) {
+        return switch (verdict) {
+            case BUY -> "Bezpieczny zakup — bierz " + recommendedSize.displayLabel();
+            case TRY_TWO_SIZES -> alternativeSize != null
+                    ? "Na granicy — zamów " + recommendedSize.displayLabel() + " i " + alternativeSize.displayLabel()
+                    : "Warto przymierzyć — weź " + recommendedSize.displayLabel() + " (umiarkowana pewność)";
+            case SKIP_HIGH_RISK -> "Wysokie ryzyko zwrotu — lepiej odpuść ten model (ew. przymierz "
+                    + recommendedSize.displayLabel() + ")";
+        };
     }
 
     private BodyType resolveEffectiveBodyType(BodyType declared, List<ReferenceGarment> wardrobe) {

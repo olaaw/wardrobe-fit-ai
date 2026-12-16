@@ -13,6 +13,8 @@ public record FitRecommendation(
         StandardSize alternativeSize,
         int confidencePercent,
         ConfidenceLevel confidenceLevel,
+        FitDecisionVerdict decisionVerdict,
+        String verdictHeadline,
         String primaryFitDescription,
         String alternativeFitDescription,
         String styleMatchAdvice,
@@ -22,6 +24,7 @@ public record FitRecommendation(
     public FitRecommendation {
         Objects.requireNonNull(recommendedSize, "Recommended size cannot be null");
         Objects.requireNonNull(confidenceLevel, "Confidence level cannot be null");
+        Objects.requireNonNull(decisionVerdict, "Decision verdict cannot be null");
         Objects.requireNonNull(riskNotes, "Risk notes cannot be null");
         if (confidencePercent < 0 || confidencePercent > 100) {
             throw new IllegalArgumentException("Confidence percent must be between 0 and 100");

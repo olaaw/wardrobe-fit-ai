@@ -6,6 +6,7 @@ import com.olaaw.wardrobefit.model.BraSize;
 import com.olaaw.wardrobefit.model.ConfidenceLevel;
 import com.olaaw.wardrobefit.model.FabricStretch;
 import com.olaaw.wardrobefit.model.FitArea;
+import com.olaaw.wardrobefit.model.FitDecisionVerdict;
 import com.olaaw.wardrobefit.model.FitFeedback;
 import com.olaaw.wardrobefit.model.FitPreference;
 import com.olaaw.wardrobefit.model.FitRecommendation;
@@ -266,5 +267,27 @@ class FitRecommendationEngineTest {
 
         assertEquals(StandardSize.L, rec.recommendedSize());
         assertTrue(rec.riskNotes().stream().anyMatch(n -> n.contains("wide-leg")));
+    }
+
+    @Test
+    void returnsSkipHighRiskVerdictForRigidSlimGarmentWithProfileConflict() {
+        List<ReferenceGarment> wardrobe = List.of(
+                new ReferenceGarment("Mohito", GarmentCategory.TOP, StandardSize.M, FitFeedback.PERFECT),
+                new ReferenceGarment("Reserved", GarmentCategory.BLAZER, StandardSize.M, FitFeedback.PERFECT)
+        );
+        UserProfile profile = new UserProfile(168, BodyType.HOURGLASS, new BraSize(75, BraCup.E));
+        TargetProduct rigidSlimBlazer = new TargetProduct(
+                "Mohito", "Marynarka slim", GarmentCategory.BLAZER, GarmentCut.SLIM, FabricStretch.NONE
+        );
+        TargetProduct stretchyWrapDress = new TargetProduct(
+                "Mohito", "Sukienka kopertowa", GarmentCategory.DRESS, GarmentCut.REGULAR, FabricStretch.HIGH
+        );
+
+        FitRecommendation risky = engine.recommend(wardrobe, List.of(), profile, FitPreference.REGULAR, rigidSlimBlazer);
+        FitRecommendation safe = engine.recommend(wardrobe, List.of(), profile, FitPreference.REGULAR, stretchyWrapDress);
+
+        assertEquals(FitDecisionVerdict.SKIP_HIGH_RISK, risky.decisionVerdict());
+        assertTrue(risky.verdictHeadline().contains("odpuść"));
+        assertEquals(FitDecisionVerdict.TRY_TWO_SIZES, safe.decisionVerdict());
     }
 }

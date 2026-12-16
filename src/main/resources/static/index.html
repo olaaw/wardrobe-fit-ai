@@ -2009,7 +2009,7 @@
         const selectedBrand = getBrandValue('wBrandSelect', 'wBrandCustom');
         const selectedCategory = document.getElementById('wCategory').value;
         const selectedSize = document.getElementById('wSize').value;
-        await apiFetch('/api/wardrobe', {
+        const res = await apiFetch('/api/wardrobe', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
@@ -2022,13 +2022,19 @@
                 trouserFit: selectedCategory === 'TROUSERS' ? (document.getElementById('wTrouserFit').value || null) : null
             })
         });
+        const toast = document.getElementById('wardrobeAddedToast');
+        if (!res.ok) {
+            const errData = await res.json().catch(() => ({}));
+            toast.innerHTML = `<span class="error">Nie udało się zapisać: ${errData.error || 'Błąd serwera'}</span>`;
+            toast.classList.remove('hidden');
+            return;
+        }
         saveCustomBrand(selectedBrand);
         setBrandValue('wBrandSelect', 'wBrandCustom', '');
         selectFeedbackPill('PERFECT');
         toggleTrouserFitVisibility();
         loadWardrobe();
 
-        const toast = document.getElementById('wardrobeAddedToast');
         toast.textContent = `✓ Dodano ${selectedBrand} · ${categoryLabels[selectedCategory] || selectedCategory} ${sizeLabels[selectedSize] || selectedSize} do szafy`;
         toast.classList.remove('hidden');
         clearTimeout(window._wardrobeToastTimer);

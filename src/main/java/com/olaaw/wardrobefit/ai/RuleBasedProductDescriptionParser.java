@@ -73,10 +73,13 @@ public class RuleBasedProductDescriptionParser implements ProductDescriptionPars
         if (containsAny(text, "płaszcz", "plaszcz", "kurtk", "coat", "jacket")) {
             return GarmentCategory.COAT;
         }
-        if (containsAny(text, "t-shirt", "tshirt", "koszulk", "polo", "sweter", "golf", "bluz", "top")) {
+        if (containsAny(text, "bluzk", "blouse")) {
+            return GarmentCategory.BLOUSE;
+        }
+        if (containsAny(text, "t-shirt", "tshirt", "koszulk", "polo", "sweter", "golf", "bluza", "bluzę", "top")) {
             return GarmentCategory.TOP;
         }
-        if (containsAny(text, "koszul", "bluzk", "shirt", "blouse")) {
+        if (containsAny(text, "koszul", "shirt")) {
             return GarmentCategory.SHIRT;
         }
         return GarmentCategory.TOP;

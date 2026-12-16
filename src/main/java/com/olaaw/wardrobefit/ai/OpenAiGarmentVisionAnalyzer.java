@@ -36,7 +36,7 @@ public class OpenAiGarmentVisionAnalyzer implements GarmentVisionAnalyzer {
             Return ONLY valid JSON with keys:
             brand (string, e.g. "Zara", or "Unknown" if not visible),
             name (short Polish product name, e.g. "Koszula lniana" or "Sukienka midi"),
-            category (one of DRESS, TOP, SHIRT, BLAZER, TROUSERS, SKIRT, COAT),
+            category (one of DRESS, TOP, BLOUSE, SHIRT, BLAZER, TROUSERS, SKIRT, COAT),
             size (one of XS, S, M, L, XL if a size like XS..XL or EU 34..42 is visible on a tag, otherwise null),
             cut (one of SLIM, REGULAR, OVERSIZE),
             stretch (one of NONE, LOW, HIGH — infer from fabric composition if visible, e.g. elastane = HIGH/LOW, 100% cotton/linen = NONE),

@@ -232,6 +232,7 @@ public class FitRecommendationEngine {
 
         if (bodyType == BodyType.INVERTED_TRIANGLE
                 && (target.category() == GarmentCategory.TOP
+                || target.category() == GarmentCategory.BLOUSE
                 || target.category() == GarmentCategory.SHIRT
                 || target.category() == GarmentCategory.BLAZER)) {
             if (silhouette == GarmentSilhouette.FITTED_PENCIL && target.stretch() == FabricStretch.NONE) {

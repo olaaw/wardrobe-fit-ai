@@ -1509,7 +1509,8 @@
         WOMEN: [
             { value: 'DRESS', label: 'Sukienka' },
             { value: 'TOP', label: 'T-shirt / Top' },
-            { value: 'SHIRT', label: 'Koszula / Bluzka' },
+            { value: 'BLOUSE', label: 'Bluzka' },
+            { value: 'SHIRT', label: 'Koszula' },
             { value: 'BLAZER', label: 'Marynarka' },
             { value: 'TROUSERS', label: 'Spodnie' },
             { value: 'SKIRT', label: 'Spódnica' },
@@ -1538,7 +1539,7 @@
 
     let sizeLabels = { ...SIZE_LABELS_BY_GENDER[genderMode] };
     const categoryLabels = {
-        DRESS: 'Sukienka', TOP: 'T-shirt / Top', SHIRT: 'Koszula / Bluzka', BLAZER: 'Marynarka',
+        DRESS: 'Sukienka', TOP: 'T-shirt / Top', BLOUSE: 'Bluzka', SHIRT: 'Koszula', BLAZER: 'Marynarka',
         TROUSERS: 'Spodnie', SKIRT: 'Spódnica', COAT: 'Płaszcz'
     };
     const cutLabels = { SLIM: 'dopasowany', REGULAR: 'standardowy', OVERSIZE: 'luźny' };
@@ -2809,7 +2810,8 @@
                 { value: 'CHINO_TAILORED', label: 'Chino / Garniturowe' }
             ]);
             categoryLabels.TOP = 'T-shirt / Top';
-            categoryLabels.SHIRT = 'Koszula / Bluzka';
+            categoryLabels.BLOUSE = 'Bluzka';
+            categoryLabels.SHIRT = 'Koszula';
             categoryLabels.TROUSERS = 'Spodnie';
             categoryLabels.COAT = 'Płaszcz';
             areaLabels.BUST = ' · w biuście';

@@ -1148,13 +1148,13 @@
     <!-- VIEW 2: MOJA SZAFA -->
     <section id="viewWardrobe" class="view-grid hidden">
         <div class="card">
-            <h2>Dodaj ubranie do bazy</h2>
-            <p class="muted">Im więcej dobrze dobranych ubrań podasz, tym dokładniej AI przeliczy rozmiary innych marek.</p>
+            <h2>Dodaj ubranie ze swojej szafy</h2>
+            <p class="muted">Dodaj 2–3 rzeczy, które już masz (lub które odesłałaś) — na ich podstawie przeliczymy rozmiary w innych sklepach.</p>
 
             <div class="mode-tabs" style="margin: 14px 0;">
-                <button type="button" id="wTabManual" class="tab-btn active" onclick="setWardrobeInputTab('MANUAL')">Ręcznie (3 kliknięcia)</button>
-                <button type="button" id="wTabScan" class="tab-btn" onclick="setWardrobeInputTab('SCAN')">Skaner metki (AI)</button>
-                <button type="button" id="wTabImport" class="tab-btn" onclick="setWardrobeInputTab('IMPORT')">Wklej zamówienie</button>
+                <button type="button" id="wTabManual" class="tab-btn active" onclick="setWardrobeInputTab('MANUAL')">Ręcznie</button>
+                <button type="button" id="wTabScan" class="tab-btn" onclick="setWardrobeInputTab('SCAN')">Ze zdjęcia metki</button>
+                <button type="button" id="wTabImport" class="tab-btn" onclick="setWardrobeInputTab('IMPORT')">Z opisu / maila</button>
             </div>
 
             <div class="vision-drop hidden" id="wardrobeVisionDrop">
@@ -1174,28 +1174,18 @@
             </div>
 
             <form id="wardrobeForm">
-                <label>Szybki wybór marki (1 klik)</label>
-                <div class="size-pills" id="wQuickBrandPills" style="margin-bottom: 12px;">
-                    <button type="button" class="size-pill" data-brand="Zara">Zara</button>
-                    <button type="button" class="size-pill" data-brand="H&amp;M">H&amp;M</button>
-                    <button type="button" class="size-pill" data-brand="Mango">Mango</button>
-                    <button type="button" class="size-pill" data-brand="Reserved">Reserved</button>
-                    <button type="button" class="size-pill" data-brand="Mohito">Mohito</button>
-                    <button type="button" class="size-pill" data-brand="COS">COS</button>
-                </div>
-
                 <div class="row">
                     <div>
-                        <label>Marka</label>
+                        <label>1. Marka</label>
                         <select id="wBrandSelect" required>
                             <option value="" disabled selected>Wybierz markę...</option>
-                            <option value="__CUSTOM__">+ Dodaj swoją markę...</option>
+                            <option value="__CUSTOM__">+ Inna marka (wpisz ręcznie)</option>
                         </select>
                         <input id="wBrandCustom" class="hidden" placeholder="Wpisz nazwę marki" style="margin-top: 8px;">
                         <div id="wBrandBadge" class="brand-hint"></div>
                     </div>
                     <div>
-                        <label>Kategoria</label>
+                        <label>2. Rodzaj ubrania</label>
                         <select id="wCategory">
                             <option value="DRESS">Sukienka</option>
                             <option value="TOP">Bluzka / Koszula</option>
@@ -1219,7 +1209,7 @@
                     </select>
                 </div>
 
-                <label>Rozmiar</label>
+                <label>3. Rozmiar z metki</label>
                 <input type="hidden" id="wSize" value="M">
                 <div class="size-pills" id="wSizePills">
                     <button type="button" class="size-pill" data-size="XS">XS (34)</button>
@@ -1230,14 +1220,14 @@
                     <button type="button" class="size-pill" data-size="XXL">XXL (44)</button>
                 </div>
 
-                <label>Dlaczego pamiętasz to ubranie?</label>
+                <label>4. Jak na Tobie leży?</label>
                 <input type="hidden" id="wFeedback" value="PERFECT">
                 <div class="feedback-pills" id="wFeedbackPills">
-                    <button type="button" class="feedback-pill active" data-feedback="PERFECT">✨ Ulubione — leży idealnie</button>
-                    <button type="button" class="feedback-pill" data-feedback="SLIGHTLY_TIGHT">👌 Dobre, ale na styk</button>
-                    <button type="button" class="feedback-pill" data-feedback="SLIGHTLY_LOOSE">😌 Wygodne / lekko luźne</button>
-                    <button type="button" class="feedback-pill" data-feedback="TOO_TIGHT">📦 Odesłane — za ciasne</button>
-                    <button type="button" class="feedback-pill" data-feedback="TOO_LOOSE">📦 Odesłane — za duże</button>
+                    <button type="button" class="feedback-pill active" data-feedback="PERFECT">Idealne</button>
+                    <button type="button" class="feedback-pill" data-feedback="SLIGHTLY_TIGHT">Lekko ciasne</button>
+                    <button type="button" class="feedback-pill" data-feedback="TOO_TIGHT">Za ciasne (zwrot)</button>
+                    <button type="button" class="feedback-pill" data-feedback="SLIGHTLY_LOOSE">Lekko luźne</button>
+                    <button type="button" class="feedback-pill" data-feedback="TOO_LOOSE">Za luźne (zwrot)</button>
                 </div>
 
                 <div id="wFitAreaWrapper" class="hidden">
@@ -2312,21 +2302,6 @@
         document.getElementById('wardrobeImportBox').classList.toggle('hidden', !isImport);
         document.getElementById('wardrobeForm').classList.toggle('hidden', isImport);
     }
-
-    document.querySelectorAll('#wQuickBrandPills .size-pill').forEach(btn => {
-        btn.addEventListener('click', () => {
-            const brand = btn.dataset.brand;
-            setBrandValue('wBrandSelect', 'wBrandCustom', brand);
-            document.querySelectorAll('#wQuickBrandPills .size-pill')
-                .forEach(p => p.classList.toggle('active', p === btn));
-        });
-    });
-
-    document.getElementById('wBrandSelect').addEventListener('change', () => {
-        const current = document.getElementById('wBrandSelect').value;
-        document.querySelectorAll('#wQuickBrandPills .size-pill')
-            .forEach(p => p.classList.toggle('active', p.dataset.brand === current));
-    });
 
     async function importWardrobeOrder() {
         const rawText = document.getElementById('wardrobeImportText').value.trim();

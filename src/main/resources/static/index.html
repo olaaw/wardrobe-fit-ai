@@ -1829,16 +1829,6 @@
         } else if (band || cup) {
             preview.textContent = '· wybierz oba pola';
         } else {
-            trouserFitLabels.SKINNY = 'Skinny / Rurki';
-            trouserFitLabels.WIDE_LEG = 'Wide-leg / Palazzo';
-            populateCategorySelect('wTrouserFit', [
-                { value: 'STRAIGHT', label: 'Proste (Straight / Regular)' },
-                { value: 'SKINNY', label: 'Skinny / Rurki' },
-                { value: 'SLIM', label: 'Slim / Tapered' },
-                { value: 'MOM_CARROT', label: 'Mom fit / Carrot' },
-                { value: 'WIDE_LEG', label: 'Wide-leg / Palazzo' },
-                { value: 'CHINO_TAILORED', label: 'Chino / Garniturowe' }
-            ]);
             preview.textContent = '· pomaga przy górach i sukienkach';
         }
     }
@@ -1894,6 +1884,23 @@
         status.textContent = '✓ Zapisano w profilu!';
         setTimeout(() => { status.textContent = 'Zapisuje się automatycznie w profilu'; }, 2500);
     }
+
+    document.getElementById('wHeight').addEventListener('change', saveWardrobeProfile);
+    document.getElementById('wBodyType').addEventListener('change', saveWardrobeProfile);
+    document.getElementById('wBraBand').addEventListener('change', () => {
+        const band = document.getElementById('wBraBand').value;
+        const cup = document.getElementById('wBraCup').value;
+        if ((band && cup) || (!band && !cup)) {
+            saveWardrobeProfile();
+        }
+    });
+    document.getElementById('wBraCup').addEventListener('change', () => {
+        const band = document.getElementById('wBraBand').value;
+        const cup = document.getElementById('wBraCup').value;
+        if ((band && cup) || (!band && !cup)) {
+            saveWardrobeProfile();
+        }
+    });
 
     async function loadProfile() {
         const res = await apiFetch('/api/profile');

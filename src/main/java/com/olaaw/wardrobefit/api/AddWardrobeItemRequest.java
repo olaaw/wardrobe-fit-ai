@@ -1,6 +1,7 @@
 package com.olaaw.wardrobefit.api;
 
 import com.olaaw.wardrobefit.model.FabricStretch;
+import com.olaaw.wardrobefit.model.FabricType;
 import com.olaaw.wardrobefit.model.FitArea;
 import com.olaaw.wardrobefit.model.FitFeedback;
 import com.olaaw.wardrobefit.model.GarmentCategory;
@@ -21,6 +22,7 @@ public record AddWardrobeItemRequest(
         TrouserFit trouserFit,
         GarmentSilhouette silhouette,
         FabricStretch stretch,
-        GarmentLength length
+        GarmentLength length,
+        FabricType fabricType
 ) {
 }

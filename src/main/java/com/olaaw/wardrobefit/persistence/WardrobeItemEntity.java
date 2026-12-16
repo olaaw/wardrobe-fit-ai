@@ -1,6 +1,7 @@
 package com.olaaw.wardrobefit.persistence;
 
 import com.olaaw.wardrobefit.model.FabricStretch;
+import com.olaaw.wardrobefit.model.FabricType;
 import com.olaaw.wardrobefit.model.FitArea;
 import com.olaaw.wardrobefit.model.FitFeedback;
 import com.olaaw.wardrobefit.model.GarmentCategory;
@@ -61,6 +62,10 @@ public class WardrobeItemEntity {
     @Enumerated(EnumType.STRING)
     @Column(name = "fabric_stretch", length = 32)
     private FabricStretch stretch;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "fabric_type", length = 32)
+    private FabricType fabricType;
 
     @Enumerated(EnumType.STRING)
     @Column(name = "garment_length", length = 32)
@@ -180,6 +185,17 @@ public class WardrobeItemEntity {
 
     public void setLength(GarmentLength length) {
         this.length = length;
+    }
+
+    public FabricType getFabricType() {
+        return fabricType;
+    }
+
+    public void setFabricType(FabricType fabricType) {
+        this.fabricType = fabricType;
+        if (fabricType != null && this.stretch == null) {
+            this.stretch = fabricType.getStretch();
+        }
     }
 
     public Instant getCreatedAt() {

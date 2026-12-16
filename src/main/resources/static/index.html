@@ -1221,10 +1221,16 @@
                     </div>
                     <div>
                         <label>Materiał</label>
-                        <select id="wStretch">
-                            <option value="LOW">Lekko elastyczny</option>
-                            <option value="NONE">Sztywny (bez elastanu)</option>
-                            <option value="HIGH">Elastyczny / dzianina</option>
+                        <select id="wFabricType">
+                            <option value="POLYESTER_BLEND">Mieszanka z elastanem (lekki stretch)</option>
+                            <option value="COTTON_RIGID">Bawełna / koszulowa (sztywna)</option>
+                            <option value="LINEN">Len (sztywny, bez elastanu)</option>
+                            <option value="DENIM_RIGID">Jeans / denim sztywny (100% bawełna)</option>
+                            <option value="DENIM_STRETCH">Jeans / denim ze stretchem</option>
+                            <option value="VISCOSE_FLOWY">Wiskoza / satyna / lejąca</option>
+                            <option value="WOOL_STRUCTURED">Wełna / garniturowa / płaszczowa</option>
+                            <option value="KNIT_ELASTIC">Dzianina / jersey / prążek (elastyczna)</option>
+                            <option value="LEATHER_FAUX">Skóra / eko-skóra</option>
                         </select>
                     </div>
                 </div>
@@ -1882,6 +1888,17 @@
         STRAIGHT: 'Prosty',
         OVERSIZE: 'Oversize'
     };
+    const fabricTypeShortLabels = {
+        COTTON_RIGID: 'Bawełna',
+        LINEN: 'Len',
+        DENIM_RIGID: 'Jeans 100%',
+        DENIM_STRETCH: 'Jeans stretch',
+        VISCOSE_FLOWY: 'Wiskoza/satyna',
+        WOOL_STRUCTURED: 'Wełna/garnit.',
+        POLYESTER_BLEND: 'Z elastanem',
+        KNIT_ELASTIC: 'Dzianina',
+        LEATHER_FAUX: 'Skóra'
+    };
     const stretchShortLabels = {
         NONE: 'Sztywny',
         LOW: 'Lekki stretch',
@@ -1955,7 +1972,9 @@
             if (item.length && lengthShortLabels[item.length]) {
                 details.push(lengthShortLabels[item.length]);
             }
-            if (item.stretch && stretchShortLabels[item.stretch]) {
+            if (item.fabricType && fabricTypeShortLabels[item.fabricType]) {
+                details.push(fabricTypeShortLabels[item.fabricType]);
+            } else if (item.stretch && stretchShortLabels[item.stretch]) {
                 details.push(stretchShortLabels[item.stretch]);
             }
             const trouserTag = details.length ? ` (${details.join(' · ')})` : '';
@@ -2101,7 +2120,7 @@
                 returnedDueToFit: document.getElementById('wReturnedDueToFit').checked,
                 trouserFit: selectedCategory === 'TROUSERS' ? (document.getElementById('wTrouserFit').value || null) : null,
                 silhouette: selectedCategory !== 'TROUSERS' ? (document.getElementById('wSilhouette').value || null) : null,
-                stretch: document.getElementById('wStretch').value || null,
+                fabricType: document.getElementById('wFabricType').value || null,
                 length: !document.getElementById('wLengthGroup').classList.contains('hidden')
                     ? (document.getElementById('wLength').value || null)
                     : null

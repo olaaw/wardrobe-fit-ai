@@ -242,5 +242,21 @@ class WardrobeApiIntegrationTest {
                 .andExpect(jsonPath("$.silhouette").value("FLARED_A_LINE"))
                 .andExpect(jsonPath("$.stretch").value("HIGH"))
                 .andExpect(jsonPath("$.length").value("LONG"));
+
+        mockMvc.perform(post("/api/wardrobe")
+                        .header(VisitorContext.HEADER_NAME, "details-test")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "brand": "Zara",
+                                  "category": "TOP",
+                                  "size": "S",
+                                  "fitFeedback": "PERFECT",
+                                  "fabricType": "LINEN"
+                                }
+                                """))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.fabricType").value("LINEN"))
+                .andExpect(jsonPath("$.stretch").value("NONE"));
     }
 }

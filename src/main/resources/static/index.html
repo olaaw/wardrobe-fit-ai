@@ -3,14 +3,14 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="theme-color" content="#5B4BFF">
+    <meta name="theme-color" content="#1A1715">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-title" content="Wardrobe Fit">
     <link rel="manifest" href="/manifest.webmanifest">
-    <title>Wardrobe Fit AI — Smart Fit Studio</title>
+    <title>Wardrobe Fit — Twoja asystentka rozmiaru i fasonu</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,600;0,700;1,600&family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="/styles.css">
 </head>
 <body>
@@ -23,12 +23,12 @@
                     <path d="M12 6a2 2 0 1 0-2-2c0 1.2 2 2 2 3.5V9l8.5 5.2A1.5 1.5 0 0 1 19.7 17H4.3a1.5 1.5 0 0 1-.8-2.8L12 9"/>
                 </svg>
             </span>
-            Wardrobe Fit AI
+            Wardrobe Fit
         </a>
 
         <div class="nav-pills" role="tablist" aria-label="Widoki aplikacji">
+            <button type="button" id="navStudio" class="nav-pill active" onclick="switchView('STUDIO')">Doradca</button>
             <button type="button" id="navWardrobe" class="nav-pill" onclick="switchView('WARDROBE')">Moja szafa (0)</button>
-            <button type="button" id="navStudio" class="nav-pill active" onclick="switchView('STUDIO')">Sprawdź rozmiar</button>
             <button type="button" id="navHistory" class="nav-pill" onclick="switchView('HISTORY')">Profil i historia</button>
         </div>
 
@@ -38,19 +38,27 @@
                 <button type="button" id="genderMenBtn" class="gender-btn" onclick="setGenderMode('MEN', true)">Męska</button>
             </div>
             <button type="button" id="themeToggleBtn" class="icon-btn" onclick="toggleTheme()" title="Przełącz motyw">🌙</button>
-            <button type="button" id="clearSessionBtn" class="icon-btn" title="Wyczyść zapisane dane">Wyczyść</button>
         </div>
     </div>
 </nav>
 
 <div class="page-shell">
 
+    <!-- Concierge Greeting (visible on main Doradca view) -->
+    <header id="conciergeHero" class="concierge-hero">
+        <div class="concierge-intro">
+            <span class="assistant-badge">✦ Twoja asystentka dopasowania</span>
+            <h1>Pokaż mi, co wpadło Ci w oko</h1>
+            <p class="concierge-sub">Na podstawie ubrań z Twojej szafy dobiorę odpowiedni rozmiar i szczerze powiem, czy ten fason ma sens — bez mierzenia się centymetrem.</p>
+        </div>
+    </header>
+
     <!-- DNA Twojej Szafy Strip (visible on main Studio view) -->
     <section id="dnaStrip" class="dna-bar" aria-label="Twoja szafa odniesienia">
         <div class="dna-left">
             <div class="dna-title">
-                <span>Szafa odniesienia</span>
-                <span class="dna-subtitle" id="dnaSubtitle">Twoja baza:</span>
+                <span>Twoja szafa</span>
+                <span class="dna-subtitle" id="dnaSubtitle">Baza odniesienia:</span>
             </div>
             <div class="dna-chips" id="dnaChips"></div>
         </div>
@@ -64,14 +72,14 @@
     <section id="viewStudio" class="studio-grid">
         <!-- Left Column: Input -->
         <div class="studio-card">
-            <span class="eyebrow">1. Pokaż produkt ze sklepu</span>
-            <h1>Sprawdź rozmiar w sekundę</h1>
-            <p class="studio-sub">Wgraj zrzut ekranu, wklej opis albo wybierz markę — AI porówna fason z Twoją szafą.</p>
+            <span class="eyebrow">Krok 1 · Co chcesz przymierzyć?</span>
+            <h2 class="panel-heading">Pokaż ubranie ze sklepu</h2>
+            <p class="studio-sub">Wrzuć zrzut ekranu, wklej opis ze sklepu albo porównaj dwie opcje — sprawdzę rozmiarówkę marki i materiał.</p>
 
             <div class="mode-tabs">
-                <button type="button" id="tabVision" class="tab-btn active">Zrzut ekranu (AI)</button>
-                <button type="button" id="tabAi" class="tab-btn">Wklej opis (AI)</button>
-                <button type="button" id="tabManual" class="tab-btn">Ręcznie</button>
+                <button type="button" id="tabVision" class="tab-btn active">Zrzut ekranu</button>
+                <button type="button" id="tabAi" class="tab-btn">Wklej opis</button>
+                <button type="button" id="tabManual" class="tab-btn">Wpisz ręcznie</button>
                 <button type="button" id="tabCompare" class="tab-btn">Porównaj A vs B</button>
             </div>
 
@@ -177,22 +185,23 @@
                     <option value="RELAXED">Luźniejsze</option>
                 </select>
 
-                <button type="submit" class="primary-btn">Analizuj dopasowanie →</button>
+                <button type="submit" class="primary-btn">Sprawdź, czy będzie pasować →</button>
             </form>
             <div id="recommendError" class="error"></div>
         </div>
 
-        <!-- Right Column: Dark AI Verdict Mirror -->
+        <!-- Right Column: Stylist Consultation Card -->
         <div class="verdict-card" id="recommendResult">
             <div class="verdict-empty">
-                <div class="verdict-empty-icon">
-                    <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                        <path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83"/>
-                    </svg>
-                </div>
-                <h3>Twój werdykt AI pojawi się tutaj</h3>
-                <p>Wgraj zrzut ekranu produktu po lewej lub kliknij jeden z gotowych przykładów, aby zobaczyć rekomendację rozmiaru i Radar dopasowania.</p>
-                <button type="button" class="mirror-btn-primary" onclick="runQuickExample(0)">Zobacz szybki przykład →</button>
+                <span class="stylist-note-tag">✦ Notatka doradczyni</span>
+                <h3>Czekam na pierwszą rzecz do sprawdzenia</h3>
+                <p>Pokaż mi produkt po lewej, a przygotuję dla Ciebie krótką konsultację — jak z osobistą stylistką przed kliknięciem „Kup”.</p>
+                <ul class="concierge-steps">
+                    <li><span class="concierge-step-num">1</span><span>Przeliczę rozmiarówkę marki na podstawie ubrań z Twojej szafy.</span></li>
+                    <li><span class="concierge-step-num">2</span><span>Sprawdzę materiał, krój i potencjalne ryzyko zwrotu.</span></li>
+                    <li><span class="concierge-step-num">3</span><span>Powiem wprost: brać jeden rozmiar, przymierzyć dwa czy lepiej odpuścić.</span></li>
+                </ul>
+                <button type="button" class="mirror-btn-primary" onclick="runQuickExample(0)">Zobacz przykładową konsultację →</button>
             </div>
         </div>
     </section>
@@ -439,9 +448,12 @@
         </div>
     </section>
 
-    <footer style="margin-top: 32px; padding-top: 16px; border-top: 1px solid var(--border); display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; font-size:0.82rem; color:var(--muted);">
-        <span>Wardrobe Fit AI · Smart Fit Studio</span>
-        <a href="#" onclick="openB2bModal(); return false;" style="color:var(--muted); text-decoration:underline;">Tryb dla sklepów (B2B Widget &amp; Insights)</a>
+    <footer class="site-footer">
+        <span>Wardrobe Fit · Osobista asystentka dopasowania</span>
+        <div class="footer-links">
+            <a href="#" onclick="openB2bModal(); return false;" class="footer-link">Tryb dla sklepów (B2B)</a>
+            <button type="button" id="clearSessionBtn" class="footer-link" title="Wyczyść zapisane dane">Wyczyść zapisane dane</button>
+        </div>
     </footer>
 </div>
 

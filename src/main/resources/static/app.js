@@ -10,6 +10,8 @@ function switchView(view) {
         document.getElementById(pills[k]).classList.toggle('active', k === view);
     });
     document.getElementById('dnaStrip').classList.toggle('hidden', view !== 'STUDIO');
+    const hero = document.getElementById('conciergeHero');
+    if (hero) hero.classList.toggle('hidden', view !== 'STUDIO');
 }
 
 function getVisitorId() {
@@ -279,34 +281,33 @@ document.getElementById('clearSessionBtn').addEventListener('click', async () =>
 
 function renderComparisonResult(resultBox, cmp) {
     const verdictShort = {
-        BUY: 'BEZPIECZNY',
-        TRY_TWO_SIZES: 'NA GRANICY',
-        SKIP_HIGH_RISK: 'ODPUŚĆ'
+        BUY: 'Bezpieczny wybór',
+        TRY_TWO_SIZES: 'Na granicy',
+        SKIP_HIGH_RISK: 'Lepiej odpuścić'
     };
     const renderOpt = (label, opt, isWinner) => {
         const rec = opt.recommendation;
         const prod = opt.analyzedProduct;
         const size = sizeLabels[rec.recommendedSize] || rec.recommendedSize;
-        const border = isWinner ? '1px solid #34D399' : '1px solid rgba(255,255,255,0.12)';
-        const badge = isWinner ? '<span style="color:#34D399; font-weight:800; font-size:0.74rem;">★ WYGRYWA</span>' : '';
+        const badge = isWinner ? '<span class="compare-winner-badge">★ Lepszy wybór</span>' : '';
         return `
-            <div style="background:rgba(255,255,255,0.04); border:${border}; border-radius:12px; padding:14px; margin-bottom:10px;">
-                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">
-                    <strong style="color:#F8FAFC;">Opcja ${label}: ${prod.brand} · ${prod.name || categoryLabels[prod.category]}</strong>
+            <div class="compare-option ${isWinner ? 'winner' : ''}">
+                <div class="compare-option-header">
+                    <strong>Opcja ${label}: ${prod.brand} · ${prod.name || categoryLabels[prod.category]}</strong>
                     ${badge}
                 </div>
-                <div style="font-size:0.86rem; color:#CBD5E1;">
-                    Rozmiar: <strong style="color:#fff;">${size}</strong> · Werdykt: <strong>${verdictShort[rec.decisionVerdict] || rec.decisionVerdict}</strong> · ${rec.confidencePercent}% pewności
+                <div class="compare-meta">
+                    Rozmiar: <strong>${size}</strong> · ${verdictShort[rec.decisionVerdict] || rec.decisionVerdict} · ${rec.confidencePercent}% pewności
                 </div>
-                <div style="font-size:0.8rem; color:#94A3B8; margin-top:4px;">${rec.verdictHeadline || rec.primaryFitDescription}</div>
+                <div class="compare-note">${rec.verdictHeadline || rec.primaryFitDescription}</div>
             </div>
         `;
     };
 
     resultBox.innerHTML = `
         <div>
-            <div class="verdict-eyebrow">Pojedynek A vs B</div>
-            <h2 class="verdict-product" style="margin:6px 0 12px;">${cmp.summary}</h2>
+            <div class="verdict-eyebrow">Porównanie A vs B</div>
+            <h2 class="verdict-product" style="margin:6px 0 14px;">${cmp.summary}</h2>
             ${renderOpt('A', cmp.optionA, cmp.winner === 'A')}
             ${renderOpt('B', cmp.optionB, cmp.winner === 'B')}
         </div>
@@ -316,14 +317,15 @@ function renderComparisonResult(resultBox, cmp) {
 function resetVerdictCard() {
     document.getElementById('recommendResult').innerHTML = `
         <div class="verdict-empty">
-            <div class="verdict-empty-icon">
-                <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                    <path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83"/>
-                </svg>
-            </div>
-            <h3>Twój werdykt AI pojawi się tutaj</h3>
-            <p>Wgraj zrzut ekranu produktu po lewej lub kliknij jeden z gotowych przykładów, aby zobaczyć rekomendację rozmiaru i Radar dopasowania.</p>
-            <button type="button" class="mirror-btn-primary" onclick="runQuickExample(0)">Zobacz szybki przykład →</button>
+            <span class="stylist-note-tag">✦ Notatka doradczyni</span>
+            <h3>Czekam na pierwszą rzecz do sprawdzenia</h3>
+            <p>Pokaż mi produkt po lewej, a przygotuję dla Ciebie krótką konsultację — jak z osobistą stylistką przed kliknięciem „Kup”.</p>
+            <ul class="concierge-steps">
+                <li><span class="concierge-step-num">1</span><span>Przeliczę rozmiarówkę marki na podstawie ubrań z Twojej szafy.</span></li>
+                <li><span class="concierge-step-num">2</span><span>Sprawdzę materiał, krój i potencjalne ryzyko zwrotu.</span></li>
+                <li><span class="concierge-step-num">3</span><span>Powiem wprost: brać jeden rozmiar, przymierzyć dwa czy lepiej odpuścić.</span></li>
+            </ul>
+            <button type="button" class="mirror-btn-primary" onclick="runQuickExample(0)">Zobacz przykładową konsultację →</button>
         </div>
     `;
 }
@@ -835,22 +837,22 @@ document.getElementById('recommendForm').addEventListener('submit', async (e) =>
         ? `<ul>${rec.riskNotes.map(n => `<li>${n}</li>`).join('')}</ul>`
         : '';
 
-    const verdictColors = {
-        BUY: { bg: 'rgba(18, 183, 106, 0.16)', border: 'rgba(18, 183, 106, 0.45)', text: '#34D399', label: 'BEZPIECZNY ZAKUP' },
-        TRY_TWO_SIZES: { bg: 'rgba(245, 158, 11, 0.16)', border: 'rgba(245, 158, 11, 0.45)', text: '#FBBF24', label: 'NA GRANICY' },
-        SKIP_HIGH_RISK: { bg: 'rgba(239, 68, 68, 0.18)', border: 'rgba(239, 68, 68, 0.5)', text: '#F87171', label: 'RYZYKO ZWROTU — ODPUŚĆ' }
+    const verdictLabels = {
+        BUY: 'Bezpieczny wybór',
+        TRY_TWO_SIZES: 'Na granicy — warto rozważyć dwa rozmiary',
+        SKIP_HIGH_RISK: 'Ryzyko zwrotu — lepiej odpuścić'
     };
-    const vc = verdictColors[rec.decisionVerdict] || verdictColors.TRY_TWO_SIZES;
+    const verdictKey = verdictLabels[rec.decisionVerdict] ? rec.decisionVerdict : 'TRY_TWO_SIZES';
 
     resultBox.innerHTML = `
         <div>
-            <div style="background:${vc.bg}; border:1px solid ${vc.border}; border-radius:12px; padding:12px 14px; margin-bottom:16px;">
-                <div style="font-size:0.72rem; font-weight:800; letter-spacing:0.06em; color:${vc.text}; text-transform:uppercase;">${vc.label}</div>
-                <div style="font-size:0.96rem; font-weight:700; color:#F8FAFC; margin-top:2px;">${rec.verdictHeadline || ''}</div>
+            <div class="verdict-banner ${verdictKey}">
+                <div class="verdict-banner-label">${verdictLabels[verdictKey]}</div>
+                <div class="verdict-banner-headline">${rec.verdictHeadline || ''}</div>
             </div>
             <div class="verdict-top">
                 <div>
-                    <div class="verdict-eyebrow">2. Twój werdykt AI</div>
+                    <div class="verdict-eyebrow">Moja rekomendacja</div>
                     <h2 class="verdict-product">${prod.brand} · ${prod.name || categoryLabels[prod.category] || prod.category}</h2>
                     <div class="verdict-meta">${categoryLabels[prod.category] || prod.category} · krój ${cutLabels[prod.cut] || prod.cut} · ${stretchLabels[prod.stretch] || prod.stretch}</div>
                 </div>
@@ -861,16 +863,16 @@ document.getElementById('recommendForm').addEventListener('submit', async (e) =>
                 <div class="size-bracket">
                     <span class="size-hero">${sizeLabel}</span>
                 </div>
-                <div class="size-caption">Rekomendowany rozmiar dla Twojej sylwetki</div>
+                <div class="size-caption">Najlepszy rozmiar dla Twojej sylwetki</div>
             </div>
 
             <div class="radar-box">
-                <div class="radar-title">Radar dopasowania</div>
+                <div class="radar-title">Jak będzie leżeć?</div>
                 ${radarRows}
             </div>
 
             <div class="why-box">
-                <strong>✨ Dlaczego ${sizeLabel}?</strong>
+                <strong>✦ Dlaczego ${sizeLabel}?</strong>
                 ${rec.primaryFitDescription}
                 ${(extraParts.length || notesHtml) ? `<div class="why-extra">${extraParts.join('<br>')}${notesHtml}</div>` : ''}
             </div>
@@ -878,7 +880,7 @@ document.getElementById('recommendForm').addEventListener('submit', async (e) =>
 
         <div class="verdict-actions">
             <button type="button" class="mirror-btn-ghost" onclick="switchView('HISTORY')">Zobacz w historii</button>
-            <button type="button" class="mirror-btn-primary" onclick="confirmLatestFit(this)">✓ Kupiłem · Potwierdź fit</button>
+            <button type="button" class="mirror-btn-primary" onclick="confirmLatestFit(this)">✓ Kupione · potwierdź dopasowanie</button>
         </div>
     `;
     await loadHistory();
@@ -1323,7 +1325,7 @@ function toggleTheme() {
     applyTheme(current === 'dark' ? 'light' : 'dark');
 }
 
-applyTheme(localStorage.getItem('wardrobeTheme') || 'light');
+applyTheme(localStorage.getItem('wardrobeTheme') || 'dark');
 setupBrandSelector('wBrandSelect', 'wBrandCustom');
 setupBrandSelector('tBrandSelect', 'tBrandCustom');
 setGenderMode(genderMode);

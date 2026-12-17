@@ -1384,13 +1384,65 @@ textarea {
 }
 
 @media (max-width: 640px) {
+    .topbar {
+        position: static;
+    }
+
     .topbar-inner {
-        padding: 12px 16px;
-        justify-content: center;
+        padding: 12px 14px;
+        gap: 10px;
+        justify-content: space-between;
+    }
+
+    .brand {
+        order: 1;
+        font-size: 1.25rem;
+    }
+
+    .brand-icon {
+        width: 30px;
+        height: 30px;
+    }
+
+    .nav-actions {
+        order: 2;
+    }
+
+    .nav-pills {
+        order: 3;
+        width: 100%;
+        justify-content: space-between;
+    }
+
+    .nav-pill {
+        flex: 1;
+        padding: 7px 6px;
+        font-size: 0.78rem;
+        white-space: nowrap;
+        text-align: center;
     }
 
     .page-shell {
-        padding: 20px 16px 36px;
+        padding: 18px 14px 36px;
+    }
+
+    .studio-card,
+    .card,
+    .verdict-card {
+        padding: 18px 16px;
+    }
+
+    .verdict-top {
+        flex-direction: column;
+        gap: 8px;
+    }
+
+    .verdict-actions {
+        flex-direction: column;
+    }
+
+    .verdict-actions button {
+        width: 100%;
     }
 
     .row,

@@ -18,6 +18,7 @@ import com.olaaw.wardrobefit.persistence.UserProfileEntity;
 import com.olaaw.wardrobefit.persistence.UserProfileRepository;
 import com.olaaw.wardrobefit.persistence.WardrobeItemEntity;
 import com.olaaw.wardrobefit.persistence.WardrobeItemRepository;
+import com.olaaw.wardrobefit.service.ColorStylistAdvisor;
 import com.olaaw.wardrobefit.service.FitRecommendationEngine;
 import jakarta.persistence.EntityNotFoundException;
 import jakarta.validation.Valid;
@@ -33,6 +34,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 import java.util.List;
 import java.util.Objects;
+import java.util.concurrent.CompletableFuture;
 
 @RestController
 @RequestMapping("/api/recommendations")
@@ -73,26 +75,29 @@ public class RecommendationController {
             @Valid @RequestBody CompareProductsRequest request
     ) {
         String visitorId = VisitorContext.resolveVisitorId(visitorHeader);
-        RecommendationResponse optionA = evaluateRecommendation(visitorId, request.productA(), false);
-        RecommendationResponse optionB = evaluateRecommendation(visitorId, request.productB(), false);
+        VisitorSnapshot snapshot = loadVisitorSnapshot(visitorId);
 
-        int scoreA = scoreForComparison(optionA.recommendation());
-        int scoreB = scoreForComparison(optionB.recommendation());
+        CompletableFuture<TargetProduct> futureA = CompletableFuture.supplyAsync(() -> resolveTargetProduct(request.productA()));
+        CompletableFuture<TargetProduct> futureB = CompletableFuture.supplyAsync(() -> resolveTargetProduct(request.productB()));
+        TargetProduct targetA = futureA.join();
+        TargetProduct targetB = futureB.join();
+
+        RecommendationResponse optionA = evaluateRecommendationWithSnapshot(visitorId, snapshot, request.productA(), targetA, false);
+        RecommendationResponse optionB = evaluateRecommendationWithSnapshot(visitorId, snapshot, request.productB(), targetB, false);
+
+        int colorScoreA = ColorStylistAdvisor.scoreColorMatch(targetA.color(), snapshot.userProfile());
+        int colorScoreB = ColorStylistAdvisor.scoreColorMatch(targetB.color(), snapshot.userProfile());
+        int scoreA = scoreForComparison(optionA.recommendation(), colorScoreA);
+        int scoreB = scoreForComparison(optionB.recommendation(), colorScoreB);
 
         String winner;
         String summary;
         if (scoreA > scoreB) {
             winner = "A";
-            summary = "Wygrywa Opcja A (" + optionA.analyzedProduct().brand() + " · "
-                    + optionA.recommendation().recommendedSize().displayLabel()
-                    + ") — mniejsze ryzyko zwrotu (" + optionA.recommendation().confidencePercent()
-                    + "% vs " + optionB.recommendation().confidencePercent() + "%).";
+            summary = buildWinnerSummary("A", optionA, optionB, colorScoreA, colorScoreB);
         } else if (scoreB > scoreA) {
             winner = "B";
-            summary = "Wygrywa Opcja B (" + optionB.analyzedProduct().brand() + " · "
-                    + optionB.recommendation().recommendedSize().displayLabel()
-                    + ") — mniejsze ryzyko zwrotu (" + optionB.recommendation().confidencePercent()
-                    + "% vs " + optionA.recommendation().confidencePercent() + "%).";
+            summary = buildWinnerSummary("B", optionB, optionA, colorScoreB, colorScoreA);
         } else {
             winner = "TIE";
             summary = "Remis — oba produkty mają bardzo podobny poziom dopasowania i ryzyka.";
@@ -101,17 +106,33 @@ public class RecommendationController {
         return new CompareProductsResponse(optionA, optionB, winner, summary);
     }
 
-    private int scoreForComparison(FitRecommendation rec) {
+    private String buildWinnerSummary(
+            String winnerLabel,
+            RecommendationResponse win,
+            RecommendationResponse lose,
+            int winColorScore,
+            int loseColorScore
+    ) {
+        String colorTag = win.analyzedProduct().color() != null ? " (" + win.analyzedProduct().color() + ")" : "";
+        String reason = winColorScore > loseColorScore
+                && win.recommendation().decisionVerdict() == lose.recommendation().decisionVerdict()
+                && Math.abs(win.recommendation().confidencePercent() - lose.recommendation().confidencePercent()) <= 3
+                ? "lepiej dobrany kolor do Twojego profilu i pewne dopasowanie (" + win.recommendation().confidencePercent() + "%)"
+                : "mniejsze ryzyko zwrotu (" + win.recommendation().confidencePercent()
+                        + "% vs " + lose.recommendation().confidencePercent() + "%)";
+        return "Wygrywa Opcja " + winnerLabel + " (" + win.analyzedProduct().brand() + colorTag + " · "
+                + win.recommendation().recommendedSize().displayLabel()
+                + ") — " + reason + ".";
+    }
+
+    private int scoreForComparison(FitRecommendation rec, int colorScore) {
         return rec.decisionVerdict().getSafetyScore() * 1000
                 + rec.confidencePercent() * 10
+                + colorScore * 35
                 - rec.riskNotes().size();
     }
 
-    private RecommendationResponse evaluateRecommendation(
-            String visitorId,
-            RecommendationRequest request,
-            boolean saveHistory
-    ) {
+    private VisitorSnapshot loadVisitorSnapshot(String visitorId) {
         List<ReferenceGarment> wardrobe = wardrobeRepository.findAllByVisitorIdOrderByCreatedAtDesc(visitorId)
                 .stream()
                 .map(WardrobeItemEntity::toDomain)
@@ -131,10 +152,31 @@ public class RecommendationController {
                 .map(UserProfileEntity::toDomain)
                 .orElse(UserProfile.defaultProfile());
 
+        return new VisitorSnapshot(wardrobe, learnedHistory, userProfile);
+    }
+
+    private RecommendationResponse evaluateRecommendation(
+            String visitorId,
+            RecommendationRequest request,
+            boolean saveHistory
+    ) {
+        VisitorSnapshot snapshot = loadVisitorSnapshot(visitorId);
         TargetProduct target = resolveTargetProduct(request);
+        return evaluateRecommendationWithSnapshot(visitorId, snapshot, request, target, saveHistory);
+    }
+
+    private RecommendationResponse evaluateRecommendationWithSnapshot(
+            String visitorId,
+            VisitorSnapshot snapshot,
+            RecommendationRequest request,
+            TargetProduct target,
+            boolean saveHistory
+    ) {
         FitPreference preference = request.preference() != null ? request.preference() : FitPreference.REGULAR;
 
-        FitRecommendation recommendation = engine.recommend(wardrobe, learnedHistory, userProfile, preference, target);
+        FitRecommendation recommendation = engine.recommend(
+                snapshot.wardrobe(), snapshot.learnedHistory(), snapshot.userProfile(), preference, target
+        );
 
         Long historyId = null;
         if (saveHistory) {
@@ -158,6 +200,13 @@ public class RecommendationController {
                 : "RULE_BASED";
 
         return new RecommendationResponse(historyId, target, recommendation, parserMode);
+    }
+
+    private record VisitorSnapshot(
+            List<ReferenceGarment> wardrobe,
+            List<ReferenceGarment> learnedHistory,
+            UserProfile userProfile
+    ) {
     }
 
     public record CompareProductsRequest(
@@ -219,17 +268,27 @@ public class RecommendationController {
 
     private TargetProduct resolveTargetProduct(RecommendationRequest request) {
         if (request.rawDescription() != null && !request.rawDescription().isBlank()) {
-            return descriptionParser.parse(request.rawDescription());
+            TargetProduct parsed = descriptionParser.parse(request.rawDescription());
+            String brand = (request.brand() != null && !request.brand().isBlank()) ? request.brand() : parsed.brand();
+            String name = (request.name() != null && !request.name().isBlank()) ? request.name() : parsed.name();
+            GarmentCategory category = request.category() != null ? request.category() : parsed.category();
+            GarmentCut cut = request.cut() != null ? request.cut() : parsed.cut();
+            FabricStretch stretch = request.stretch() != null ? request.stretch() : parsed.stretch();
+            var silhouette = request.silhouette() != null ? request.silhouette() : parsed.silhouette();
+            Integer modelHeight = request.modelHeightCm() != null ? request.modelHeightCm() : parsed.modelHeightCm();
+            String color = (request.color() != null && !request.color().isBlank()) ? request.color() : parsed.color();
+            return new TargetProduct(brand, name, category, cut, stretch, silhouette, modelHeight, color);
         }
 
         return new TargetProduct(
-                request.brand(),
+                (request.brand() != null && !request.brand().isBlank()) ? request.brand() : "Unknown",
                 request.name() != null && !request.name().isBlank() ? request.name() : "Produkt ze sklepu",
                 request.category() != null ? request.category() : GarmentCategory.TOP,
                 request.cut() != null ? request.cut() : GarmentCut.REGULAR,
                 request.stretch() != null ? request.stretch() : FabricStretch.LOW,
                 request.silhouette(),
-                request.modelHeightCm()
+                request.modelHeightCm(),
+                request.color()
         );
     }
 }

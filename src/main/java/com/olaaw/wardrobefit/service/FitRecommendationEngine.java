@@ -73,7 +73,7 @@ public class FitRecommendationEngine {
 
         List<ReferenceGarment> historySignals = learnedHistory == null ? List.of() : learnedHistory;
         UserProfile profile = userProfile != null ? userProfile : UserProfile.defaultProfile();
-        BodyType effectiveBodyType = resolveEffectiveBodyType(profile.bodyType(), wardrobe);
+        BodyType effectiveBodyType = resolveEffectiveBodyType(profile, wardrobe);
 
         double baselineRank = calculateWeightedBaseline(wardrobe, historySignals, target, profile);
         double targetBrandOffset = brandRegistry.getBrandOffset(target.brand());
@@ -108,6 +108,7 @@ public class FitRecommendationEngine {
         String lengthAdvice = adviceFormatter.buildLengthAdvice(
                 profile.heightCm(), target, profile.genderMode()
         );
+        String colorAdvice = ColorStylistAdvisor.buildColorAdvice(target.color(), profile);
         List<String> riskNotes = adviceFormatter.buildRiskNotes(wardrobe, historySignals, target, tightAreaHint, profile);
         FitDecisionVerdict decisionVerdict = resolveDecisionVerdict(
                 wardrobe, profile, effectiveBodyType, target, alternativeSize, confidencePercent, confidenceLevel
@@ -125,6 +126,7 @@ public class FitRecommendationEngine {
                 alternativeFitDescription,
                 styleMatchAdvice,
                 lengthAdvice,
+                colorAdvice,
                 riskNotes
         );
     }
@@ -136,7 +138,7 @@ public class FitRecommendationEngine {
     public List<String> suggestBestClothingChoices(List<ReferenceGarment> wardrobe, UserProfile userProfile) {
         UserProfile profile = userProfile != null ? userProfile : UserProfile.defaultProfile();
         List<ReferenceGarment> items = wardrobe == null ? List.of() : wardrobe;
-        BodyType effectiveBodyType = resolveEffectiveBodyType(profile.bodyType(), items);
+        BodyType effectiveBodyType = resolveEffectiveBodyType(profile, items);
         return adviceFormatter.suggestBestClothingChoices(effectiveBodyType, profile);
     }
 
@@ -190,9 +192,14 @@ public class FitRecommendationEngine {
         };
     }
 
-    private BodyType resolveEffectiveBodyType(BodyType declared, List<ReferenceGarment> wardrobe) {
+    private BodyType resolveEffectiveBodyType(UserProfile profile, List<ReferenceGarment> wardrobe) {
+        BodyType declared = profile.bodyType();
         if (declared != null && declared != BodyType.UNKNOWN) {
             return declared;
+        }
+        BodyType fromMeasurements = profile.inferBodyTypeFromMeasurements();
+        if (fromMeasurements != BodyType.UNKNOWN) {
+            return fromMeasurements;
         }
         boolean tightHips = wardrobe.stream().anyMatch(g ->
                 g.fitArea() == FitArea.HIPS

@@ -323,6 +323,22 @@ final class FitAdviceFormatter {
             notes.add("Mała liczba ubrań w profilu — dodaj jeszcze 1–2 sztuki, aby zmniejszyć margines błędu.");
         }
 
+        if (profile != null && profile.hasAnyMeasurements()) {
+            StringBuilder dims = new StringBuilder();
+            if (profile.bustCm() != null) dims.append(profile.genderMode() == GenderMode.MEN ? "klatka " : "biust ").append(profile.bustCm()).append(" cm");
+            if (profile.waistCm() != null) {
+                if (!dims.isEmpty()) dims.append(" / ");
+                dims.append("talia ").append(profile.waistCm()).append(" cm");
+            }
+            if (profile.hipsCm() != null) {
+                if (!dims.isEmpty()) dims.append(" / ");
+                dims.append("biodra ").append(profile.hipsCm()).append(" cm");
+            }
+            if (!dims.isEmpty()) {
+                notes.add("Uwzględniono Twoje wymiary z profilu (" + dims + ").");
+            }
+        }
+
         if (!historySignals.isEmpty()) {
             notes.add("Uwzględniono historię wcześniejszych dopasowań (" + historySignals.size() + " potwierdzonych).");
         }

@@ -1,5 +1,6 @@
 let activeMode = 'VISION';
 let analyzedTargetFromVision = null;
+const compareVisionState = { A: null, B: null };
 let lastRecommendationId = null;
 
 function switchView(view) {
@@ -202,9 +203,35 @@ tabAi.addEventListener('click', () => setTab('AI'));
 tabManual.addEventListener('click', () => setTab('MANUAL'));
 tabCompare.addEventListener('click', () => setTab('COMPARE'));
 
+async function compressImageForVision(file, maxDim = 1024, quality = 0.82) {
+    if (!file || !file.type || !file.type.startsWith('image/') || file.size < 180 * 1024) {
+        return file;
+    }
+    try {
+        const bitmap = await createImageBitmap(file);
+        const scale = Math.min(1, maxDim / Math.max(bitmap.width, bitmap.height));
+        const width = Math.max(1, Math.round(bitmap.width * scale));
+        const height = Math.max(1, Math.round(bitmap.height * scale));
+        const canvas = document.createElement('canvas');
+        canvas.width = width;
+        canvas.height = height;
+        const ctx = canvas.getContext('2d');
+        ctx.drawImage(bitmap, 0, 0, width, height);
+        bitmap.close();
+        const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/jpeg', quality));
+        if (!blob || blob.size >= file.size) {
+            return file;
+        }
+        return new File([blob], (file.name || 'photo').replace(/\.[^.]+$/, '') + '.jpg', { type: 'image/jpeg' });
+    } catch {
+        return file;
+    }
+}
+
 async function analyzeImageFile(file, hint) {
+    const optimizedFile = await compressImageForVision(file);
     const formData = new FormData();
-    formData.append('image', file);
+    formData.append('image', optimizedFile);
     if (hint && hint.trim()) {
         formData.append('hint', hint.trim());
     }
@@ -267,34 +294,166 @@ wardrobeVisionDrop.addEventListener('drop', (e) => {
     if (file && file.type.startsWith('image/')) handleWardrobePhotoFile(file);
 });
 
+function syncSilhouetteOptionsForCategory(catSelectId, silSelectId) {
+    const catEl = document.getElementById(catSelectId);
+    const silEl = document.getElementById(silSelectId);
+    if (!catEl || !silEl) return;
+    const cat = catEl.value;
+    if (cat === 'DRESS' || cat === 'SKIRT') {
+        populateCategorySelect(silSelectId, [
+            { value: 'STRAIGHT', label: 'Prosty / klasyczny' },
+            { value: 'FITTED_PENCIL', label: 'Dopasowany / ołówkowy' },
+            { value: 'FLARED_A_LINE', label: 'Rozkloszowany / linia A' },
+            { value: 'WRAP', label: 'Kopertowy / wiązany' },
+            { value: 'OVERSIZE', label: 'Luźny / oversize' }
+        ]);
+    } else if (cat === 'TROUSERS') {
+        populateCategorySelect(silSelectId, [
+            { value: 'STRAIGHT', label: 'Proste (straight / regular)' },
+            { value: 'FITTED_PENCIL', label: 'Dopasowane (slim / skinny)' },
+            { value: 'FLARED_A_LINE', label: 'Szersze / wide-leg' },
+            { value: 'OVERSIZE', label: 'Luźne / relaxed' }
+        ]);
+    } else {
+        populateCategorySelect(silSelectId, [
+            { value: 'STRAIGHT', label: 'Klasyczny (regular)' },
+            { value: 'FITTED_PENCIL', label: 'Dopasowany (slim)' },
+            { value: 'WRAP', label: 'Kopertowy / wiązany' },
+            { value: 'OVERSIZE', label: 'Luźny / oversize' }
+        ]);
+    }
+}
+
 async function handleTargetPhotoFile(file) {
     if (!file) return;
+    const thumb = document.getElementById('targetPhotoThumb');
+    if (thumb) {
+        thumb.src = URL.createObjectURL(file);
+        thumb.classList.remove('hidden');
+    }
     const box = document.getElementById('targetVisionStatus');
     box.classList.remove('hidden');
-    box.innerHTML = 'Analizuję zrzut ekranu produktu...';
+    box.innerHTML = 'Kompresuję i analizuję zdjęcie...';
     try {
-        const hint = document.getElementById('targetPhotoHint').value;
-        const res = await analyzeImageFile(file, hint);
+        const brandHint = (document.getElementById('targetPhotoBrand')?.value || '').trim();
+        const colorHint = (document.getElementById('targetPhotoColor')?.value || '').trim();
+        const combinedHint = [brandHint, colorHint].filter(Boolean).join(' ');
+        const res = await analyzeImageFile(file, combinedHint);
         if (res.analysisMode === 'OFFLINE_FALLBACK' && !res.category) {
-            analyzedTargetFromVision = null;
-            box.innerHTML = `<span class="error">Tryb offline (brak klucza AI Vision) — użyj zakładki „Wklej opis (AI)” lub kliknij gotowy przykład poniżej.</span>`;
+            analyzedTargetFromVision = { brand: brandHint || 'Unknown', name: 'Produkt ze zdjęcia', category: 'TOP', cut: 'REGULAR', stretch: 'LOW', silhouette: 'STRAIGHT', color: colorHint };
+            const detailsEl = document.getElementById('targetVisionDetails');
+            if (detailsEl) detailsEl.open = true;
+            box.innerHTML = `<span class="muted">Tryb offline (brak klucza AI Vision) — wpisz sklep, kolor i wybierz szczegóły poniżej.</span>`;
             return;
         }
         analyzedTargetFromVision = res;
-        setBrandValue('tBrandSelect', 'tBrandCustom', res.brand || 'Unknown');
+        if (res.brand && res.brand !== 'Unknown' && !brandHint) {
+            const brandInput = document.getElementById('targetPhotoBrand');
+            if (brandInput) brandInput.value = res.brand;
+        }
+        if (res.color && !colorHint) {
+            const colorInput = document.getElementById('targetPhotoColor');
+            if (colorInput) colorInput.value = res.color;
+        }
+        if (res.category) {
+            document.getElementById('vCategory').value = res.category;
+            syncSilhouetteOptionsForCategory('vCategory', 'vSilhouette');
+        }
+        if (res.silhouette) document.getElementById('vSilhouette').value = res.silhouette;
+        if (res.cut) document.getElementById('vCut').value = res.cut;
+        if (res.stretch) document.getElementById('vStretch').value = res.stretch;
+
+        setBrandValue('tBrandSelect', 'tBrandCustom', res.brand || brandHint || 'Unknown');
         document.getElementById('tName').value = res.name || 'Produkt ze zdjęcia';
         document.getElementById('tCategory').value = res.category || 'TOP';
         document.getElementById('tCut').value = res.cut || 'REGULAR';
         document.getElementById('tStretch').value = res.stretch || 'LOW';
+        const colorPart = (res.color || colorHint) ? ` · kolor: <strong>${res.color || colorHint}</strong>` : '';
         box.innerHTML = `
-            <strong>Rozpoznano (${res.analysisMode}):</strong>
-            ${res.brand} — ${res.name} (${categoryLabels[res.category] || res.category}, krój ${cutLabels[res.cut] || res.cut})
+            <strong>Rozpoznano:</strong>
+            ${res.brand || brandHint || 'Sklep'} — ${res.name || 'Ubranie'} (${categoryLabels[res.category] || res.category}, krój ${cutLabels[res.cut] || res.cut})${colorPart}
             ${res.materialNote ? '<br><span class="muted">' + res.materialNote + '</span>' : ''}
         `;
     } catch (err) {
         box.innerHTML = `<span class="error">${err.message}</span>`;
     }
 }
+
+document.getElementById('vCategory')?.addEventListener('change', () => syncSilhouetteOptionsForCategory('vCategory', 'vSilhouette'));
+document.getElementById('compareCategoryA')?.addEventListener('change', () => syncSilhouetteOptionsForCategory('compareCategoryA', 'compareSilhouetteA'));
+document.getElementById('compareCategoryB')?.addEventListener('change', () => syncSilhouetteOptionsForCategory('compareCategoryB', 'compareSilhouetteB'));
+
+async function handleComparePhotoFile(slot, file) {
+    if (!file) return;
+    const thumb = document.getElementById(`compareThumb${slot}`);
+    if (thumb) {
+        thumb.src = URL.createObjectURL(file);
+        thumb.classList.remove('hidden');
+    }
+    const statusBox = document.getElementById(`compareStatus${slot}`);
+    const modeTag = document.getElementById(`compareModeTag${slot}`);
+    statusBox.classList.remove('hidden');
+    statusBox.innerHTML = 'Kompresuję i analizuję zdjęcie...';
+    if (modeTag) modeTag.textContent = 'Analizuję AI...';
+
+    try {
+        const brandVal = (document.getElementById(`compareBrand${slot}`)?.value || '').trim();
+        const colorVal = (document.getElementById(`compareColor${slot}`)?.value || '').trim();
+        const descVal = (document.getElementById(`compareDesc${slot}`)?.value || '').trim();
+        const hint = [brandVal, colorVal, descVal].filter(Boolean).join(' ');
+        const res = await analyzeImageFile(file, hint);
+        if (res.analysisMode === 'OFFLINE_FALLBACK' && !res.category) {
+            compareVisionState[slot] = { brand: brandVal || 'Unknown', name: `Opcja ${slot}`, category: null, cut: 'REGULAR', stretch: 'LOW', silhouette: 'STRAIGHT', color: colorVal };
+            const detailsEl = document.getElementById(`compareDetails${slot}`);
+            if (detailsEl) detailsEl.open = true;
+            if (modeTag) modeTag.textContent = 'Uzupełnij szczegóły';
+            statusBox.innerHTML = `<span class="muted">Zdjęcie dodane (tryb offline) — wpisz sklep, kolor i wybierz kategorię poniżej.</span>`;
+            return;
+        }
+        compareVisionState[slot] = res;
+        if (res.brand && res.brand !== 'Unknown' && !brandVal) {
+            document.getElementById(`compareBrand${slot}`).value = res.brand;
+        }
+        if (res.color && !colorVal) {
+            document.getElementById(`compareColor${slot}`).value = res.color;
+        }
+        if (res.category) {
+            document.getElementById(`compareCategory${slot}`).value = res.category;
+            syncSilhouetteOptionsForCategory(`compareCategory${slot}`, `compareSilhouette${slot}`);
+        }
+        if (res.silhouette) document.getElementById(`compareSilhouette${slot}`).value = res.silhouette;
+        if (res.cut) document.getElementById(`compareCut${slot}`).value = res.cut;
+        if (res.stretch) document.getElementById(`compareStretch${slot}`).value = res.stretch;
+        if (modeTag) modeTag.textContent = '✓ Rozpoznano AI';
+        const detectedColor = res.color || colorVal;
+        statusBox.innerHTML = `
+            <strong>${res.name || categoryLabels[res.category] || 'Ubranie'}</strong>
+            (${categoryLabels[res.category] || res.category}, ${cutLabels[res.cut] || res.cut}${detectedColor ? ', ' + detectedColor : ''})
+            ${res.materialNote ? '<br><span class="muted">' + res.materialNote + '</span>' : ''}
+        `;
+    } catch (err) {
+        if (modeTag) modeTag.textContent = 'Błąd analizy';
+        statusBox.innerHTML = `<span class="error">${err.message}</span>`;
+    }
+}
+
+['A', 'B'].forEach(slot => {
+    const input = document.getElementById(`comparePhoto${slot}`);
+    const drop = document.getElementById(`compareDrop${slot}`);
+    if (input) {
+        input.addEventListener('change', (e) => handleComparePhotoFile(slot, e.target.files[0]));
+    }
+    if (drop) {
+        drop.addEventListener('dragover', (e) => { e.preventDefault(); drop.classList.add('dragover'); });
+        drop.addEventListener('dragleave', () => drop.classList.remove('dragover'));
+        drop.addEventListener('drop', (e) => {
+            e.preventDefault();
+            drop.classList.remove('dragover');
+            const file = e.dataTransfer?.files?.[0];
+            if (file && file.type.startsWith('image/')) handleComparePhotoFile(slot, file);
+        });
+    }
+});
 
 document.getElementById('targetPhotoInput').addEventListener('change', (e) => {
     handleTargetPhotoFile(e.target.files[0]);
@@ -315,22 +474,34 @@ document.getElementById('clearSessionBtn').addEventListener('click', async () =>
     localStorage.removeItem('wardrobeVisitorId');
     localStorage.removeItem('wardrobeCustomBrands');
     analyzedTargetFromVision = null;
+    compareVisionState.A = null;
+    compareVisionState.B = null;
     lastRecommendationId = null;
     document.getElementById('recommendError').textContent = '';
     document.getElementById('rawDescription').value = '';
     document.getElementById('wardrobeImportText').value = '';
     document.getElementById('wardrobePhotoHint').value = '';
-    document.getElementById('targetPhotoHint').value = '';
+    const targetBrandEl = document.getElementById('targetPhotoBrand');
+    if (targetBrandEl) targetBrandEl.value = '';
+    const targetColorEl = document.getElementById('targetPhotoColor');
+    if (targetColorEl) targetColorEl.value = '';
     document.getElementById('wardrobePhotoInput').value = '';
     document.getElementById('targetPhotoInput').value = '';
     document.getElementById('wardrobeVisionStatus').classList.add('hidden');
     document.getElementById('wardrobeImportStatus').classList.add('hidden');
     document.getElementById('wardrobePhotoThumb').classList.add('hidden');
+    document.getElementById('targetPhotoThumb')?.classList.add('hidden');
     document.getElementById('targetVisionStatus').classList.add('hidden');
+    ['A', 'B'].forEach(slot => {
+        const b = document.getElementById(`compareBrand${slot}`); if (b) b.value = '';
+        const c = document.getElementById(`compareColor${slot}`); if (c) c.value = '';
+        const d = document.getElementById(`compareDesc${slot}`); if (d) d.value = '';
+        const p = document.getElementById(`comparePhoto${slot}`); if (p) p.value = '';
+        document.getElementById(`compareThumb${slot}`)?.classList.add('hidden');
+        document.getElementById(`compareStatus${slot}`)?.classList.add('hidden');
+    });
     resetVerdictCard();
-    await loadBrands();
-    await loadWardrobe();
-    await loadHistory();
+    await Promise.all([loadBrands(), loadWardrobe(), loadProfile(), loadHistory()]);
 });
 
 function renderComparisonResult(resultBox, cmp) {
@@ -344,16 +515,19 @@ function renderComparisonResult(resultBox, cmp) {
         const prod = opt.analyzedProduct;
         const size = sizeLabels[rec.recommendedSize] || rec.recommendedSize;
         const badge = isWinner ? '<span class="compare-winner-badge">★ Lepszy wybór</span>' : '';
+        const colorTag = prod.color ? ` · ${prod.color}` : '';
+        const colorNote = rec.colorAdvice ? `<div class="compare-color-note"><strong>Kolor:</strong> ${rec.colorAdvice}</div>` : '';
         return `
             <div class="compare-option ${isWinner ? 'winner' : ''}">
                 <div class="compare-option-header">
-                    <strong>Opcja ${label}: ${prod.brand} · ${prod.name || categoryLabels[prod.category]}</strong>
+                    <strong>Opcja ${label}: ${prod.brand} · ${prod.name || categoryLabels[prod.category]}${colorTag}</strong>
                     ${badge}
                 </div>
                 <div class="compare-meta">
                     Rozmiar: <strong>${size}</strong> · ${verdictShort[rec.decisionVerdict] || rec.decisionVerdict} · ${rec.confidencePercent}% pewności
                 </div>
                 <div class="compare-note">${rec.verdictHeadline || rec.primaryFitDescription}</div>
+                ${colorNote}
             </div>
         `;
     };
@@ -421,15 +595,43 @@ const bodyTypeLabels = {
     RECTANGLE: 'Prosta / atletyczna'
 };
 
+const colorUndertoneLabels = {
+    UNKNOWN: 'Nie podano',
+    WARM: 'Ciepła',
+    COOL: 'Chłodna',
+    NEUTRAL: 'Neutralna'
+};
+const colorSeasonLabels = {
+    UNKNOWN: '',
+    SPRING: 'Wiosna',
+    SUMMER: 'Lato',
+    AUTUMN: 'Jesień',
+    WINTER: 'Zima'
+};
+
 function renderProfileSummary(data) {
-    const box = document.getElementById('profileSummaryBox');
+    const box = document.getElementById('wardrobeProfileSummary');
     if (!box) return;
-    const heightText = data.heightCm ? `${data.heightCm} cm` : 'Nie podano';
-    const bodyText = bodyTypeLabels[data.bodyType || 'UNKNOWN'] || 'Dobierana z szafy';
-    const braLine = (genderMode === 'WOMEN')
-        ? ` · Biustonosz: <strong>${(data.braBandEu && data.braCup) ? `${data.braBandEu}${data.braCup}` : 'Nie podano'}</strong>`
-        : '';
-    box.innerHTML = `Wzrost: <strong>${heightText}</strong> · Sylwetka: <strong>${bodyText}</strong>${braLine}`;
+    const parts = [];
+    parts.push(`Wzrost: <strong>${data.heightCm ? data.heightCm + ' cm' : 'Nie podano'}</strong>`);
+    parts.push(`Sylwetka: <strong>${bodyTypeLabels[data.bodyType || 'UNKNOWN'] || 'Z szafy'}</strong>`);
+    if (genderMode === 'WOMEN' && data.braBandEu && data.braCup) {
+        parts.push(`Biustonosz: <strong>${data.braBandEu}${data.braCup}</strong>`);
+    }
+    if (data.bustCm || data.waistCm || data.hipsCm) {
+        const dims = [
+            data.bustCm ? `${genderMode === 'MEN' ? 'klatka' : 'biust'} ${data.bustCm}` : null,
+            data.waistCm ? `talia ${data.waistCm}` : null,
+            data.hipsCm ? `biodra ${data.hipsCm}` : null
+        ].filter(Boolean).join(' / ');
+        parts.push(`Wymiary: <strong>${dims} cm</strong>`);
+    }
+    const tone = data.colorUndertone && data.colorUndertone !== 'UNKNOWN' ? colorUndertoneLabels[data.colorUndertone] : '';
+    const season = data.colorSeason && data.colorSeason !== 'UNKNOWN' ? colorSeasonLabels[data.colorSeason] : '';
+    if (tone || season) {
+        parts.push(`Kolorystyka: <strong>${[tone, season].filter(Boolean).join(' · ')}</strong>`);
+    }
+    box.innerHTML = parts.join(' · ');
 }
 
 async function copyWardrobeSyncLink() {
@@ -444,12 +646,17 @@ async function copyWardrobeSyncLink() {
     setTimeout(() => { status.textContent = ''; }, 4000);
 }
 
-async function saveWardrobeProfile() {
-    const bandVal = document.getElementById('wBraBand').value;
-    const cupVal = document.getElementById('wBraCup').value;
-    const heightVal = document.getElementById('wHeight').value;
-    const bodyTypeVal = document.getElementById('wBodyType').value;
-    const status = document.getElementById('wBraSaved');
+async function saveProfile() {
+    const bandVal = document.getElementById('pBraBand').value;
+    const cupVal = document.getElementById('pBraCup').value;
+    const heightVal = document.getElementById('pHeight').value;
+    const bodyTypeVal = document.getElementById('pBodyType').value;
+    const bustVal = document.getElementById('pBust').value;
+    const waistVal = document.getElementById('pWaist').value;
+    const hipsVal = document.getElementById('pHips').value;
+    const undertoneVal = document.getElementById('pColorUndertone').value;
+    const seasonVal = document.getElementById('pColorSeason').value;
+    const status = document.getElementById('pProfileSaved');
     if (genderMode === 'WOMEN' && ((bandVal && !cupVal) || (!bandVal && cupVal))) {
         status.innerHTML = '<span class="error">Wybierz obwód i miseczkę</span>';
         return;
@@ -462,7 +669,12 @@ async function saveWardrobeProfile() {
             bodyType: bodyTypeVal,
             braBandEu: (genderMode === 'WOMEN' && bandVal) ? parseInt(bandVal, 10) : null,
             braCup: (genderMode === 'WOMEN' && cupVal) ? cupVal : null,
-            genderMode
+            genderMode,
+            bustCm: bustVal ? parseInt(bustVal, 10) : null,
+            waistCm: waistVal ? parseInt(waistVal, 10) : null,
+            hipsCm: hipsVal ? parseInt(hipsVal, 10) : null,
+            colorUndertone: undertoneVal || 'UNKNOWN',
+            colorSeason: seasonVal || 'UNKNOWN'
         })
     });
     if (!res.ok) {
@@ -471,39 +683,43 @@ async function saveWardrobeProfile() {
         return;
     }
     const data = await res.json();
+    if (data.colorUndertone) document.getElementById('pColorUndertone').value = data.colorUndertone;
     renderProfileSummary(data);
     renderBestCuts(data.bestClothingChoices || []);
     status.textContent = '✓ Zapisano w profilu!';
-    setTimeout(() => { status.textContent = 'Zapisuje się automatycznie w profilu'; }, 2500);
+    setTimeout(() => { status.textContent = 'Zapisuje się automatycznie'; }, 2500);
 }
 
-document.getElementById('wHeight').addEventListener('change', saveWardrobeProfile);
-document.getElementById('wBodyType').addEventListener('change', saveWardrobeProfile);
-document.getElementById('wBraBand').addEventListener('change', () => {
-    const band = document.getElementById('wBraBand').value;
-    const cup = document.getElementById('wBraCup').value;
-    if ((band && cup) || (!band && !cup)) {
-        saveWardrobeProfile();
-    }
+['pHeight', 'pBodyType', 'pBust', 'pWaist', 'pHips', 'pColorUndertone', 'pColorSeason'].forEach(id => {
+    document.getElementById(id)?.addEventListener('change', saveProfile);
 });
-document.getElementById('wBraCup').addEventListener('change', () => {
-    const band = document.getElementById('wBraBand').value;
-    const cup = document.getElementById('wBraCup').value;
-    if ((band && cup) || (!band && !cup)) {
-        saveWardrobeProfile();
-    }
+document.getElementById('pBraBand')?.addEventListener('change', () => {
+    const band = document.getElementById('pBraBand').value;
+    const cup = document.getElementById('pBraCup').value;
+    if ((band && cup) || (!band && !cup)) saveProfile();
+});
+document.getElementById('pBraCup')?.addEventListener('change', () => {
+    const band = document.getElementById('pBraBand').value;
+    const cup = document.getElementById('pBraCup').value;
+    if ((band && cup) || (!band && !cup)) saveProfile();
 });
 
 async function loadProfile() {
     const res = await apiFetch('/api/profile');
+    if (!res.ok) return;
     const data = await res.json();
     if (data.genderMode && data.genderMode !== genderMode) {
-        setGenderMode(data.genderMode, false);
+        setGenderMode(data.genderMode, false, false);
     }
-    document.getElementById('wHeight').value = data.heightCm || '';
-    document.getElementById('wBodyType').value = data.bodyType || 'UNKNOWN';
-    document.getElementById('wBraBand').value = data.braBandEu ? String(data.braBandEu) : '';
-    document.getElementById('wBraCup').value = data.braCup || '';
+    document.getElementById('pHeight').value = data.heightCm || '';
+    document.getElementById('pBodyType').value = data.bodyType || 'UNKNOWN';
+    document.getElementById('pBraBand').value = data.braBandEu ? String(data.braBandEu) : '';
+    document.getElementById('pBraCup').value = data.braCup || '';
+    document.getElementById('pBust').value = data.bustCm || '';
+    document.getElementById('pWaist').value = data.waistCm || '';
+    document.getElementById('pHips').value = data.hipsCm || '';
+    document.getElementById('pColorUndertone').value = data.colorUndertone || 'UNKNOWN';
+    document.getElementById('pColorSeason').value = data.colorSeason || 'UNKNOWN';
     renderProfileSummary(data);
     renderBestCuts(data.bestClothingChoices || []);
 }
@@ -664,7 +880,6 @@ async function loadWardrobe() {
         `;
         container.appendChild(div);
     });
-    loadProfile();
 }
 
 async function updateWardrobeFeedback(id, fitFeedback) {
@@ -673,12 +888,12 @@ async function updateWardrobeFeedback(id, fitFeedback) {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ fitFeedback })
     });
-    loadWardrobe();
+    await Promise.all([loadWardrobe(), loadProfile()]);
 }
 
 async function deleteWardrobe(id) {
     await apiFetch(`/api/wardrobe/${id}`, { method: 'DELETE' });
-    loadWardrobe();
+    await Promise.all([loadWardrobe(), loadProfile()]);
 }
 
 async function loadHistory() {
@@ -762,7 +977,7 @@ document.getElementById('wardrobeForm').addEventListener('submit', async (e) => 
     setBrandValue('wBrandSelect', 'wBrandCustom', '');
     selectFeedbackPill('PERFECT');
     toggleTrouserFitVisibility();
-    loadWardrobe();
+    await Promise.all([loadWardrobe(), loadProfile()]);
 
     toast.textContent = `✓ Dodano ${selectedBrand} · ${categoryLabels[selectedCategory] || selectedCategory} ${sizeLabels[selectedSize] || selectedSize} do szafy`;
     toast.classList.remove('hidden');
@@ -782,162 +997,205 @@ function buildFitRadarData(prod, rec) {
     return [shoulders, waist, { label: 'Długość', pct: lenPct, text: lenText, warn: lenWarn }];
 }
 
+function buildCompareSlotPayload(slot, preference) {
+    const vision = compareVisionState[slot];
+    const brand = (document.getElementById(`compareBrand${slot}`)?.value || '').trim();
+    const color = (document.getElementById(`compareColor${slot}`)?.value || '').trim();
+    const category = document.getElementById(`compareCategory${slot}`)?.value || '';
+    const silhouette = document.getElementById(`compareSilhouette${slot}`)?.value || '';
+    const cut = document.getElementById(`compareCut${slot}`)?.value || '';
+    const stretch = document.getElementById(`compareStretch${slot}`)?.value || '';
+    const desc = (document.getElementById(`compareDesc${slot}`)?.value || '').trim();
+
+    if (!vision && !brand && !desc && !category) {
+        return null;
+    }
+
+    if (desc && !vision && !category) {
+        return {
+            rawDescription: desc,
+            brand: brand || null,
+            color: color || null,
+            preference
+        };
+    }
+
+    return {
+        rawDescription: desc || null,
+        brand: brand || (vision && vision.brand && vision.brand !== 'Unknown' ? vision.brand : 'Unknown'),
+        name: (vision && vision.name) ? vision.name : (category ? (categoryLabels[category] || 'Produkt') : `Opcja ${slot}`),
+        category: category || (vision ? vision.category : 'TOP') || 'TOP',
+        silhouette: silhouette || (vision ? vision.silhouette : 'STRAIGHT') || 'STRAIGHT',
+        cut: cut || (vision ? vision.cut : 'REGULAR') || 'REGULAR',
+        stretch: stretch || (vision ? vision.stretch : 'LOW') || 'LOW',
+        color: color || (vision ? vision.color : null) || null,
+        preference
+    };
+}
+
 document.getElementById('recommendForm').addEventListener('submit', async (e) => {
     e.preventDefault();
     const errorBox = document.getElementById('recommendError');
     const resultBox = document.getElementById('recommendResult');
+    const submitBtn = document.getElementById('recommendSubmitBtn');
+    const originalBtnText = submitBtn ? submitBtn.textContent : 'Sprawdź, czy będzie pasować →';
     errorBox.textContent = '';
 
-    if (activeMode === 'COMPARE') {
-        const descA = document.getElementById('compareDescA').value.trim();
-        const descB = document.getElementById('compareDescB').value.trim();
-        if (!descA || !descB) {
-            errorBox.textContent = 'Wpisz opis obu produktów (A i B), aby je porównać.';
+    const setLoading = (loading) => {
+        if (!submitBtn) return;
+        submitBtn.disabled = loading;
+        submitBtn.textContent = loading ? 'Analizuję dopasowanie...' : originalBtnText;
+    };
+
+    try {
+        if (activeMode === 'COMPARE') {
+            const preference = document.getElementById('preference').value;
+            const productA = buildCompareSlotPayload('A', preference);
+            const productB = buildCompareSlotPayload('B', preference);
+            if (!productA || !productB) {
+                errorBox.textContent = 'Dodaj zdjęcie albo wpisz sklep / opis dla obu opcji (A i B), aby je porównać.';
+                return;
+            }
+            setLoading(true);
+            const res = await apiFetch('/api/recommendations/compare', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ productA, productB })
+            });
+            const cmp = await res.json();
+            if (!res.ok) {
+                errorBox.textContent = cmp.error || 'Nie udało się porównać produktów.';
+                return;
+            }
+            renderComparisonResult(resultBox, cmp);
             return;
         }
-        const preference = document.getElementById('preference').value;
-        const res = await apiFetch('/api/recommendations/compare', {
+
+        let payload;
+        if (activeMode === 'AI') {
+            const rawDescription = document.getElementById('rawDescription').value.trim();
+            if (!rawDescription) {
+                errorBox.textContent = 'Wklej opis produktu ze sklepu przed sprawdzeniem rozmiaru.';
+                return;
+            }
+            payload = { rawDescription, preference: document.getElementById('preference').value };
+        } else if (activeMode === 'VISION') {
+            const brandInput = (document.getElementById('targetPhotoBrand')?.value || '').trim();
+            const colorInput = (document.getElementById('targetPhotoColor')?.value || '').trim();
+            if (!analyzedTargetFromVision && !brandInput) {
+                errorBox.textContent = 'Najpierw wybierz zdjęcie/zrzut ekranu produktu (albo wpisz sklep / kliknij przykład poniżej).';
+                return;
+            }
+            payload = {
+                brand: brandInput || (analyzedTargetFromVision ? analyzedTargetFromVision.brand : 'Unknown'),
+                name: (analyzedTargetFromVision && analyzedTargetFromVision.name) ? analyzedTargetFromVision.name : 'Produkt ze zdjęcia',
+                category: document.getElementById('vCategory')?.value || (analyzedTargetFromVision ? analyzedTargetFromVision.category : 'TOP'),
+                silhouette: document.getElementById('vSilhouette')?.value || (analyzedTargetFromVision ? analyzedTargetFromVision.silhouette : 'STRAIGHT'),
+                cut: document.getElementById('vCut')?.value || (analyzedTargetFromVision ? analyzedTargetFromVision.cut : 'REGULAR'),
+                stretch: document.getElementById('vStretch')?.value || (analyzedTargetFromVision ? analyzedTargetFromVision.stretch : 'LOW'),
+                color: colorInput || (analyzedTargetFromVision ? analyzedTargetFromVision.color : null) || null,
+                preference: document.getElementById('preference').value
+            };
+        } else {
+            const modelHeightVal = document.getElementById('tModelHeight').value;
+            const manualBrand = getBrandValue('tBrandSelect', 'tBrandCustom');
+            saveCustomBrand(manualBrand);
+            payload = {
+                brand: manualBrand,
+                name: document.getElementById('tName').value,
+                category: document.getElementById('tCategory').value,
+                silhouette: document.getElementById('tSilhouette').value,
+                cut: document.getElementById('tCut').value,
+                stretch: document.getElementById('tStretch').value,
+                modelHeightCm: modelHeightVal ? parseInt(modelHeightVal, 10) : null,
+                preference: document.getElementById('preference').value
+            };
+        }
+
+        setLoading(true);
+        const res = await apiFetch('/api/recommendations', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-                productA: { rawDescription: descA, preference },
-                productB: { rawDescription: descB, preference }
-            })
+            body: JSON.stringify(payload)
         });
-        const cmp = await res.json();
+
+        const data = await res.json();
         if (!res.ok) {
-            errorBox.textContent = cmp.error || 'Nie udało się porównać produktów.';
+            errorBox.textContent = data.error || 'Wystąpił błąd';
             return;
         }
-        renderComparisonResult(resultBox, cmp);
-        return;
-    }
 
-    let payload;
-    if (activeMode === 'AI') {
-        const rawDescription = document.getElementById('rawDescription').value.trim();
-        if (!rawDescription) {
-            errorBox.textContent = 'Wklej opis produktu ze sklepu przed sprawdzeniem rozmiaru.';
-            return;
-        }
-        payload = { rawDescription, preference: document.getElementById('preference').value };
-    } else if (activeMode === 'VISION') {
-        if (!analyzedTargetFromVision) {
-            errorBox.textContent = 'Najpierw wybierz zrzut ekranu produktu (albo kliknij gotowy przykład poniżej).';
-            return;
-        }
-        payload = {
-            brand: analyzedTargetFromVision.brand,
-            name: analyzedTargetFromVision.name,
-            category: analyzedTargetFromVision.category,
-            cut: analyzedTargetFromVision.cut,
-            stretch: analyzedTargetFromVision.stretch,
-            preference: document.getElementById('preference').value
+        const rec = data.recommendation;
+        const prod = data.analyzedProduct;
+        const sizeLabel = sizeLabels[rec.recommendedSize] || rec.recommendedSize;
+        const radarRows = buildFitRadarData(prod, rec).map(r => `
+            <div class="radar-row">
+                <span class="radar-label">${r.label}</span>
+                <div class="radar-track"><div class="radar-dot ${r.warn ? 'warn' : ''}" style="left: ${r.pct}%;"></div></div>
+                <span class="radar-val ${r.warn ? 'warn' : ''}">${r.text}</span>
+            </div>
+        `).join('');
+
+        const extraParts = [];
+        if (rec.alternativeFitDescription) extraParts.push(rec.alternativeFitDescription);
+        if (rec.styleMatchAdvice) extraParts.push(`<strong>Fason:</strong> ${rec.styleMatchAdvice}`);
+        if (rec.lengthAdvice) extraParts.push(`<strong>Długość:</strong> ${rec.lengthAdvice}`);
+        if (rec.colorAdvice) extraParts.push(`<strong>Kolor:</strong> ${rec.colorAdvice}`);
+        const notesHtml = rec.riskNotes && rec.riskNotes.length
+            ? `<ul>${rec.riskNotes.map(n => `<li>${n}</li>`).join('')}</ul>`
+            : '';
+
+        const verdictLabels = {
+            BUY: 'Bezpieczny wybór',
+            TRY_TWO_SIZES: 'Na granicy — warto rozważyć dwa rozmiary',
+            SKIP_HIGH_RISK: 'Ryzyko zwrotu — lepiej odpuścić'
         };
-    } else {
-        trouserFitLabels.SKINNY = 'Skinny / Rurki';
-        trouserFitLabels.WIDE_LEG = 'Wide-leg / Palazzo';
-        populateCategorySelect('wTrouserFit', [
-            { value: 'STRAIGHT', label: 'Proste (Straight / Regular)' },
-            { value: 'SKINNY', label: 'Skinny / Rurki' },
-            { value: 'SLIM', label: 'Slim / Tapered' },
-            { value: 'MOM_CARROT', label: 'Mom fit / Carrot' },
-            { value: 'WIDE_LEG', label: 'Wide-leg / Palazzo' },
-            { value: 'CHINO_TAILORED', label: 'Chino / Garniturowe' }
-        ]);
-        const modelHeightVal = document.getElementById('tModelHeight').value;
-        const manualBrand = getBrandValue('tBrandSelect', 'tBrandCustom');
-        saveCustomBrand(manualBrand);
-        payload = {
-            brand: manualBrand,
-            name: document.getElementById('tName').value,
-            category: document.getElementById('tCategory').value,
-            silhouette: document.getElementById('tSilhouette').value,
-            cut: document.getElementById('tCut').value,
-            stretch: document.getElementById('tStretch').value,
-            modelHeightCm: modelHeightVal ? parseInt(modelHeightVal, 10) : null,
-            preference: document.getElementById('preference').value
-        };
-    }
+        const verdictKey = verdictLabels[rec.decisionVerdict] ? rec.decisionVerdict : 'TRY_TWO_SIZES';
+        const colorMeta = prod.color ? ` · kolor ${prod.color}` : '';
 
-    const res = await apiFetch('/api/recommendations', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload)
-    });
-
-    const data = await res.json();
-    if (!res.ok) {
-        errorBox.textContent = data.error || 'Wystąpił błąd';
-        return;
-    }
-
-    const rec = data.recommendation;
-    const prod = data.analyzedProduct;
-    const sizeLabel = sizeLabels[rec.recommendedSize] || rec.recommendedSize;
-    const radarRows = buildFitRadarData(prod, rec).map(r => `
-        <div class="radar-row">
-            <span class="radar-label">${r.label}</span>
-            <div class="radar-track"><div class="radar-dot ${r.warn ? 'warn' : ''}" style="left: ${r.pct}%;"></div></div>
-            <span class="radar-val ${r.warn ? 'warn' : ''}">${r.text}</span>
-        </div>
-    `).join('');
-
-    const extraParts = [];
-    if (rec.alternativeFitDescription) extraParts.push(rec.alternativeFitDescription);
-    if (rec.styleMatchAdvice) extraParts.push(`<strong>Fason:</strong> ${rec.styleMatchAdvice}`);
-    if (rec.lengthAdvice) extraParts.push(`<strong>Długość:</strong> ${rec.lengthAdvice}`);
-    const notesHtml = rec.riskNotes && rec.riskNotes.length
-        ? `<ul>${rec.riskNotes.map(n => `<li>${n}</li>`).join('')}</ul>`
-        : '';
-
-    const verdictLabels = {
-        BUY: 'Bezpieczny wybór',
-        TRY_TWO_SIZES: 'Na granicy — warto rozważyć dwa rozmiary',
-        SKIP_HIGH_RISK: 'Ryzyko zwrotu — lepiej odpuścić'
-    };
-    const verdictKey = verdictLabels[rec.decisionVerdict] ? rec.decisionVerdict : 'TRY_TWO_SIZES';
-
-    resultBox.innerHTML = `
-        <div>
-            <div class="verdict-banner ${verdictKey}">
-                <div class="verdict-banner-label">${verdictLabels[verdictKey]}</div>
-                <div class="verdict-banner-headline">${rec.verdictHeadline || ''}</div>
-            </div>
-            <div class="verdict-top">
-                <div>
-                    <div class="verdict-eyebrow">Moja rekomendacja</div>
-                    <h2 class="verdict-product">${prod.brand} · ${prod.name || categoryLabels[prod.category] || prod.category}</h2>
-                    <div class="verdict-meta">${categoryLabels[prod.category] || prod.category} · krój ${cutLabels[prod.cut] || prod.cut} · ${stretchLabels[prod.stretch] || prod.stretch}</div>
+        resultBox.innerHTML = `
+            <div>
+                <div class="verdict-banner ${verdictKey}">
+                    <div class="verdict-banner-label">${verdictLabels[verdictKey]}</div>
+                    <div class="verdict-banner-headline">${rec.verdictHeadline || ''}</div>
                 </div>
-                <span class="confidence-pill ${rec.confidenceLevel}">✓ ${rec.confidencePercent}% pewności</span>
-            </div>
-
-            <div class="size-centerpiece">
-                <div class="size-bracket">
-                    <span class="size-hero">${sizeLabel}</span>
+                <div class="verdict-top">
+                    <div>
+                        <div class="verdict-eyebrow">Moja rekomendacja</div>
+                        <h2 class="verdict-product">${prod.brand} · ${prod.name || categoryLabels[prod.category] || prod.category}</h2>
+                        <div class="verdict-meta">${categoryLabels[prod.category] || prod.category} · krój ${cutLabels[prod.cut] || prod.cut} · ${stretchLabels[prod.stretch] || prod.stretch}${colorMeta}</div>
+                    </div>
+                    <span class="confidence-pill ${rec.confidenceLevel}">✓ ${rec.confidencePercent}% pewności</span>
                 </div>
-                <div class="size-caption">Najlepszy rozmiar dla Twojej sylwetki</div>
+
+                <div class="size-centerpiece">
+                    <div class="size-bracket">
+                        <span class="size-hero">${sizeLabel}</span>
+                    </div>
+                    <div class="size-caption">Najlepszy rozmiar dla Twojej sylwetki</div>
+                </div>
+
+                <div class="radar-box">
+                    <div class="radar-title">Jak będzie leżeć?</div>
+                    ${radarRows}
+                </div>
+
+                <div class="why-box">
+                    <strong>✦ Dlaczego ${sizeLabel}?</strong>
+                    ${rec.primaryFitDescription}
+                    ${(extraParts.length || notesHtml) ? `<div class="why-extra">${extraParts.join('<br>')}${notesHtml}</div>` : ''}
+                </div>
             </div>
 
-            <div class="radar-box">
-                <div class="radar-title">Jak będzie leżeć?</div>
-                ${radarRows}
+            <div class="verdict-actions">
+                <button type="button" class="mirror-btn-ghost" onclick="switchView('HISTORY')">Zobacz w historii</button>
+                <button type="button" class="mirror-btn-primary" onclick="confirmLatestFit(this)">✓ Kupione · potwierdź dopasowanie</button>
             </div>
-
-            <div class="why-box">
-                <strong>✦ Dlaczego ${sizeLabel}?</strong>
-                ${rec.primaryFitDescription}
-                ${(extraParts.length || notesHtml) ? `<div class="why-extra">${extraParts.join('<br>')}${notesHtml}</div>` : ''}
-            </div>
-        </div>
-
-        <div class="verdict-actions">
-            <button type="button" class="mirror-btn-ghost" onclick="switchView('HISTORY')">Zobacz w historii</button>
-            <button type="button" class="mirror-btn-primary" onclick="confirmLatestFit(this)">✓ Kupione · potwierdź dopasowanie</button>
-        </div>
-    `;
-    await loadHistory();
+        `;
+        await loadHistory();
+    } finally {
+        setLoading(false);
+    }
 });
 
 const CUSTOM_BRAND_VALUE = '__CUSTOM__';
@@ -1170,6 +1428,10 @@ async function loadBrands() {
     const allBrands = mergeBrands(baseBrands, getCustomBrands());
     populateBrandSelect('wBrandSelect', 'wBrandCustom', allBrands, '');
     populateBrandSelect('tBrandSelect', 'tBrandCustom', allBrands, 'Zara');
+    const datalist = document.getElementById('brandSuggestionsList');
+    if (datalist) {
+        datalist.innerHTML = allBrands.map(b => `<option value="${b}">`).join('');
+    }
 }
 
 function selectSizePill(size) {
@@ -1213,7 +1475,7 @@ function populateCategorySelect(selectId, options) {
     if (options.some(o => o.value === current)) select.value = current;
 }
 
-async function setGenderMode(mode, syncBackend = false) {
+async function setGenderMode(mode, syncBackend = false, reloadWardrobe = true) {
     genderMode = mode === 'MEN' ? 'MEN' : 'WOMEN';
     localStorage.setItem('wardrobeGenderMode', genderMode);
     document.getElementById('genderWomenBtn').classList.toggle('active', genderMode === 'WOMEN');
@@ -1227,9 +1489,15 @@ async function setGenderMode(mode, syncBackend = false) {
     const catOptions = CATEGORY_OPTIONS_BY_GENDER[genderMode];
     populateCategorySelect('wCategory', catOptions);
     populateCategorySelect('tCategory', catOptions);
+    if (document.getElementById('vCategory')) populateCategorySelect('vCategory', catOptions);
+    const compareCatOptions = [{ value: '', label: 'Auto (z AI/opisu)' }, ...catOptions];
+    if (document.getElementById('compareCategoryA')) populateCategorySelect('compareCategoryA', compareCatOptions);
+    if (document.getElementById('compareCategoryB')) populateCategorySelect('compareCategoryB', compareCatOptions);
     renderQuickExamples();
 
-    document.getElementById('wBraCard').classList.toggle('hidden', genderMode === 'MEN');
+    document.getElementById('pBraCard')?.classList.toggle('hidden', genderMode === 'MEN');
+    const bustLabelEl = document.getElementById('pBustLabel');
+    if (bustLabelEl) bustLabelEl.textContent = genderMode === 'MEN' ? 'Klatka (cm)' : 'Biust (cm)';
 
     if (genderMode === 'MEN') {
         trouserFitLabels.SKINNY = 'Skinny / Bardzo wąskie';
@@ -1256,14 +1524,14 @@ async function setGenderMode(mode, syncBackend = false) {
             { value: 'FLARED_A_LINE', label: 'Relaxed / Szerszy dół' }
         ]);
         const menBodyTypes = [
-            { value: 'UNKNOWN', label: 'Nie znam (z szafy)' },
+            { value: 'UNKNOWN', label: 'Nie znam (z szafy / wymiarów)' },
             { value: 'RECTANGLE', label: 'Klasyczna / Prosta' },
             { value: 'INVERTED_TRIANGLE', label: 'Atletyczna / Szerokie ramiona (V)' },
             { value: 'APPLE', label: 'Pełniejsza w pasie' },
             { value: 'PEAR', label: 'Szersze biodra / uda' },
             { value: 'HOURGLASS', label: 'Proporcjonalna' }
         ];
-        populateCategorySelect('wBodyType', menBodyTypes);
+        populateCategorySelect('pBodyType', menBodyTypes);
     } else {
         trouserFitLabels.SKINNY = 'Skinny / Rurki';
         trouserFitLabels.WIDE_LEG = 'Wide-leg / Palazzo';
@@ -1292,37 +1560,21 @@ async function setGenderMode(mode, syncBackend = false) {
             { value: 'OVERSIZE', label: 'Oversize / luźny' }
         ]);
         const womenBodyTypes = [
-            { value: 'UNKNOWN', label: 'Nie znam (z szafy)' },
+            { value: 'UNKNOWN', label: 'Nie znam (z szafy / wymiarów)' },
             { value: 'HOURGLASS', label: 'Klepsydra' },
             { value: 'PEAR', label: 'Gruszka' },
             { value: 'APPLE', label: 'Jabłko' },
             { value: 'INVERTED_TRIANGLE', label: 'Szersze ramiona / biust' },
             { value: 'RECTANGLE', label: 'Prosta / atletyczna' }
         ];
-        populateCategorySelect('wBodyType', womenBodyTypes);
+        populateCategorySelect('pBodyType', womenBodyTypes);
     }
     toggleTrouserFitVisibility();
-    loadWardrobe();
+    if (reloadWardrobe) {
+        loadWardrobe();
+    }
     if (syncBackend) {
-        const heightVal = document.getElementById('wHeight').value;
-        const braBandVal = document.getElementById('wBraBand').value;
-        const braCupVal = document.getElementById('wBraCup').value;
-        const res = await apiFetch('/api/profile', {
-            method: 'PUT',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-                heightCm: heightVal ? parseInt(heightVal, 10) : null,
-                bodyType: document.getElementById('wBodyType').value,
-                braBandEu: (genderMode === 'WOMEN' && braBandVal && braCupVal) ? parseInt(braBandVal, 10) : null,
-                braCup: (genderMode === 'WOMEN' && braBandVal && braCupVal) ? braCupVal : null,
-                genderMode
-            })
-        });
-        if (res.ok) {
-            const data = await res.json();
-            renderProfileSummary(data);
-            renderBestCuts(data.bestClothingChoices || []);
-        }
+        await saveProfile();
     }
 }
 
@@ -1380,10 +1632,9 @@ function toggleTheme() {
 }
 
 function bootAppData() {
-    setGenderMode(genderMode);
+    setGenderMode(genderMode, false, false);
     toggleFitAreaVisibility();
-    loadBrands();
-    loadHistory();
+    Promise.all([loadBrands(), loadWardrobe(), loadProfile(), loadHistory()]);
 }
 
 async function initApp() {

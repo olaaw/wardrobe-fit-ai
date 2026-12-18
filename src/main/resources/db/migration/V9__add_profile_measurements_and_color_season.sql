@@ -1,0 +1,5 @@
+ALTER TABLE user_profile ADD COLUMN bust_cm INTEGER;
+ALTER TABLE user_profile ADD COLUMN waist_cm INTEGER;
+ALTER TABLE user_profile ADD COLUMN hips_cm INTEGER;
+ALTER TABLE user_profile ADD COLUMN color_undertone VARCHAR(16) NOT NULL DEFAULT 'UNKNOWN';
+ALTER TABLE user_profile ADD COLUMN color_season VARCHAR(16) NOT NULL DEFAULT 'UNKNOWN';

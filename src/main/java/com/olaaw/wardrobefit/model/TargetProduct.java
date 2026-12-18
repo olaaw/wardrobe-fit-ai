@@ -3,7 +3,7 @@ package com.olaaw.wardrobefit.model;
 import java.util.Objects;
 
 /**
- * Target store product for which the engine recommends a size and style match.
+ * Target store product for which the engine recommends a size, style match, and optional color advice.
  */
 public record TargetProduct(
         String brand,
@@ -12,7 +12,8 @@ public record TargetProduct(
         GarmentCut cut,
         FabricStretch stretch,
         GarmentSilhouette silhouette,
-        Integer modelHeightCm
+        Integer modelHeightCm,
+        String color
 ) {
     public TargetProduct(
             String brand,
@@ -21,7 +22,19 @@ public record TargetProduct(
             GarmentCut cut,
             FabricStretch stretch
     ) {
-        this(brand, name, category, cut, stretch, defaultSilhouetteFor(cut), null);
+        this(brand, name, category, cut, stretch, defaultSilhouetteFor(cut), null, null);
+    }
+
+    public TargetProduct(
+            String brand,
+            String name,
+            GarmentCategory category,
+            GarmentCut cut,
+            FabricStretch stretch,
+            GarmentSilhouette silhouette,
+            Integer modelHeightCm
+    ) {
+        this(brand, name, category, cut, stretch, silhouette, modelHeightCm, null);
     }
 
     public TargetProduct {
@@ -40,6 +53,7 @@ public record TargetProduct(
         }
         brand = brand.trim();
         name = name.trim();
+        color = (color == null || color.isBlank()) ? null : color.trim();
     }
 
     private static GarmentSilhouette defaultSilhouetteFor(GarmentCut cut) {

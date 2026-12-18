@@ -3,6 +3,8 @@ package com.olaaw.wardrobefit.persistence;
 import com.olaaw.wardrobefit.model.BodyType;
 import com.olaaw.wardrobefit.model.BraCup;
 import com.olaaw.wardrobefit.model.BraSize;
+import com.olaaw.wardrobefit.model.ColorSeason;
+import com.olaaw.wardrobefit.model.ColorUndertone;
 import com.olaaw.wardrobefit.model.GenderMode;
 import com.olaaw.wardrobefit.model.UserProfile;
 import jakarta.persistence.Column;
@@ -15,7 +17,8 @@ import jakarta.persistence.Table;
 import java.util.concurrent.ThreadLocalRandom;
 
 /**
- * Persisted user profile storing height and optional body type.
+ * Persisted user profile storing height, optional body type, bra size,
+ * optional body measurements (cm), and optional color profile.
  */
 @Entity
 @Table(name = "user_profile")
@@ -41,6 +44,23 @@ public class UserProfileEntity {
     @Column(name = "gender_mode", nullable = false, length = 16)
     private GenderMode genderMode = GenderMode.WOMEN;
 
+    @Column(name = "bust_cm")
+    private Integer bustCm;
+
+    @Column(name = "waist_cm")
+    private Integer waistCm;
+
+    @Column(name = "hips_cm")
+    private Integer hipsCm;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "color_undertone", nullable = false, length = 16)
+    private ColorUndertone colorUndertone = ColorUndertone.UNKNOWN;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "color_season", nullable = false, length = 16)
+    private ColorSeason colorSeason = ColorSeason.UNKNOWN;
+
     protected UserProfileEntity() {
     }
 
@@ -65,7 +85,12 @@ public class UserProfileEntity {
                 heightCm,
                 bodyType != null ? bodyType : BodyType.UNKNOWN,
                 braSize,
-                genderMode != null ? genderMode : GenderMode.WOMEN
+                genderMode != null ? genderMode : GenderMode.WOMEN,
+                bustCm,
+                waistCm,
+                hipsCm,
+                colorUndertone != null ? colorUndertone : ColorUndertone.UNKNOWN,
+                colorSeason != null ? colorSeason : ColorSeason.UNKNOWN
         );
     }
 
@@ -111,5 +136,45 @@ public class UserProfileEntity {
 
     public void setGenderMode(GenderMode genderMode) {
         this.genderMode = genderMode != null ? genderMode : GenderMode.WOMEN;
+    }
+
+    public Integer getBustCm() {
+        return bustCm;
+    }
+
+    public void setBustCm(Integer bustCm) {
+        this.bustCm = bustCm;
+    }
+
+    public Integer getWaistCm() {
+        return waistCm;
+    }
+
+    public void setWaistCm(Integer waistCm) {
+        this.waistCm = waistCm;
+    }
+
+    public Integer getHipsCm() {
+        return hipsCm;
+    }
+
+    public void setHipsCm(Integer hipsCm) {
+        this.hipsCm = hipsCm;
+    }
+
+    public ColorUndertone getColorUndertone() {
+        return colorUndertone != null ? colorUndertone : ColorUndertone.UNKNOWN;
+    }
+
+    public void setColorUndertone(ColorUndertone colorUndertone) {
+        this.colorUndertone = colorUndertone != null ? colorUndertone : ColorUndertone.UNKNOWN;
+    }
+
+    public ColorSeason getColorSeason() {
+        return colorSeason != null ? colorSeason : ColorSeason.UNKNOWN;
+    }
+
+    public void setColorSeason(ColorSeason colorSeason) {
+        this.colorSeason = colorSeason != null ? colorSeason : ColorSeason.UNKNOWN;
     }
 }

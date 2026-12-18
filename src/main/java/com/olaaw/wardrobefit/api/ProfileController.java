@@ -3,6 +3,8 @@ package com.olaaw.wardrobefit.api;
 import com.olaaw.wardrobefit.model.BodyType;
 import com.olaaw.wardrobefit.model.BraCup;
 import com.olaaw.wardrobefit.model.BraSize;
+import com.olaaw.wardrobefit.model.ColorSeason;
+import com.olaaw.wardrobefit.model.ColorUndertone;
 import com.olaaw.wardrobefit.model.GenderMode;
 import com.olaaw.wardrobefit.model.ReferenceGarment;
 import com.olaaw.wardrobefit.model.UserProfile;
@@ -66,7 +68,17 @@ public class ProfileController {
         BraSize braSize = (mode == GenderMode.WOMEN && request.braBandEu() != null)
                 ? new BraSize(request.braBandEu(), request.braCup())
                 : null;
-        UserProfile validated = new UserProfile(request.heightCm(), request.bodyType(), braSize, mode);
+        UserProfile validated = new UserProfile(
+                request.heightCm(),
+                request.bodyType(),
+                braSize,
+                mode,
+                request.bustCm(),
+                request.waistCm(),
+                request.hipsCm(),
+                request.colorUndertone(),
+                request.colorSeason()
+        );
         UserProfileEntity entity = profileRepository.findByVisitorId(visitorId)
                 .orElse(new UserProfileEntity(visitorId, validated.heightCm(), validated.bodyType()));
         entity.setHeightCm(validated.heightCm());
@@ -74,6 +86,11 @@ public class ProfileController {
         entity.setGenderMode(validated.genderMode());
         entity.setBraBandEu(validated.braSize() != null ? validated.braSize().bandEu() : null);
         entity.setBraCup(validated.braSize() != null ? validated.braSize().cup() : null);
+        entity.setBustCm(validated.bustCm());
+        entity.setWaistCm(validated.waistCm());
+        entity.setHipsCm(validated.hipsCm());
+        entity.setColorUndertone(validated.colorUndertone());
+        entity.setColorSeason(validated.colorSeason());
         profileRepository.save(entity);
 
         return toResponse(validated, computeBestCuts(visitorId, validated));
@@ -82,7 +99,19 @@ public class ProfileController {
     private ProfileResponse toResponse(UserProfile profile, List<String> bestCuts) {
         Integer bandEu = profile.braSize() != null ? profile.braSize().bandEu() : null;
         BraCup cup = profile.braSize() != null ? profile.braSize().cup() : null;
-        return new ProfileResponse(profile.heightCm(), profile.bodyType(), bandEu, cup, profile.genderMode(), bestCuts);
+        return new ProfileResponse(
+                profile.heightCm(),
+                profile.bodyType(),
+                bandEu,
+                cup,
+                profile.genderMode(),
+                profile.bustCm(),
+                profile.waistCm(),
+                profile.hipsCm(),
+                profile.colorUndertone(),
+                profile.colorSeason(),
+                bestCuts
+        );
     }
 
     private UserProfile loadDomainProfile(String visitorId) {
@@ -108,7 +137,18 @@ public class ProfileController {
             @Max(value = 105, message = "EU bra band must be between 60 and 105")
             Integer braBandEu,
             BraCup braCup,
-            GenderMode genderMode
+            GenderMode genderMode,
+            @Min(value = 60, message = "Bust/chest must be between 60 and 170 cm")
+            @Max(value = 170, message = "Bust/chest must be between 60 and 170 cm")
+            Integer bustCm,
+            @Min(value = 45, message = "Waist must be between 45 and 160 cm")
+            @Max(value = 160, message = "Waist must be between 45 and 160 cm")
+            Integer waistCm,
+            @Min(value = 65, message = "Hips must be between 65 and 180 cm")
+            @Max(value = 180, message = "Hips must be between 65 and 180 cm")
+            Integer hipsCm,
+            ColorUndertone colorUndertone,
+            ColorSeason colorSeason
     ) {
     }
 
@@ -118,6 +158,11 @@ public class ProfileController {
             Integer braBandEu,
             BraCup braCup,
             GenderMode genderMode,
+            Integer bustCm,
+            Integer waistCm,
+            Integer hipsCm,
+            ColorUndertone colorUndertone,
+            ColorSeason colorSeason,
             List<String> bestClothingChoices
     ) {
     }

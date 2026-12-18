@@ -5,6 +5,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.olaaw.wardrobefit.model.FabricStretch;
 import com.olaaw.wardrobefit.model.GarmentCategory;
 import com.olaaw.wardrobefit.model.GarmentCut;
+import com.olaaw.wardrobefit.model.GarmentSilhouette;
 import com.olaaw.wardrobefit.model.StandardSize;
 import com.olaaw.wardrobefit.model.TargetProduct;
 import org.slf4j.Logger;
@@ -39,7 +40,9 @@ public class OpenAiGarmentVisionAnalyzer implements GarmentVisionAnalyzer {
             category (one of DRESS, TOP, BLOUSE, SHIRT, BLAZER, TROUSERS, SKIRT, COAT),
             size (one of XS, S, M, L, XL if a size like XS..XL or EU 34..42 is visible on a tag, otherwise null),
             cut (one of SLIM, REGULAR, OVERSIZE),
+            silhouette (one of FITTED_PENCIL, FLARED_A_LINE, WRAP, STRAIGHT, OVERSIZE),
             stretch (one of NONE, LOW, HIGH — infer from fabric composition if visible, e.g. elastane = HIGH/LOW, 100% cotton/linen = NONE),
+            color (short Polish color name visible on garment, e.g. "beżowy", "granatowy", "czarny", "oliwkowy", "ecru", or empty string if unclear),
             materialNote (short Polish summary of visible fabric/tag info, or empty string).
             """;
 
@@ -153,13 +156,21 @@ public class OpenAiGarmentVisionAnalyzer implements GarmentVisionAnalyzer {
         }
 
         JsonNode parsed = objectMapper.readTree(content);
+        GarmentCut detectedCut = parseEnumOrDefault(GarmentCut.class, parsed.path("cut"), GarmentCut.REGULAR);
+        GarmentSilhouette defaultSilhouette = switch (detectedCut) {
+            case SLIM -> GarmentSilhouette.FITTED_PENCIL;
+            case REGULAR -> GarmentSilhouette.STRAIGHT;
+            case OVERSIZE -> GarmentSilhouette.OVERSIZE;
+        };
         return new GarmentVisionResult(
                 readTextOrDefault(parsed, "brand", "Unknown"),
                 readTextOrDefault(parsed, "name", "Ubranie ze zdjęcia"),
                 parseEnumOrDefault(GarmentCategory.class, parsed.path("category"), GarmentCategory.TOP),
                 parseSizeOrNull(parsed.path("size")),
-                parseEnumOrDefault(GarmentCut.class, parsed.path("cut"), GarmentCut.REGULAR),
+                detectedCut,
                 parseEnumOrDefault(FabricStretch.class, parsed.path("stretch"), FabricStretch.LOW),
+                parseEnumOrDefault(GarmentSilhouette.class, parsed.path("silhouette"), defaultSilhouette),
+                readTextOrDefault(parsed, "color", ""),
                 readTextOrDefault(parsed, "materialNote", ""),
                 "AI_VISION"
         );
@@ -188,6 +199,8 @@ public class OpenAiGarmentVisionAnalyzer implements GarmentVisionAnalyzer {
                 inferredSize,
                 parsed.cut(),
                 parsed.stretch(),
+                parsed.silhouette(),
+                "",
                 note,
                 "OFFLINE_FALLBACK"
         );

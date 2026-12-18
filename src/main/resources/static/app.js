@@ -32,10 +32,64 @@ function getVisitorId() {
     return id;
 }
 
-function apiFetch(url, options = {}) {
+const PIN_STORAGE_KEY = 'wardrobeAccessPin';
+let privatePinRequired = false;
+
+function getStoredPin() {
+    return localStorage.getItem(PIN_STORAGE_KEY) || '';
+}
+
+function setStoredPin(pin) {
+    if (pin && pin.trim()) {
+        localStorage.setItem(PIN_STORAGE_KEY, pin.trim());
+    } else {
+        localStorage.removeItem(PIN_STORAGE_KEY);
+    }
+}
+
+function showPinOverlay(errorMessage = '') {
+    const overlay = document.getElementById('pinLockOverlay');
+    const errEl = document.getElementById('pinErrorMsg');
+    const input = document.getElementById('pinInput');
+    if (overlay) overlay.classList.remove('hidden');
+    if (errEl) {
+        if (errorMessage) {
+            errEl.textContent = errorMessage;
+            errEl.classList.remove('hidden');
+        } else {
+            errEl.textContent = '';
+            errEl.classList.add('hidden');
+        }
+    }
+    if (input) {
+        input.value = '';
+        setTimeout(() => input.focus(), 50);
+    }
+}
+
+function hidePinOverlay() {
+    const overlay = document.getElementById('pinLockOverlay');
+    if (overlay) overlay.classList.add('hidden');
+}
+
+function lockPrivateApp() {
+    setStoredPin('');
+    showPinOverlay('');
+}
+
+async function apiFetch(url, options = {}) {
     const headers = new Headers(options.headers || {});
     headers.set('X-Wardrobe-Visitor', getVisitorId());
-    return fetch(url, { ...options, headers });
+    const pin = getStoredPin();
+    if (pin) {
+        headers.set('X-Wardrobe-Pin', pin);
+    }
+    const res = await fetch(url, { ...options, headers });
+    if (res.status === 401 && !url.startsWith('/api/auth/')) {
+        setStoredPin('');
+        showPinOverlay('Sesja wygasła lub kod dostępu się zmienił. Wpisz PIN ponownie.');
+    }
+    return res;
 }
 
 let genderMode = localStorage.getItem('wardrobeGenderMode') || 'WOMEN';
@@ -1325,10 +1379,85 @@ function toggleTheme() {
     applyTheme(current === 'dark' ? 'light' : 'dark');
 }
 
-applyTheme(localStorage.getItem('wardrobeTheme') || 'dark');
-setupBrandSelector('wBrandSelect', 'wBrandCustom');
-setupBrandSelector('tBrandSelect', 'tBrandCustom');
-setGenderMode(genderMode);
-toggleFitAreaVisibility();
-loadBrands();
-loadHistory();
+function bootAppData() {
+    setGenderMode(genderMode);
+    toggleFitAreaVisibility();
+    loadBrands();
+    loadHistory();
+}
+
+async function initApp() {
+    applyTheme(localStorage.getItem('wardrobeTheme') || 'dark');
+    setupBrandSelector('wBrandSelect', 'wBrandCustom');
+    setupBrandSelector('tBrandSelect', 'tBrandCustom');
+
+    const pinForm = document.getElementById('pinUnlockForm');
+    if (pinForm) {
+        pinForm.addEventListener('submit', async e => {
+            e.preventDefault();
+            const input = document.getElementById('pinInput');
+            const submitBtn = document.getElementById('pinSubmitBtn');
+            const errEl = document.getElementById('pinErrorMsg');
+            const candidate = (input.value || '').trim();
+            if (!candidate) return;
+
+            submitBtn.disabled = true;
+            submitBtn.textContent = 'Sprawdzam...';
+            try {
+                const res = await fetch('/api/auth/verify', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ pin: candidate })
+                });
+                if (res.ok) {
+                    setStoredPin(candidate);
+                    hidePinOverlay();
+                    const lockBtn = document.getElementById('lockAppBtn');
+                    if (lockBtn) lockBtn.classList.remove('hidden');
+                    bootAppData();
+                } else {
+                    errEl.textContent = 'Nieprawidłowy kod dostępu. Spróbuj ponownie.';
+                    errEl.classList.remove('hidden');
+                    input.select();
+                }
+            } catch {
+                errEl.textContent = 'Nie udało się połączyć z serwerem. Spróbuj za chwilę.';
+                errEl.classList.remove('hidden');
+            } finally {
+                submitBtn.disabled = false;
+                submitBtn.textContent = 'Odblokuj szafę';
+            }
+        });
+    }
+
+    try {
+        const headers = {};
+        const storedPin = getStoredPin();
+        if (storedPin) headers['X-Wardrobe-Pin'] = storedPin;
+        const res = await fetch('/api/auth/status', { headers });
+        if (res.ok) {
+            const auth = await res.json();
+            privatePinRequired = Boolean(auth.pinRequired);
+            if (auth.unifiedWardrobe) {
+                const syncStatus = document.getElementById('syncLinkStatus');
+                if (syncStatus) {
+                    syncStatus.textContent = 'Tryb osobisty: telefon i komputer automatycznie korzystają z tej samej szafy.';
+                }
+            }
+            if (privatePinRequired) {
+                const lockBtn = document.getElementById('lockAppBtn');
+                if (lockBtn) lockBtn.classList.remove('hidden');
+            }
+            if (privatePinRequired && !auth.authenticated) {
+                showPinOverlay('');
+                return;
+            }
+        }
+    } catch {
+        // Fallback to standard boot if auth status check is unavailable
+    }
+
+    bootAppData();
+}
+
+initApp();

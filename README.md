@@ -44,6 +44,14 @@ $env:OPENAI_API_KEY="your-api-key"
 mvn spring-boot:run
 ```
 
+### Optional Private Personal Mode
+Set `APP_ACCESS_PIN` to lock all API & Swagger endpoints behind a PIN screen (`X-Wardrobe-Pin` header), and optionally `APP_OWNER_VISITOR_ID` so phone and desktop automatically share one unified wardrobe:
+```powershell
+$env:APP_ACCESS_PIN="1234"
+$env:APP_OWNER_VISITOR_ID="ola"
+mvn spring-boot:run
+```
+
 ### Production / Docker
 Build and run with PostgreSQL (`SPRING_PROFILES_ACTIVE=prod`):
 ```bash
@@ -90,3 +98,7 @@ All user-scoped endpoints isolate data per visitor via the `X-Visitor-Id` header
 ### Brands & B2B
 - `GET /api/brands` / `GET /api/brands/offsets` — list supported brands and sizing calibration offsets
 - `GET /api/b2b/insights` — anonymized brand return & fit calibration insights
+
+### Health & Private Access
+- `GET /api/health` — lightweight healthcheck endpoint (public, used by Render & keep-alive)
+- `GET /api/auth/status` / `POST /api/auth/verify` — check PIN mode status and verify access PIN

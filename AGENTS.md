@@ -16,7 +16,7 @@
 - `com.olaaw.wardrobefit.service` — Pure Java sizing & advice logic (`BrandSizingRegistry`, `FitRecommendationEngine`, `FitAdviceFormatter`). Wired as Spring beans in `WardrobeFitApplication`.
 - `com.olaaw.wardrobefit.ai` — Product description parsing (`ProductDescriptionParser`, `RuleBasedProductDescriptionParser` offline fallback, `SmartProductDescriptionParser`) and multimodal image analysis (`GarmentVisionAnalyzer`, `OpenAiGarmentVisionAnalyzer`, `GarmentVisionResult`).
 - `com.olaaw.wardrobefit.persistence` — JPA entities and Spring Data repositories (`WardrobeItemEntity`, `RecommendationHistoryEntity`, `UserProfileEntity`).
-- `com.olaaw.wardrobefit.api` — REST controllers (`WardrobeController`, `RecommendationController`, `ProfileController`, `VisionController`, `BrandController`, `B2bController`, `SessionController`), validated DTOs, `VisitorContext`, `VisionRateLimiter`, `GlobalExceptionHandler`, `CorsConfig`.
+- `com.olaaw.wardrobefit.api` — REST controllers (`WardrobeController`, `RecommendationController`, `ProfileController`, `VisionController`, `BrandController`, `B2bController`, `SessionController`, `HealthController`, `AuthController`), validated DTOs, `PrivateAccessFilter`, `VisitorContext`, `VisionRateLimiter`, `GlobalExceptionHandler`, `CorsConfig`.
 
 ## Development Rules
 1. Always run `mvn test` after making Java changes and verify all tests pass before committing.

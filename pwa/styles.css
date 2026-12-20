@@ -1,4 +1,5 @@
 :root {
+    color-scheme: light;
     --bg: #D8CDBC;
     --surface: #E4DBC9;
     --surface-soft: #CFC2AE;
@@ -31,6 +32,7 @@
 }
 
 [data-theme="dark"] {
+    color-scheme: dark;
     --bg: #1A1715;
     --surface: #24201C;
     --surface-soft: #2E2823;
@@ -476,6 +478,17 @@ select:focus,
 textarea:focus {
     border-color: var(--accent);
     background: var(--surface);
+}
+
+select option,
+select optgroup {
+    background-color: var(--surface);
+    color: var(--text);
+}
+
+select option:checked {
+    background-color: var(--surface-soft);
+    color: var(--text);
 }
 
 textarea {

@@ -13,15 +13,18 @@ import java.util.Locale;
  */
 public final class ColorStylistAdvisor {
 
+    private static final List<String> EXPLICIT_COOL_MODIFIERS = List.of("chłodn", "chlodn", "zimn");
+    private static final List<String> EXPLICIT_WARM_MODIFIERS = List.of("ciepł", "ciepl");
+
     private static final List<String> WARM_KEYWORDS = List.of(
             "beż", "bez", "karmel", "camel", "brąz", "braz", "czekolad", "espresso", "koniak",
             "oliwk", "khaki", "musztard", "miod", "złot", "zlot", "terakot", "rdz", "koral",
             "łososi", "lososi", "brzoskwini", "morel", "ecru", "krem", "śmietank", "smietank",
-            "ciepł", "ciepl", "pomarańcz", "pomarancz", "żółt", "zolt", "ciepła zieleń", "butelkow"
+            "pomarańcz", "pomarancz", "żółt", "zolt", "ciepła zieleń", "butelkow"
     );
 
     private static final List<String> COOL_KEYWORDS = List.of(
-            "chłodn", "chlodn", "granat", "błękit", "blekit", "niebiesk", "kobalt", "chabr",
+            "granat", "błękit", "blekit", "niebiesk", "kobalt", "chabr",
             "fiolet", "lawend", "śliwk", "sliwk", "burgund", "bord", "malin", "fuksj", "róż", "roz",
             "pudrow", "szar", "grafit", "stalow", "srebr", "śnieżn", "sniezn", "czysta biel",
             "mięt", "miet", "szmaragd", "turkus", "petrol", "jeans", "denim", "antracyt"
@@ -116,6 +119,16 @@ public final class ColorStylistAdvisor {
 
     private static ColorTone detectTone(String rawColor) {
         String normalized = rawColor.toLowerCase(Locale.ROOT);
+        for (String kw : EXPLICIT_COOL_MODIFIERS) {
+            if (normalized.contains(kw)) {
+                return ColorTone.COOL;
+            }
+        }
+        for (String kw : EXPLICIT_WARM_MODIFIERS) {
+            if (normalized.contains(kw)) {
+                return ColorTone.WARM;
+            }
+        }
         for (String kw : WARM_KEYWORDS) {
             if (normalized.contains(kw)) {
                 return ColorTone.WARM;

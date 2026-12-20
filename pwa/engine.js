@@ -331,15 +331,18 @@
   // 4. ColorStylistAdvisor
   // =========================================================================
 
+  const EXPLICIT_COOL_MODIFIERS = ['chłodn', 'chlodn', 'zimn'];
+  const EXPLICIT_WARM_MODIFIERS = ['ciepł', 'ciepl'];
+
   const WARM_KEYWORDS = [
     'beż', 'bez', 'karmel', 'camel', 'brąz', 'braz', 'czekolad', 'espresso', 'koniak',
     'oliwk', 'khaki', 'musztard', 'miod', 'złot', 'zlot', 'terakot', 'rdz', 'koral',
     'łososi', 'lososi', 'brzoskwini', 'morel', 'ecru', 'krem', 'śmietank', 'smietank',
-    'ciepł', 'ciepl', 'pomarańcz', 'pomarancz', 'żółt', 'zolt', 'ciepła zieleń', 'butelkow'
+    'pomarańcz', 'pomarancz', 'żółt', 'zolt', 'ciepła zieleń', 'butelkow'
   ];
 
   const COOL_KEYWORDS = [
-    'chłodn', 'chlodn', 'granat', 'błękit', 'blekit', 'niebiesk', 'kobalt', 'chabr',
+    'granat', 'błękit', 'blekit', 'niebiesk', 'kobalt', 'chabr',
     'fiolet', 'lawend', 'śliwk', 'sliwk', 'burgund', 'bord', 'malin', 'fuksj', 'róż', 'roz',
     'pudrow', 'szar', 'grafit', 'stalow', 'srebr', 'śnieżn', 'sniezn', 'czysta biel',
     'mięt', 'miet', 'szmaragd', 'turkus', 'petrol', 'jeans', 'denim', 'antracyt'
@@ -351,6 +354,8 @@
 
   function detectColorTone(rawColor) {
     const normalized = String(rawColor || '').toLowerCase();
+    for (const kw of EXPLICIT_COOL_MODIFIERS) if (normalized.includes(kw)) return 'COOL';
+    for (const kw of EXPLICIT_WARM_MODIFIERS) if (normalized.includes(kw)) return 'WARM';
     for (const kw of WARM_KEYWORDS) if (normalized.includes(kw)) return 'WARM';
     for (const kw of COOL_KEYWORDS) if (normalized.includes(kw)) return 'COOL';
     for (const kw of UNIVERSAL_KEYWORDS) if (normalized.includes(kw)) return 'UNIVERSAL';
@@ -672,7 +677,13 @@
       if (profile.waistCm != null) dims.push(`talia ${profile.waistCm} cm`);
       if (profile.hipsCm != null) dims.push(`biodra ${profile.hipsCm} cm`);
       if (dims.length) {
-        notes.push(`Uwzględniono Twoje wymiary z profilu (${dims.join(' / ')}).`);
+        const usedForBodyType = profile.bodyType === 'UNKNOWN'
+          && inferBodyTypeFromMeasurements(profile) !== 'UNKNOWN';
+        if (usedForBodyType) {
+          notes.push(`Uwzględniono Twoje wymiary z profilu (${dims.join(' / ')}) do wyznaczenia proporcji sylwetki.`);
+        } else {
+          notes.push(`Zapisane wymiary z profilu (${dims.join(' / ')}) — pomocnicze odniesienie (rozmiar wyliczany z Twojej szafy).`);
+        }
       }
     }
 

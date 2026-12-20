@@ -1,18 +1,43 @@
 const API_BASE = 'https://wardrobe-fit-ai.onrender.com';
 
-function getOrCreateVisitorId() {
+function escapeHtml(val) {
+    return String(val ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+}
+
+function getStoredAuth() {
     return new Promise(resolve => {
-        chrome.storage.local.get(['wardrobeVisitorId'], res => {
+        chrome.storage.local.get(['wardrobeVisitorId', 'wardrobeAccessPin'], res => {
             if (res.wardrobeVisitorId) {
-                resolve(res.wardrobeVisitorId);
+                resolve({
+                    visitorId: res.wardrobeVisitorId,
+                    pin: (res.wardrobeAccessPin || '').trim()
+                });
                 return;
             }
             const id = (crypto && crypto.randomUUID)
                 ? crypto.randomUUID()
                 : 'ext-' + Math.random().toString(36).slice(2) + Date.now().toString(36);
-            chrome.storage.local.set({ wardrobeVisitorId: id }, () => resolve(id));
+            chrome.storage.local.set({ wardrobeVisitorId: id }, () => {
+                resolve({ visitorId: id, pin: (res.wardrobeAccessPin || '').trim() });
+            });
         });
     });
+}
+
+function buildHeaders(auth, includeJson = false) {
+    const headers = { 'X-Wardrobe-Visitor': auth.visitorId };
+    if (auth.pin) {
+        headers['X-Wardrobe-Pin'] = auth.pin;
+    }
+    if (includeJson) {
+        headers['Content-Type'] = 'application/json';
+    }
+    return headers;
 }
 
 const SIZE_LABELS_BY_GENDER = {
@@ -36,14 +61,18 @@ const SIZE_LABELS_BY_GENDER = {
 
 let sizeLabels = { ...SIZE_LABELS_BY_GENDER.WOMEN };
 
-getOrCreateVisitorId().then(async id => {
+getStoredAuth().then(async auth => {
     const link = document.getElementById('wardrobeLink');
     if (link) {
-        link.href = `${API_BASE}/?visitor=${encodeURIComponent(id)}`;
+        link.href = `${API_BASE}/?visitor=${encodeURIComponent(auth.visitorId)}`;
+    }
+    const pinInput = document.getElementById('pinInput');
+    if (pinInput && auth.pin) {
+        pinInput.value = auth.pin;
     }
     try {
         const res = await fetch(`${API_BASE}/api/profile`, {
-            headers: { 'X-Wardrobe-Visitor': id }
+            headers: buildHeaders(auth)
         });
         if (res.ok) {
             const profile = await res.json();
@@ -54,6 +83,16 @@ getOrCreateVisitorId().then(async id => {
     } catch {
         // Ignore offline/network errors on popup open
     }
+});
+
+document.getElementById('savePinBtn')?.addEventListener('click', () => {
+    const pin = (document.getElementById('pinInput')?.value || '').trim();
+    const status = document.getElementById('pinStatus');
+    chrome.storage.local.set({ wardrobeAccessPin: pin }, () => {
+        if (status) {
+            status.textContent = pin ? '✓ PIN zapisany lokalnie.' : 'Usunięto PIN.';
+        }
+    });
 });
 
 function extractProductTextFromPage() {
@@ -110,18 +149,21 @@ document.getElementById('checkBtn').addEventListener('click', async () => {
     }
 
     try {
-        const visitorId = await getOrCreateVisitorId();
+        const auth = await getStoredAuth();
         const response = await fetch(`${API_BASE}/api/recommendations`, {
             method: 'POST',
-            headers: {
-                'Content-Type': 'application/json',
-                'X-Wardrobe-Visitor': visitorId
-            },
+            headers: buildHeaders(auth, true),
             body: JSON.stringify({ rawDescription, preference })
         });
-        const data = await response.json();
+        const data = await response.json().catch(() => ({}));
 
         if (!response.ok) {
+            if (response.status === 401) {
+                const details = document.getElementById('pinDetails');
+                if (details) details.open = true;
+                errorBox.textContent = 'Serwer wymaga kodu dostępu (PIN). Wpisz go powyżej i spróbuj ponownie.';
+                return;
+            }
             errorBox.textContent = data.error || 'Nie udało się obliczyć rekomendacji.';
             return;
         }
@@ -135,34 +177,38 @@ document.getElementById('checkBtn').addEventListener('click', async () => {
         };
         const verdictText = verdictLabels[rec.decisionVerdict] || '';
         const altBlock = rec.alternativeFitDescription
-            ? `<p class="fit-note alt">${rec.alternativeFitDescription}</p>`
+            ? `<p class="fit-note alt">${escapeHtml(rec.alternativeFitDescription)}</p>`
             : '';
         const styleBlock = rec.styleMatchAdvice
-            ? `<p class="fit-note">${rec.styleMatchAdvice}</p>`
+            ? `<p class="fit-note">${escapeHtml(rec.styleMatchAdvice)}</p>`
             : '';
         const lengthBlock = rec.lengthAdvice
-            ? `<p class="fit-note">${rec.lengthAdvice}</p>`
+            ? `<p class="fit-note">${escapeHtml(rec.lengthAdvice)}</p>`
             : '';
-        const notes = rec.riskNotes.length
-            ? `<ul>${rec.riskNotes.map(n => `<li>${n}</li>`).join('')}</ul>`
+        const colorBlock = rec.colorAdvice
+            ? `<p class="fit-note">${escapeHtml(rec.colorAdvice)}</p>`
+            : '';
+        const notes = Array.isArray(rec.riskNotes) && rec.riskNotes.length
+            ? `<ul>${rec.riskNotes.map(n => `<li>${escapeHtml(n)}</li>`).join('')}</ul>`
             : '';
 
         resultBox.innerHTML = `
             <div class="result">
                 <div class="size-row">
-                    <span class="size-big">${sizeLabel}</span>
-                    <span class="badge ${rec.confidenceLevel}">${rec.confidencePercent}%</span>
+                    <span class="size-big">${escapeHtml(sizeLabel)}</span>
+                    <span class="badge ${escapeHtml(rec.confidenceLevel)}">${escapeHtml(rec.confidencePercent)}%</span>
                 </div>
-                <p class="muted">${data.analyzedProduct.brand} · ${data.analyzedProduct.category}${verdictText ? ` · <strong>${verdictText}</strong>` : ''}</p>
-                <p class="fit-note primary">${rec.verdictHeadline || rec.primaryFitDescription}</p>
+                <p class="muted">${escapeHtml(data.analyzedProduct?.brand)} · ${escapeHtml(data.analyzedProduct?.category)}${verdictText ? ` · <strong>${escapeHtml(verdictText)}</strong>` : ''}</p>
+                <p class="fit-note primary">${escapeHtml(rec.verdictHeadline || rec.primaryFitDescription)}</p>
                 ${altBlock}
                 ${styleBlock}
                 ${lengthBlock}
+                ${colorBlock}
                 ${notes}
             </div>
         `;
     } catch {
-        errorBox.textContent = 'Brak połączenia z backendem. Uruchom serwer (mvn spring-boot:run) na porcie 8080.';
+        errorBox.textContent = 'Brak połączenia z serwerem Wardrobe Fit AI (serwer może się chwilowo wybudzać — spróbuj za chwilę).';
     }
 });
 

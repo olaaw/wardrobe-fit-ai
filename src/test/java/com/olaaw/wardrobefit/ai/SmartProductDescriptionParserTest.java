@@ -152,4 +152,40 @@ class SmartProductDescriptionParserTest {
         assertEquals("Mohito", onIoError.brand());
         assertEquals(GarmentCategory.DRESS, onIoError.category());
     }
+
+    @Test
+    @SuppressWarnings("unchecked")
+    void extractsSilhouetteModelHeightAndColorFromLlmJson() throws Exception {
+        HttpClient httpClient = mock(HttpClient.class);
+        HttpResponse<String> response = mock(HttpResponse.class);
+        when(response.statusCode()).thenReturn(200);
+        when(response.body()).thenReturn("""
+                {
+                  "choices": [
+                    {
+                      "message": {
+                        "content": "{\\"brand\\":\\"Mango\\",\\"name\\":\\"Sukienka kopertowa\\",\\"category\\":\\"DRESS\\",\\"cut\\":\\"SLIM\\",\\"silhouette\\":\\"WRAP\\",\\"stretch\\":\\"LOW\\",\\"modelHeightCm\\":178,\\"color\\":\\"oliwkowy\\"}"
+                      }
+                    }
+                  ]
+                }
+                """);
+        when(httpClient.send(any(HttpRequest.class), any(HttpResponse.BodyHandler.class)))
+                .thenReturn(response);
+
+        SmartProductDescriptionParser parser = new SmartProductDescriptionParser(
+                fallbackParser,
+                objectMapper,
+                httpClient,
+                "test-key",
+                "gpt-4o-mini",
+                "https://api.openai.com/v1"
+        );
+
+        TargetProduct product = parser.parse("Mango sukienka kopertowa oliwkowa, modelka ma 178 cm");
+
+        assertEquals(com.olaaw.wardrobefit.model.GarmentSilhouette.WRAP, product.silhouette());
+        assertEquals(178, product.modelHeightCm());
+        assertEquals("oliwkowy", product.color());
+    }
 }

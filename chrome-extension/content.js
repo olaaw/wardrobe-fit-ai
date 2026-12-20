@@ -4,7 +4,26 @@
     }
 
     const API_BASE = 'https://wardrobe-fit-ai.onrender.com';
-    const sizeLabels = { XS: 'XS (34)', S: 'S (36)', M: 'M (38)', L: 'L (40)', XL: 'XL (42)', XXL: 'XXL (44)' };
+    const SIZE_LABELS_BY_GENDER = {
+        WOMEN: { XS: 'XS (34)', S: 'S (36)', M: 'M (38)', L: 'L (40)', XL: 'XL (42)', XXL: 'XXL (44)' },
+        MEN: { XS: 'XS (44)', S: 'S (46)', M: 'M (48)', L: 'L (50)', XL: 'XL (52)', XXL: 'XXL (54)' }
+    };
+    const VERDICT_LABELS = {
+        BUY: 'Bezpieczny zakup',
+        TRY_TWO_SIZES: 'Na granicy',
+        SKIP_HIGH_RISK: 'Ryzyko zwrotu — odpuść'
+    };
+
+    let sizeLabels = { ...SIZE_LABELS_BY_GENDER.WOMEN };
+
+    function escapeHtml(val) {
+        return String(val ?? '')
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;')
+            .replace(/'/g, '&#39;');
+    }
 
     function getOrCreateVisitorId() {
         return new Promise(resolve => {
@@ -18,6 +37,21 @@
                     : 'ext-' + Math.random().toString(36).slice(2) + Date.now().toString(36);
                 chrome.storage.local.set({ wardrobeVisitorId: id }, () => resolve(id));
             });
+        });
+    }
+
+    function apiRequest(path, method = 'GET', body = undefined) {
+        return new Promise(resolve => {
+            chrome.runtime.sendMessage(
+                { type: 'WARDROBE_API_FETCH', path, method, body },
+                response => {
+                    if (chrome.runtime.lastError || !response) {
+                        resolve({ ok: false, status: 0, data: { error: 'Brak połączenia z wtyczką Wardrobe Fit AI.' } });
+                        return;
+                    }
+                    resolve(response);
+                }
+            );
         });
     }
 
@@ -66,63 +100,66 @@
     shadow.innerHTML = `
         <style>
             .fab {
-                background: #1d4d3e;
-                color: #fff;
-                border: none;
+                background: #24201C;
+                color: #F4EFE6;
+                border: 1px solid #D6B588;
                 border-radius: 999px;
-                padding: 12px 18px;
+                padding: 11px 18px;
                 font-size: 13px;
                 font-weight: 700;
                 cursor: pointer;
-                box-shadow: 0 8px 24px rgba(0,0,0,0.22);
+                box-shadow: 0 8px 24px rgba(0,0,0,0.28);
                 display: flex;
                 align-items: center;
                 gap: 8px;
             }
-            .fab:hover { background: #14382d; }
+            .fab:hover { background: #1A1715; }
             .panel {
                 display: none;
                 width: 330px;
-                background: #ffffff;
-                color: #18201c;
-                border: 1px solid #e4e0d8;
+                background: #1A1715;
+                color: #F4EFE6;
+                border: 1px solid #3B342D;
                 border-radius: 14px;
                 padding: 16px;
-                box-shadow: 0 14px 36px rgba(0,0,0,0.2);
+                box-shadow: 0 14px 36px rgba(0,0,0,0.36);
                 margin-bottom: 10px;
                 font-size: 13px;
                 line-height: 1.45;
             }
             .panel.open { display: block; }
             .top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
-            .title { font-weight: 800; color: #1d4d3e; font-size: 14px; }
-            .close { background: none; border: none; font-size: 16px; cursor: pointer; color: #616a65; }
+            .title { font-weight: 800; color: #D6B588; font-size: 14px; }
+            .close { background: none; border: none; font-size: 16px; cursor: pointer; color: #B8AEA0; }
             .btn {
                 width: 100%;
-                background: #1d4d3e;
-                color: #fff;
+                background: #D6B588;
+                color: #1A1715;
                 border: none;
                 border-radius: 8px;
                 padding: 9px 12px;
-                font-weight: 600;
+                font-weight: 700;
                 cursor: pointer;
                 margin-top: 8px;
             }
-            .btn.secondary { background: #efede8; color: #18201c; }
-            .size { font-size: 22px; font-weight: 800; color: #1d4d3e; }
+            .btn.secondary { background: #2E2924; color: #F4EFE6; border: 1px solid #3B342D; }
+            .size { font-size: 22px; font-weight: 800; color: #D6B588; }
             .badge {
                 display: inline-block;
-                background: #1f7a4c;
-                color: #fff;
+                background: #2E2924;
+                color: #D6B588;
+                border: 1px solid #D6B588;
                 border-radius: 999px;
                 padding: 2px 8px;
                 font-size: 11px;
                 font-weight: 700;
                 margin-left: 6px;
             }
-            .note { background: #faf8f4; border: 1px solid #e4e0d8; border-radius: 8px; padding: 8px; margin-top: 8px; font-size: 12px; }
-            .err { color: #b63b3b; margin-top: 8px; font-size: 12px; }
-            a { color: #1d4d3e; font-weight: 600; text-decoration: none; font-size: 12px; }
+            .verdict { font-size: 12px; font-weight: 700; color: #D4896A; margin-top: 4px; }
+            .note { background: #24201C; border: 1px solid #3B342D; border-radius: 8px; padding: 8px; margin-top: 8px; font-size: 12px; color: #E8E0D5; }
+            .err { color: #E88B7D; margin-top: 8px; font-size: 12px; }
+            .muted { color: #B8AEA0; font-size: 12px; }
+            a { color: #D6B588; font-weight: 600; text-decoration: none; font-size: 12px; }
         </style>
         <div class="panel" id="panel">
             <div class="top">
@@ -132,7 +169,7 @@
             <div id="body">Kliknij poniżej, aby dobrać rozmiar tego produktu na podstawie Twojej szafy.</div>
             <button class="btn" id="checkBtn">Dobierz mój rozmiar</button>
             <div style="margin-top:10px;text-align:right;">
-                <a id="wardrobeLink" href="${API_BASE}" target="_blank">Moja szafa →</a>
+                <a id="wardrobeLink" href="${API_BASE}" target="_blank" rel="noopener noreferrer">Moja szafa →</a>
             </div>
         </div>
         <button class="fab" id="fabBtn">Sprawdź mój rozmiar</button>
@@ -158,51 +195,55 @@
     });
 
     checkBtn.addEventListener('click', async () => {
-        const visitorId = await getOrCreateVisitorId();
         const rawDescription = extractStoreProductDescription();
-        body.innerHTML = 'Analizuję produkt i dopasowanie...';
-        try {
-            const res = await fetch(`${API_BASE}/api/recommendations`, {
-                method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json',
-                    'X-Wardrobe-Visitor': visitorId
-                },
-                body: JSON.stringify({ rawDescription, preference: 'REGULAR' })
-            });
-            const data = await res.json();
-            if (!res.ok) {
-                if (res.status === 400 && (data.error || '').includes('szafy')) {
-                    body.innerHTML = `
-                        <div class="err">${data.error}</div>
-                        <button class="btn secondary" id="seedQuickBtn">Załaduj przykładową szafę (1 klik)</button>
-                    `;
-                    shadow.getElementById('seedQuickBtn').addEventListener('click', async () => {
-                        await fetch(`${API_BASE}/api/wardrobe`, {
-                            method: 'POST',
-                            headers: { 'Content-Type': 'application/json', 'X-Wardrobe-Visitor': visitorId },
-                            body: JSON.stringify({ brand: 'Zara', category: 'DRESS', size: 'M', fitFeedback: 'PERFECT' })
-                        });
-                        checkBtn.click();
-                    });
-                    return;
-                }
-                body.innerHTML = `<div class="err">${data.error || 'Nie udało się pobrać rekomendacji.'}</div>`;
+        body.textContent = 'Analizuję produkt i dopasowanie...';
+
+        const profileRes = await apiRequest('/api/profile', 'GET');
+        if (profileRes.ok && profileRes.data?.genderMode === 'MEN') {
+            sizeLabels = { ...SIZE_LABELS_BY_GENDER.MEN };
+        } else {
+            sizeLabels = { ...SIZE_LABELS_BY_GENDER.WOMEN };
+        }
+
+        const res = await apiRequest('/api/recommendations', 'POST', { rawDescription, preference: 'REGULAR' });
+        const data = res.data || {};
+        if (!res.ok) {
+            if (res.status === 401) {
+                body.innerHTML = `<div class="err">Wymagany kod dostępu (PIN). Otwórz ikonę wtyczki Wardrobe Fit AI na pasku przeglądarki i zapisz swój PIN.</div>`;
                 return;
             }
-            const rec = data.recommendation;
-            const sizeLabel = sizeLabels[rec.recommendedSize] || rec.recommendedSize;
-            body.innerHTML = `
-                <div>
-                    <span class="size">${sizeLabel}</span>
-                    <span class="badge">${rec.confidencePercent}%</span>
-                </div>
-                <div style="color:#616a65;font-size:12px;">${data.analyzedProduct.brand} · ${data.analyzedProduct.category}</div>
-                <div class="note">${rec.primaryFitDescription}</div>
-                ${rec.alternativeFitDescription ? `<div class="note">${rec.alternativeFitDescription}</div>` : ''}
-            `;
-        } catch {
-            body.innerHTML = `<div class="err">Brak połączenia z serwerem Wardrobe Fit AI.</div>`;
+            if (res.status === 400 && String(data.error || '').includes('szafy')) {
+                body.innerHTML = `
+                    <div class="err">${escapeHtml(data.error)}</div>
+                    <button class="btn secondary" id="seedQuickBtn">Załaduj przykładową szafę (1 klik)</button>
+                `;
+                shadow.getElementById('seedQuickBtn').addEventListener('click', async () => {
+                    await apiRequest('/api/wardrobe', 'POST', {
+                        brand: 'Zara',
+                        category: 'DRESS',
+                        size: 'M',
+                        fitFeedback: 'PERFECT'
+                    });
+                    checkBtn.click();
+                });
+                return;
+            }
+            body.innerHTML = `<div class="err">${escapeHtml(data.error || 'Nie udało się pobrać rekomendacji.')}</div>`;
+            return;
         }
+
+        const rec = data.recommendation;
+        const sizeLabel = sizeLabels[rec.recommendedSize] || rec.recommendedSize;
+        const verdictText = VERDICT_LABELS[rec.decisionVerdict] || '';
+        body.innerHTML = `
+            <div>
+                <span class="size">${escapeHtml(sizeLabel)}</span>
+                <span class="badge">${escapeHtml(rec.confidencePercent)}%</span>
+            </div>
+            <div class="muted">${escapeHtml(data.analyzedProduct?.brand)} · ${escapeHtml(data.analyzedProduct?.category)}</div>
+            ${verdictText ? `<div class="verdict">${escapeHtml(verdictText)}</div>` : ''}
+            <div class="note">${escapeHtml(rec.verdictHeadline || rec.primaryFitDescription)}</div>
+            ${rec.alternativeFitDescription ? `<div class="note">${escapeHtml(rec.alternativeFitDescription)}</div>` : ''}
+        `;
     });
 })();

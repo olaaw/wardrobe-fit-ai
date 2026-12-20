@@ -38,7 +38,7 @@ public class OpenAiGarmentVisionAnalyzer implements GarmentVisionAnalyzer {
             brand (string, e.g. "Zara", or "Unknown" if not visible),
             name (short Polish product name, e.g. "Koszula lniana" or "Sukienka midi"),
             category (one of DRESS, TOP, BLOUSE, SHIRT, BLAZER, TROUSERS, SKIRT, COAT),
-            size (one of XS, S, M, L, XL if a size like XS..XL or EU 34..42 is visible on a tag, otherwise null),
+            size (one of XS, S, M, L, XL, XXL if a size like XS..XXL or EU 34..44 is visible on a tag, otherwise null),
             cut (one of SLIM, REGULAR, OVERSIZE),
             silhouette (one of FITTED_PENCIL, FLARED_A_LINE, WRAP, STRAIGHT, OVERSIZE),
             stretch (one of NONE, LOW, HIGH — infer from fabric composition if visible, e.g. elastane = HIGH/LOW, 100% cotton/linen = NONE),
@@ -237,6 +237,7 @@ public class OpenAiGarmentVisionAnalyzer implements GarmentVisionAnalyzer {
             case "M", "38" -> StandardSize.M;
             case "L", "40" -> StandardSize.L;
             case "XL", "42" -> StandardSize.XL;
+            case "XXL", "44" -> StandardSize.XXL;
             default -> null;
         };
     }

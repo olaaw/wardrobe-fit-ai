@@ -259,4 +259,42 @@ class WardrobeApiIntegrationTest {
                 .andExpect(jsonPath("$.fabricType").value("LINEN"))
                 .andExpect(jsonPath("$.stretch").value("NONE"));
     }
+
+    @Test
+    void importsEuSize44AccordingToProfileGenderMode() throws Exception {
+        // Default WOMEN mode: EU 44 -> XXL
+        mockMvc.perform(post("/api/wardrobe/import")
+                        .header(VisitorContext.HEADER_NAME, "import-women-44")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "rawText": "Zara sukienka 44"
+                                }
+                                """))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$[0].size").value("XXL"));
+
+        // MEN mode: EU 44 -> XS
+        mockMvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put("/api/profile")
+                        .header(VisitorContext.HEADER_NAME, "import-men-44")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "genderMode": "MEN"
+                                }
+                                """))
+                .andExpect(status().isOk());
+
+        mockMvc.perform(post("/api/wardrobe/import")
+                        .header(VisitorContext.HEADER_NAME, "import-men-44")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "rawText": "Vistula marynarka 44"
+                                }
+                                """))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$[0].brand").value("Vistula"))
+                .andExpect(jsonPath("$[0].size").value("XS"));
+    }
 }

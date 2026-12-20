@@ -135,4 +135,22 @@ class OpenAiGarmentVisionAnalyzerTest {
 
         assertThrows(IllegalArgumentException.class, () -> analyzer.analyze(new byte[0], "image/jpeg", null));
     }
+
+    @Test
+    void parsesXxlAndEu44InFallbackHint() {
+        OpenAiGarmentVisionAnalyzer analyzer = new OpenAiGarmentVisionAnalyzer(
+                fallbackParser,
+                objectMapper,
+                mock(HttpClient.class),
+                "",
+                "gpt-4o-mini",
+                "https://api.openai.com/v1"
+        );
+
+        GarmentVisionResult byLabel = analyzer.analyze(new byte[]{1}, "image/jpeg", "Zara płaszcz XXL");
+        assertEquals(StandardSize.XXL, byLabel.size());
+
+        GarmentVisionResult byEu = analyzer.analyze(new byte[]{1}, "image/jpeg", "Reserved sukienka 44");
+        assertEquals(StandardSize.XXL, byEu.size());
+    }
 }

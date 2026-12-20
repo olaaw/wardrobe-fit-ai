@@ -94,10 +94,10 @@ public class RecommendationController {
         String summary;
         if (scoreA > scoreB) {
             winner = "A";
-            summary = buildWinnerSummary("A", optionA, optionB, colorScoreA, colorScoreB);
+            summary = buildWinnerSummary("A", optionA, optionB, colorScoreA, colorScoreB, snapshot.userProfile().genderMode());
         } else if (scoreB > scoreA) {
             winner = "B";
-            summary = buildWinnerSummary("B", optionB, optionA, colorScoreB, colorScoreA);
+            summary = buildWinnerSummary("B", optionB, optionA, colorScoreB, colorScoreA, snapshot.userProfile().genderMode());
         } else {
             winner = "TIE";
             summary = "Remis — oba produkty mają bardzo podobny poziom dopasowania i ryzyka.";
@@ -111,7 +111,8 @@ public class RecommendationController {
             RecommendationResponse win,
             RecommendationResponse lose,
             int winColorScore,
-            int loseColorScore
+            int loseColorScore,
+            com.olaaw.wardrobefit.model.GenderMode genderMode
     ) {
         String colorTag = win.analyzedProduct().color() != null ? " (" + win.analyzedProduct().color() + ")" : "";
         String reason = winColorScore > loseColorScore
@@ -121,7 +122,7 @@ public class RecommendationController {
                 : "mniejsze ryzyko zwrotu (" + win.recommendation().confidencePercent()
                         + "% vs " + lose.recommendation().confidencePercent() + "%)";
         return "Wygrywa Opcja " + winnerLabel + " (" + win.analyzedProduct().brand() + colorTag + " · "
-                + win.recommendation().recommendedSize().displayLabel()
+                + win.recommendation().recommendedSize().displayLabel(genderMode)
                 + ") — " + reason + ".";
     }
 

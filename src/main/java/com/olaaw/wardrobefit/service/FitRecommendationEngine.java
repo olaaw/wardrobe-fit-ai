@@ -97,10 +97,10 @@ public class FitRecommendationEngine {
         String tightAreaHint = findTightAreaHint(wardrobe);
 
         String primaryFitDescription = adviceFormatter.buildPrimaryFitDescription(
-                recommendedSize, alternativeSize, confidenceLevel, target, tightAreaHint
+                recommendedSize, alternativeSize, confidenceLevel, target, tightAreaHint, profile.genderMode()
         );
         String alternativeFitDescription = adviceFormatter.buildAlternativeFitDescription(
-                recommendedSize, alternativeSize, target, tightAreaHint
+                recommendedSize, alternativeSize, target, tightAreaHint, profile.genderMode()
         );
         String styleMatchAdvice = adviceFormatter.buildStyleMatchAdvice(
                 profile.bodyType(), effectiveBodyType, target, profile.genderMode()
@@ -113,7 +113,9 @@ public class FitRecommendationEngine {
         FitDecisionVerdict decisionVerdict = resolveDecisionVerdict(
                 wardrobe, profile, effectiveBodyType, target, alternativeSize, confidencePercent, confidenceLevel
         );
-        String verdictHeadline = buildVerdictHeadline(decisionVerdict, recommendedSize, alternativeSize);
+        String verdictHeadline = buildVerdictHeadline(
+                decisionVerdict, recommendedSize, alternativeSize, profile.genderMode()
+        );
 
         return new FitRecommendation(
                 recommendedSize,
@@ -180,15 +182,17 @@ public class FitRecommendationEngine {
     private String buildVerdictHeadline(
             FitDecisionVerdict verdict,
             StandardSize recommendedSize,
-            StandardSize alternativeSize
+            StandardSize alternativeSize,
+            com.olaaw.wardrobefit.model.GenderMode genderMode
     ) {
+        String recLabel = recommendedSize.displayLabel(genderMode);
         return switch (verdict) {
-            case BUY -> "Bezpieczny zakup — bierz " + recommendedSize.displayLabel();
+            case BUY -> "Bezpieczny zakup — bierz " + recLabel;
             case TRY_TWO_SIZES -> alternativeSize != null
-                    ? "Na granicy — zamów " + recommendedSize.displayLabel() + " i " + alternativeSize.displayLabel()
-                    : "Warto przymierzyć — weź " + recommendedSize.displayLabel() + " (umiarkowana pewność)";
+                    ? "Na granicy — zamów " + recLabel + " i " + alternativeSize.displayLabel(genderMode)
+                    : "Warto przymierzyć — weź " + recLabel + " (umiarkowana pewność)";
             case SKIP_HIGH_RISK -> "Wysokie ryzyko zwrotu — lepiej odpuść ten model (ew. przymierz "
-                    + recommendedSize.displayLabel() + ")";
+                    + recLabel + ")";
         };
     }
 

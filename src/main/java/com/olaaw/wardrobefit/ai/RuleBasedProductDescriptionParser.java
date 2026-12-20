@@ -21,14 +21,16 @@ public class RuleBasedProductDescriptionParser implements ProductDescriptionPars
 
     private static final List<String> KNOWN_BRANDS = List.of(
             "Mohito", "Reserved", "Zara", "Mango", "Stradivarius", "Bershka",
-            "Pull&Bear", "Sinsay", "H&M", "House", "Cropp", "Massimo Dutti", "Medicine"
+            "Pull&Bear", "Sinsay", "H&M", "House", "Cropp", "Massimo Dutti", "Medicine",
+            "Levi's", "Nike", "Adidas", "Tommy Hilfiger", "Ralph Lauren",
+            "Jack & Jones", "Vistula", "Bytom", "Lancerto", "COS"
     );
 
     private static final Pattern ELASTANE_PATTERN =
             Pattern.compile("(\\d{1,2})\\s*%\\s*(?:elastan|elastane|spandex|lycra)");
 
     private static final Pattern MODEL_HEIGHT_PATTERN =
-            Pattern.compile("model[a-z]*\\s*(?:ma\\s*|wzrost[a-z]*\\s*)?(\\d{3})\\s*cm");
+            Pattern.compile("model[a-ząćęłńóśźż]*\\s*(?:ma\\s*|wzrost[a-ząćęłńóśźż]*\\s*)?(\\d{3})\\s*cm");
 
     @Override
     public TargetProduct parse(String rawDescription) {

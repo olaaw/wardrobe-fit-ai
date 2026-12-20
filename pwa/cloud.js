@@ -5,6 +5,8 @@
   const SUPABASE_KEY = 'sb_publishable_XmGlmCnXmgRu4XjlgCeJ-A_WcE19OlV';
   const SUPABASE_SDK_URL = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js';
   const TABLE_NAME = 'wardrobe_state';
+  const PENDING_PUSH_KEY = 'wardrobe_cloud_pending_push';
+  const LOCAL_UPDATED_KEY = 'wardrobe_local_updated_at';
 
   let client = null;
   let sdkLoadPromise = null;
@@ -40,8 +42,35 @@
   let pushTimer = null;
   let lastSyncAt = null;
   let syncStatus = 'local'; // local | syncing | synced | offline | error
-  let pendingOfflinePush = false;
+  let pendingOfflinePush = localStorage.getItem(PENDING_PUSH_KEY) === '1';
   let lastSentSyncId = null;
+
+  function markPendingPush(pending, touchLocalTimestamp = false) {
+    pendingOfflinePush = pending;
+    try {
+      if (pending) {
+        localStorage.setItem(PENDING_PUSH_KEY, '1');
+      } else {
+        localStorage.removeItem(PENDING_PUSH_KEY);
+      }
+      if (touchLocalTimestamp) {
+        localStorage.setItem(LOCAL_UPDATED_KEY, new Date().toISOString());
+      }
+    } catch {
+      // ignore storage errors
+    }
+  }
+
+  function getLocalUpdatedAtMs() {
+    try {
+      const raw = localStorage.getItem(LOCAL_UPDATED_KEY);
+      if (!raw) return 0;
+      const ms = Date.parse(raw);
+      return Number.isFinite(ms) ? ms : 0;
+    } catch {
+      return 0;
+    }
+  }
 
   let callbacks = {
     getState: () => null,
@@ -100,7 +129,7 @@
     const sb = getClient();
     if (!sb || !currentUser) return;
     if (!navigator.onLine) {
-      pendingOfflinePush = true;
+      markPendingPush(true, true);
       setStatus('offline');
       return;
     }
@@ -112,30 +141,32 @@
       const syncId = `${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 7)}`;
       lastSentSyncId = syncId;
       const payload = buildCloudState(stateObj);
+      const nowIso = new Date().toISOString();
       const { error } = await sb.from(TABLE_NAME).upsert(
         {
           user_id: currentUser.id,
           state: payload,
           last_sync_id: syncId,
-          updated_at: new Date().toISOString()
+          updated_at: nowIso
         },
         { onConflict: 'user_id' }
       );
       if (error) throw error;
-      pendingOfflinePush = false;
+      markPendingPush(false);
+      try { localStorage.setItem(LOCAL_UPDATED_KEY, nowIso); } catch {}
       lastSyncAt = new Date();
       setStatus('synced');
     } catch (err) {
       console.error('WardrobeCloud push error:', err);
-      pendingOfflinePush = true;
+      markPendingPush(true);
       setStatus('error', err.message || 'Błąd synchronizacji');
     }
   }
 
   function schedulePush() {
+    markPendingPush(true, true);
     if (!currentUser) return;
     if (!navigator.onLine) {
-      pendingOfflinePush = true;
       setStatus('offline');
       return;
     }
@@ -159,8 +190,20 @@
       if (error) throw error;
 
       const localState = callbacks.getState();
-      if (data && data.state && (hasMeaningfulData(data.state) || !hasMeaningfulData(localState))) {
+      const remoteUpdatedMs = data?.updated_at ? Date.parse(data.updated_at) : 0;
+      const localUpdatedMs = getLocalUpdatedAtMs();
+      const hasNewerOfflineLocalEdits = pendingOfflinePush
+        && hasMeaningfulData(localState)
+        && localUpdatedMs > (Number.isFinite(remoteUpdatedMs) ? remoteUpdatedMs : 0);
+
+      if (hasNewerOfflineLocalEdits) {
+        await pushStateNow();
+      } else if (data && data.state && (hasMeaningfulData(data.state) || !hasMeaningfulData(localState))) {
         callbacks.applyRemoteState(data.state);
+        markPendingPush(false);
+        if (data.updated_at) {
+          try { localStorage.setItem(LOCAL_UPDATED_KEY, data.updated_at); } catch {}
+        }
         lastSyncAt = new Date();
         setStatus('synced');
       } else {
@@ -216,7 +259,7 @@
     currentUser = null;
     unsubscribeRealtime();
     lastSyncAt = null;
-    pendingOfflinePush = false;
+    markPendingPush(false);
     setStatus('local');
   }
 

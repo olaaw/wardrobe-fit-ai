@@ -20,7 +20,7 @@ Online shoppers return a large share of clothing orders because:
 
 ## Tech Stack
 - **Backend:** Java 21 LTS, Spring Boot 3.4 (Web, Spring Data JPA, Jakarta Validation)
-- **Database & Migrations:** PostgreSQL (production) + H2 file-based (local dev), Flyway migrations (`V1`–`V8`)
+- **Database & Migrations:** PostgreSQL (production) + H2 file-based (local dev), Flyway migrations (`V1`–`V9`)
 - **AI Integration:** `java.net.http.HttpClient` + Jackson — OpenAI-compatible Chat Completions & Vision API (works with OpenAI or Gemini OpenAI-compatible endpoints) + offline rule-based fallback
 - **API Docs & Quality:** Springdoc OpenAPI / Swagger UI (`/swagger-ui.html`), JUnit 5, Spring MockMvc integration tests, GitHub Actions CI
 - **Frontend & Distribution:**
@@ -52,7 +52,7 @@ Then open:
 $env:OPENAI_API_KEY="your-api-key"
 # Optional overrides (e.g. for Gemini OpenAI-compatible endpoint):
 # $env:AI_BASE_URL="https://generativelanguage.googleapis.com/v1beta/openai"
-# $env:AI_MODEL="gemini-3.5-flash-lite"
+# $env:AI_MODEL="gemini-2.5-flash-lite"
 mvn spring-boot:run
 ```
 
@@ -81,6 +81,7 @@ Cloud deployment configuration is provided in `render.yaml`.
 ## Running Tests
 ```bash
 mvn test
+node --test tests/pwa-engine.test.mjs
 ```
 
 ## Chrome / Edge Browser Extension (Manifest V3)
@@ -89,7 +90,7 @@ mvn test
 3. Open a store product page (e.g. Zara, Mohito, Reserved, H&M, Zalando) and use the floating **Wardrobe Fit AI** button or extension popup to get a size prediction directly on the page.
 
 ## Main API Endpoints
-All user-scoped endpoints isolate data per visitor via the `X-Visitor-Id` header.
+All user-scoped endpoints isolate data per visitor via the `X-Wardrobe-Visitor` header.
 
 ### Wardrobe & Profile
 - `GET /api/wardrobe` — list saved reference garments

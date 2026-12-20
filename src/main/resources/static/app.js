@@ -988,12 +988,49 @@ document.getElementById('wardrobeForm').addEventListener('submit', async (e) => 
 function buildFitRadarData(prod, rec) {
     const isOversize = prod.cut === 'OVERSIZE' || prod.silhouette === 'OVERSIZE';
     const isSlim = prod.cut === 'SLIM' || prod.silhouette === 'FITTED_PENCIL';
-    const shoulders = { label: 'Ramiona', pct: isOversize ? 58 : 50, text: isOversize ? 'Lekki luz' : 'Idealnie', warn: isOversize };
-    const waist = { label: 'Talia', pct: isOversize ? 66 : (isSlim ? 42 : 50), text: isOversize ? 'Lekko luźna' : (isSlim ? 'Dopasowana' : 'W sam raz'), warn: isOversize || isSlim };
+    const isFlared = prod.silhouette === 'FLARED_A_LINE' || prod.silhouette === 'WRAP';
+    const isLower = prod.category === 'TROUSERS' || prod.category === 'SKIRT';
+    const isDress = prod.category === 'DRESS';
+
     const lengthNote = (rec.lengthAdvice || '').toLowerCase();
     let lenPct = 50, lenText = 'W sam raz', lenWarn = false;
     if (lengthNote.includes('krót')) { lenPct = 34; lenText = 'Może być krótsza'; lenWarn = true; }
     else if (lengthNote.includes('dłuż')) { lenPct = 66; lenText = 'Nieco dłuższa'; lenWarn = true; }
+
+    if (isLower) {
+        const waist = {
+            label: 'Talia',
+            pct: isOversize ? 62 : (isSlim ? 42 : 50),
+            text: isOversize ? 'Lekki luz' : (isSlim ? 'Dopasowana' : 'W sam raz'),
+            warn: isOversize || isSlim
+        };
+        const hips = {
+            label: 'Biodra / uda',
+            pct: (isOversize || isFlared) ? 64 : (isSlim ? 38 : 50),
+            text: (isOversize || isFlared) ? 'Swobodnie' : (isSlim ? 'Blisko ciała' : 'Komfortowo'),
+            warn: isSlim && prod.stretch === 'NONE'
+        };
+        return [waist, hips, { label: 'Długość', pct: lenPct, text: lenText, warn: lenWarn }];
+    }
+
+    if (isDress) {
+        const upper = {
+            label: 'Biust / góra',
+            pct: isOversize ? 60 : (isSlim ? 42 : 50),
+            text: isOversize ? 'Lekki luz' : (isSlim ? 'Dopasowana' : 'Idealnie'),
+            warn: isSlim && prod.stretch === 'NONE'
+        };
+        const hips = {
+            label: 'Talia / biodra',
+            pct: (isOversize || isFlared) ? 64 : (isSlim ? 40 : 50),
+            text: isFlared ? 'Swobodnie' : (isOversize ? 'Lekko luźna' : (isSlim ? 'Dopasowana' : 'W sam raz')),
+            warn: isSlim && prod.stretch === 'NONE'
+        };
+        return [upper, hips, { label: 'Długość', pct: lenPct, text: lenText, warn: lenWarn }];
+    }
+
+    const shoulders = { label: 'Ramiona', pct: isOversize ? 58 : 50, text: isOversize ? 'Lekki luz' : 'Idealnie', warn: isOversize };
+    const waist = { label: 'Talia', pct: isOversize ? 66 : (isSlim ? 42 : 50), text: isOversize ? 'Lekko luźna' : (isSlim ? 'Dopasowana' : 'W sam raz'), warn: isOversize || isSlim };
     return [shoulders, waist, { label: 'Długość', pct: lenPct, text: lenText, warn: lenWarn }];
 }
 
@@ -1208,7 +1245,7 @@ let baseBrands = [...FALLBACK_BRANDS];
 let brandOffsets = {};
 const SIZE_ORDER = ['XS', 'S', 'M', 'L', 'XL', 'XXL'];
 const FEEDBACK_RANK_SHIFT = {
-    TOO_TIGHT: 0.75, SLIGHTLY_TIGHT: 0.35, PERFECT: 0.0, SLIGHTLY_LOOSE: -0.35, TOO_LOOSE: -0.75
+    TOO_TIGHT: 1.0, SLIGHTLY_TIGHT: 0.5, PERFECT: 0.0, SLIGHTLY_LOOSE: -0.5, TOO_LOOSE: -1.0
 };
 
 function getBrandOffsetValue(brandName) {

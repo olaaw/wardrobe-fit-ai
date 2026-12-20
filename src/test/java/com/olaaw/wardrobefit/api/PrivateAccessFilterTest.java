@@ -86,4 +86,31 @@ class PrivateAccessFilterTest {
                 .andExpect(jsonPath("$", hasSize(1)))
                 .andExpect(jsonPath("$[0].brand").value("Zara"));
     }
+
+    @Test
+    void rateLimitsRepeatedFailedPinAttempts() throws Exception {
+        for (int i = 0; i < 10; i++) {
+            mockMvc.perform(post("/api/auth/verify")
+                            .with(req -> {
+                                req.setRemoteAddr("198.51.100.77");
+                                return req;
+                            })
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content("""
+                                    {"pin":"0000"}
+                                    """))
+                    .andExpect(status().isUnauthorized());
+        }
+
+        mockMvc.perform(post("/api/auth/verify")
+                        .with(req -> {
+                            req.setRemoteAddr("198.51.100.77");
+                            return req;
+                        })
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"pin":"4829"}
+                                """))
+                .andExpect(status().isTooManyRequests());
+    }
 }

@@ -1,10 +1,13 @@
 package com.olaaw.wardrobefit.api;
 
-import com.olaaw.wardrobefit.ai.ProductDescriptionParser;
+import com.olaaw.wardrobefit.ai.RuleBasedProductDescriptionParser;
 import com.olaaw.wardrobefit.model.FitArea;
 import com.olaaw.wardrobefit.model.FitFeedback;
+import com.olaaw.wardrobefit.model.GenderMode;
 import com.olaaw.wardrobefit.model.StandardSize;
 import com.olaaw.wardrobefit.model.TargetProduct;
+import com.olaaw.wardrobefit.persistence.UserProfileEntity;
+import com.olaaw.wardrobefit.persistence.UserProfileRepository;
 import com.olaaw.wardrobefit.persistence.WardrobeItemEntity;
 import com.olaaw.wardrobefit.persistence.WardrobeItemRepository;
 import jakarta.persistence.EntityNotFoundException;
@@ -35,10 +38,16 @@ public class WardrobeController {
             Pattern.compile("\\b(XXL|XL|XS|S|M|L|34|36|38|40|42|44|46|48|50|52|54)\\b", Pattern.CASE_INSENSITIVE);
 
     private final WardrobeItemRepository repository;
-    private final ProductDescriptionParser descriptionParser;
+    private final UserProfileRepository profileRepository;
+    private final RuleBasedProductDescriptionParser descriptionParser;
 
-    public WardrobeController(WardrobeItemRepository repository, ProductDescriptionParser descriptionParser) {
+    public WardrobeController(
+            WardrobeItemRepository repository,
+            UserProfileRepository profileRepository,
+            RuleBasedProductDescriptionParser descriptionParser
+    ) {
         this.repository = repository;
+        this.profileRepository = profileRepository;
         this.descriptionParser = descriptionParser;
     }
 
@@ -83,6 +92,9 @@ public class WardrobeController {
             @Valid @RequestBody ImportWardrobeRequest request
     ) {
         String visitorId = VisitorContext.resolveVisitorId(visitorHeader);
+        GenderMode genderMode = profileRepository.findByVisitorId(visitorId)
+                .map(UserProfileEntity::getGenderMode)
+                .orElse(GenderMode.WOMEN);
         String[] segments = request.rawText().split("[\\r\\n;]+");
         List<WardrobeItemEntity> saved = new ArrayList<>();
         for (String rawSegment : segments) {
@@ -102,7 +114,7 @@ public class WardrobeController {
             if (brand.isBlank()) {
                 continue;
             }
-            StandardSize size = extractSize(segment);
+            StandardSize size = extractSize(segment, genderMode);
             FitFeedback feedback = extractFeedback(segment);
             boolean returned = isReturnedHint(segment);
             WardrobeItemEntity entity = new WardrobeItemEntity(
@@ -149,7 +161,7 @@ public class WardrobeController {
         return repository.save(entity);
     }
 
-    private static StandardSize extractSize(String text) {
+    private static StandardSize extractSize(String text, GenderMode genderMode) {
         Matcher matcher = SIZE_TOKEN_PATTERN.matcher(text);
         if (!matcher.find()) {
             return StandardSize.M;
@@ -162,7 +174,7 @@ public class WardrobeController {
             case "L", "40", "50" -> StandardSize.L;
             case "XL", "42", "52" -> StandardSize.XL;
             case "XXL", "54" -> StandardSize.XXL;
-            case "44" -> StandardSize.XS;
+            case "44" -> genderMode == GenderMode.MEN ? StandardSize.XS : StandardSize.XXL;
             default -> StandardSize.M;
         };
     }

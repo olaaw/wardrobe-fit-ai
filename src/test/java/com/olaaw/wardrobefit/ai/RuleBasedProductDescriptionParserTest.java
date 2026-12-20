@@ -54,4 +54,16 @@ class RuleBasedProductDescriptionParserTest {
         assertEquals(GarmentSilhouette.FLARED_A_LINE, product.silhouette());
         assertEquals(176, product.modelHeightCm());
     }
+
+    @Test
+    void detectsMenswearAndSportBrands() {
+        TargetProduct levis = parser.parse("Levi's 501 jeansy regular 100% bawełna");
+        assertEquals("Levi's", levis.brand());
+        assertEquals(GarmentCategory.TROUSERS, levis.category());
+        assertEquals(FabricStretch.NONE, levis.stretch());
+
+        TargetProduct vistula = parser.parse("Vistula marynarka slim wełniana");
+        assertEquals("Vistula", vistula.brand());
+        assertEquals(GarmentCategory.BLAZER, vistula.category());
+    }
 }

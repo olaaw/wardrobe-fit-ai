@@ -7,7 +7,7 @@
 
   const SIZE_ORDER = ['XS', 'S', 'M', 'L', 'XL', 'XXL'];
   const FEEDBACK_RANK_SHIFT = {
-    TOO_TIGHT: 0.75, SLIGHTLY_TIGHT: 0.35, PERFECT: 0.0, SLIGHTLY_LOOSE: -0.35, TOO_LOOSE: -0.75
+    TOO_TIGHT: 1.0, SLIGHTLY_TIGHT: 0.5, PERFECT: 0.0, SLIGHTLY_LOOSE: -0.5, TOO_LOOSE: -1.0
   };
 
   const SIZE_LABELS_BY_GENDER = {
@@ -984,13 +984,20 @@
     document.getElementById('recommendForm').requestSubmit();
   }
 
+  function setThumbPreview(thumbEl, file) {
+    if (!thumbEl) return;
+    if (thumbEl.dataset.blobUrl) {
+      URL.revokeObjectURL(thumbEl.dataset.blobUrl);
+    }
+    const url = URL.createObjectURL(file);
+    thumbEl.dataset.blobUrl = url;
+    thumbEl.src = url;
+    thumbEl.classList.remove('hidden');
+  }
+
   async function handleWardrobePhotoFile(file) {
     if (!file) return;
-    const thumb = document.getElementById('wardrobePhotoThumb');
-    if (thumb) {
-      thumb.src = URL.createObjectURL(file);
-      thumb.classList.remove('hidden');
-    }
+    setThumbPreview(document.getElementById('wardrobePhotoThumb'), file);
     const box = document.getElementById('wardrobeVisionStatus');
     box.classList.remove('hidden');
     box.textContent = 'Kompresuję i analizuję zdjęcie metki...';
@@ -1021,11 +1028,7 @@
 
   async function handleTargetPhotoFile(file) {
     if (!file) return;
-    const thumb = document.getElementById('targetPhotoThumb');
-    if (thumb) {
-      thumb.src = URL.createObjectURL(file);
-      thumb.classList.remove('hidden');
-    }
+    setThumbPreview(document.getElementById('targetPhotoThumb'), file);
     const box = document.getElementById('targetVisionStatus');
     box.classList.remove('hidden');
     box.textContent = 'Kompresuję i analizuję zdjęcie...';
@@ -1077,11 +1080,7 @@
 
   async function handleComparePhotoFile(slot, file) {
     if (!file) return;
-    const thumb = document.getElementById(`compareThumb${slot}`);
-    if (thumb) {
-      thumb.src = URL.createObjectURL(file);
-      thumb.classList.remove('hidden');
-    }
+    setThumbPreview(document.getElementById(`compareThumb${slot}`), file);
     const statusBox = document.getElementById(`compareStatus${slot}`);
     const modeTag = document.getElementById(`compareModeTag${slot}`);
     statusBox.classList.remove('hidden');
@@ -1140,12 +1139,49 @@
   function buildFitRadarData(prod, rec) {
     const isOversize = prod.cut === 'OVERSIZE' || prod.silhouette === 'OVERSIZE';
     const isSlim = prod.cut === 'SLIM' || prod.silhouette === 'FITTED_PENCIL';
-    const shoulders = { label: 'Ramiona', pct: isOversize ? 58 : 50, text: isOversize ? 'Lekki luz' : 'Idealnie', warn: isOversize };
-    const waist = { label: 'Talia', pct: isOversize ? 66 : (isSlim ? 42 : 50), text: isOversize ? 'Lekko luźna' : (isSlim ? 'Dopasowana' : 'W sam raz'), warn: isOversize || isSlim };
+    const isFlared = prod.silhouette === 'FLARED_A_LINE' || prod.silhouette === 'WRAP';
+    const isLower = prod.category === 'TROUSERS' || prod.category === 'SKIRT';
+    const isDress = prod.category === 'DRESS';
+
     const lengthNote = (rec.lengthAdvice || '').toLowerCase();
     let lenPct = 50, lenText = 'W sam raz', lenWarn = false;
     if (lengthNote.includes('krót')) { lenPct = 34; lenText = 'Może być krótsza'; lenWarn = true; }
     else if (lengthNote.includes('dłuż')) { lenPct = 66; lenText = 'Nieco dłuższa'; lenWarn = true; }
+
+    if (isLower) {
+      const waist = {
+        label: 'Talia',
+        pct: isOversize ? 62 : (isSlim ? 42 : 50),
+        text: isOversize ? 'Lekki luz' : (isSlim ? 'Dopasowana' : 'W sam raz'),
+        warn: isOversize || isSlim
+      };
+      const hips = {
+        label: 'Biodra / uda',
+        pct: (isOversize || isFlared) ? 64 : (isSlim ? 38 : 50),
+        text: (isOversize || isFlared) ? 'Swobodnie' : (isSlim ? 'Blisko ciała' : 'Komfortowo'),
+        warn: isSlim && prod.stretch === 'NONE'
+      };
+      return [waist, hips, { label: 'Długość', pct: lenPct, text: lenText, warn: lenWarn }];
+    }
+
+    if (isDress) {
+      const upper = {
+        label: 'Biust / góra',
+        pct: isOversize ? 60 : (isSlim ? 42 : 50),
+        text: isOversize ? 'Lekki luz' : (isSlim ? 'Dopasowana' : 'Idealnie'),
+        warn: isSlim && prod.stretch === 'NONE'
+      };
+      const hips = {
+        label: 'Talia / biodra',
+        pct: (isOversize || isFlared) ? 64 : (isSlim ? 40 : 50),
+        text: isFlared ? 'Swobodnie' : (isOversize ? 'Lekko luźna' : (isSlim ? 'Dopasowana' : 'W sam raz')),
+        warn: isSlim && prod.stretch === 'NONE'
+      };
+      return [upper, hips, { label: 'Długość', pct: lenPct, text: lenText, warn: lenWarn }];
+    }
+
+    const shoulders = { label: 'Ramiona', pct: isOversize ? 58 : 50, text: isOversize ? 'Lekki luz' : 'Idealnie', warn: isOversize };
+    const waist = { label: 'Talia', pct: isOversize ? 66 : (isSlim ? 42 : 50), text: isOversize ? 'Lekko luźna' : (isSlim ? 'Dopasowana' : 'W sam raz'), warn: isOversize || isSlim };
     return [shoulders, waist, { label: 'Długość', pct: lenPct, text: lenText, warn: lenWarn }];
   }
 
@@ -1813,7 +1849,15 @@
 
   function registerServiceWorker() {
     if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1')) {
-      navigator.serviceWorker.register('./sw.js').catch(() => {});
+      const hadController = Boolean(navigator.serviceWorker.controller);
+      let refreshing = false;
+      navigator.serviceWorker.addEventListener('controllerchange', () => {
+        if (hadController && !refreshing) {
+          refreshing = true;
+          window.location.reload();
+        }
+      });
+      navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' }).catch(() => {});
     }
   }
 

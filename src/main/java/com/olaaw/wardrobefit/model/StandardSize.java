@@ -2,7 +2,7 @@ package com.olaaw.wardrobefit.model;
 
 /**
  * Represents standard clothing sizes ordered from smallest to largest,
- * mapped to Polish/EU numeric equivalents (34..42).
+ * mapped to Polish/EU numeric equivalents (women 34..44, men 44..54).
  */
 public enum StandardSize {
     XS(1, 34),
@@ -31,12 +31,17 @@ public enum StandardSize {
     }
 
     public String displayLabel() {
-        return name() + " (" + euSize + ")";
+        return displayLabel(GenderMode.WOMEN);
+    }
+
+    public String displayLabel(GenderMode genderMode) {
+        int eu = genderMode == GenderMode.MEN ? euSize + 10 : euSize;
+        return name() + " (" + eu + ")";
     }
 
     /**
      * Returns a size shifted by the given number of steps,
-     * clamped to the available size range [XS..XL].
+     * clamped to the available size range [XS..XXL].
      */
     public StandardSize shift(int steps) {
         int targetIndex = Math.clamp((long) ordinal() + steps, 0, VALUES.length - 1);
@@ -44,8 +49,8 @@ public enum StandardSize {
     }
 
     /**
-     * Resolves a numeric rank (1..5) to the nearest StandardSize,
-     * clamped to [XS..XL].
+     * Resolves a numeric rank (1..6) to the nearest StandardSize,
+     * clamped to [XS..XXL].
      */
     public static StandardSize fromRank(int rank) {
         int index = Math.clamp((long) rank - 1, 0, VALUES.length - 1);

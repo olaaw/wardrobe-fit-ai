@@ -5,6 +5,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.olaaw.wardrobefit.model.FabricStretch;
 import com.olaaw.wardrobefit.model.GarmentCategory;
 import com.olaaw.wardrobefit.model.GarmentCut;
+import com.olaaw.wardrobefit.model.GarmentSilhouette;
 import com.olaaw.wardrobefit.model.TargetProduct;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -34,7 +35,9 @@ public class SmartProductDescriptionParser implements ProductDescriptionParser {
     private static final String SYSTEM_PROMPT = """
             Extract clothing attributes from the product description and return ONLY valid JSON with keys:
             brand (string), name (short string), category (one of DRESS, TOP, BLOUSE, SHIRT, BLAZER, TROUSERS, SKIRT, COAT),
-            cut (one of SLIM, REGULAR, OVERSIZE), stretch (one of NONE, LOW, HIGH).
+            cut (one of SLIM, REGULAR, OVERSIZE), silhouette (one of FITTED_PENCIL, FLARED_A_LINE, WRAP, STRAIGHT, OVERSIZE),
+            stretch (one of NONE, LOW, HIGH), modelHeightCm (integer 145..200 if mentioned, else null),
+            color (short Polish color name if mentioned, else null).
             """;
 
     private final RuleBasedProductDescriptionParser fallbackParser;
@@ -132,14 +135,60 @@ public class SmartProductDescriptionParser implements ProductDescriptionParser {
         }
 
         JsonNode parsed = objectMapper.readTree(content);
+        TargetProduct ruleFallback = fallbackParser.parse(rawDescription);
+
+        GarmentCut cut = parseEnumOrDefault(GarmentCut.class, parsed.path("cut"), GarmentCut.REGULAR);
+        GarmentSilhouette defaultSilhouette = switch (cut) {
+            case SLIM -> GarmentSilhouette.FITTED_PENCIL;
+            case REGULAR -> GarmentSilhouette.STRAIGHT;
+            case OVERSIZE -> GarmentSilhouette.OVERSIZE;
+        };
+        GarmentSilhouette silhouette = parseEnumOrDefault(GarmentSilhouette.class, parsed.path("silhouette"), defaultSilhouette);
+        Integer modelHeightCm = parseOptionalHeight(parsed.path("modelHeightCm"));
+        if (modelHeightCm == null) {
+            modelHeightCm = ruleFallback.modelHeightCm();
+        }
+        String color = readOptionalText(parsed, "color");
 
         return new TargetProduct(
                 readTextOrDefault(parsed, "brand", "Unknown"),
                 readTextOrDefault(parsed, "name", "Product"),
                 parseEnumOrDefault(GarmentCategory.class, parsed.path("category"), GarmentCategory.TOP),
-                parseEnumOrDefault(GarmentCut.class, parsed.path("cut"), GarmentCut.REGULAR),
-                parseEnumOrDefault(FabricStretch.class, parsed.path("stretch"), FabricStretch.LOW)
+                cut,
+                parseEnumOrDefault(FabricStretch.class, parsed.path("stretch"), FabricStretch.LOW),
+                silhouette,
+                modelHeightCm,
+                color
         );
+    }
+
+    private static String readOptionalText(JsonNode node, String field) {
+        JsonNode child = node.path(field);
+        if (child.isMissingNode() || child.isNull()) {
+            return null;
+        }
+        String value = child.asText("").trim();
+        return value.isEmpty() ? null : value;
+    }
+
+    private static Integer parseOptionalHeight(JsonNode node) {
+        if (node.isMissingNode() || node.isNull()) {
+            return null;
+        }
+        if (node.isNumber()) {
+            int val = node.asInt();
+            return (val >= 145 && val <= 200) ? val : null;
+        }
+        String raw = node.asText("").trim();
+        if (raw.isEmpty()) {
+            return null;
+        }
+        try {
+            int val = Integer.parseInt(raw);
+            return (val >= 145 && val <= 200) ? val : null;
+        } catch (NumberFormatException ex) {
+            return null;
+        }
     }
 
     private static String readTextOrDefault(JsonNode node, String field, String fallback) {

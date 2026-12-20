@@ -1,8 +1,11 @@
 {
   "manifest_version": 3,
   "name": "Wardrobe Fit AI",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Dobierz rozmiar ubrań bezpośrednio na stronie sklepu na podstawie Twojej szafy — bez mierzenia się.",
+  "background": {
+    "service_worker": "background.js"
+  },
   "permissions": [
     "activeTab",
     "scripting",

@@ -128,9 +128,10 @@ final class FitAdviceFormatter {
             StandardSize alternativeSize,
             ConfidenceLevel confidenceLevel,
             TargetProduct target,
-            String tightAreaHint
+            String tightAreaHint,
+            GenderMode genderMode
     ) {
-        String label = recommendedSize.displayLabel();
+        String label = recommendedSize.displayLabel(genderMode);
         if (alternativeSize == null) {
             if (confidenceLevel == ConfidenceLevel.LOW) {
                 return label + ": najbardziej prawdopodobny wybór przy obecnych danych (sprawdź uwagi poniżej).";
@@ -155,13 +156,14 @@ final class FitAdviceFormatter {
             StandardSize recommendedSize,
             StandardSize alternativeSize,
             TargetProduct target,
-            String tightAreaHint
+            String tightAreaHint,
+            GenderMode genderMode
     ) {
         if (alternativeSize == null) {
             return null;
         }
 
-        String altLabel = alternativeSize.displayLabel();
+        String altLabel = alternativeSize.displayLabel(genderMode);
         boolean altIsLarger = alternativeSize.getRank() > recommendedSize.getRank();
         String areaNote = tightAreaHint.isBlank() ? "" : " (" + tightAreaHint + ")";
 
@@ -335,7 +337,13 @@ final class FitAdviceFormatter {
                 dims.append("biodra ").append(profile.hipsCm()).append(" cm");
             }
             if (!dims.isEmpty()) {
-                notes.add("Uwzględniono Twoje wymiary z profilu (" + dims + ").");
+                boolean usedForBodyType = profile.bodyType() == BodyType.UNKNOWN
+                        && profile.inferBodyTypeFromMeasurements() != BodyType.UNKNOWN;
+                if (usedForBodyType) {
+                    notes.add("Uwzględniono Twoje wymiary z profilu (" + dims + ") do wyznaczenia proporcji sylwetki.");
+                } else {
+                    notes.add("Zapisane wymiary z profilu (" + dims + ") — pomocnicze odniesienie (rozmiar wyliczany z Twojej szafy).");
+                }
             }
         }
 

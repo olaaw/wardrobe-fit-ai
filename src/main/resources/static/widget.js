@@ -14,10 +14,10 @@
     const btn = document.createElement('button');
     btn.type = 'button';
     btn.textContent = 'Sprawdź mój rozmiar · Wardrobe Fit AI';
-    btn.style.cssText = 'padding:10px 16px;border-radius:8px;border:1px solid #1d4d3e;background:#1d4d3e;color:#fff;font-weight:600;cursor:pointer;font-family:sans-serif;';
+    btn.style.cssText = 'padding:10px 16px;border-radius:8px;border:1px solid #D6B588;background:#24201C;color:#F4EFE6;font-weight:600;cursor:pointer;font-family:sans-serif;';
 
     const out = document.createElement('div');
-    out.style.cssText = 'margin-top:8px;font-size:13px;font-family:sans-serif;color:#18201c;';
+    out.style.cssText = 'margin-top:8px;font-size:13px;font-family:sans-serif;color:#1A1715;';
 
     btn.addEventListener('click', async () => {
         out.textContent = 'Dobieram rozmiar...';
@@ -27,7 +27,7 @@
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json',
-                    'X-Visitor-Id': visitorId
+                    'X-Wardrobe-Visitor': visitorId
                 },
                 body: JSON.stringify({
                     brand: brand,
@@ -40,7 +40,15 @@
             const data = await res.json();
             if (!res.ok) throw new Error(data.error || 'Błąd API');
             const rec = data.recommendation;
-            out.innerHTML = 'Rekomendowany rozmiar: <strong>' + rec.recommendedSize + '</strong> (' + rec.confidencePercent + '% pewności) — ' + rec.primaryFitDescription;
+
+            out.textContent = '';
+            out.appendChild(document.createTextNode('Rekomendowany rozmiar: '));
+            const strong = document.createElement('strong');
+            strong.textContent = String(rec.recommendedSize || '');
+            out.appendChild(strong);
+            out.appendChild(document.createTextNode(
+                ' (' + String(rec.confidencePercent ?? '') + '% pewności) — ' + String(rec.verdictHeadline || rec.primaryFitDescription || '')
+            ));
         } catch (err) {
             out.textContent = 'Dodaj ubrania w Wardrobe Fit AI, aby otrzymać rekomendację (' + err.message + ').';
         }

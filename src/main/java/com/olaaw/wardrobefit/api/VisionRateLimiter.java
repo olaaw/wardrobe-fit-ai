@@ -16,6 +16,7 @@ import java.util.concurrent.ConcurrentHashMap;
 public class VisionRateLimiter {
 
     private static final Duration WINDOW = Duration.ofMinutes(10);
+    private static final int CLEANUP_THRESHOLD = 256;
 
     private final int maxRequestsPerWindow;
     private final ConcurrentHashMap<String, Deque<Instant>> requestsByKey = new ConcurrentHashMap<>();
@@ -29,6 +30,10 @@ public class VisionRateLimiter {
         Instant now = Instant.now();
         Instant cutoff = now.minus(WINDOW);
 
+        if (requestsByKey.size() > CLEANUP_THRESHOLD) {
+            evictExpiredEntries(cutoff);
+        }
+
         Deque<Instant> timestamps = requestsByKey.computeIfAbsent(safeKey, k -> new ArrayDeque<>());
         synchronized (timestamps) {
             while (!timestamps.isEmpty() && timestamps.peekFirst().isBefore(cutoff)) {
@@ -41,5 +46,17 @@ public class VisionRateLimiter {
             }
             timestamps.addLast(now);
         }
+    }
+
+    private void evictExpiredEntries(Instant cutoff) {
+        requestsByKey.entrySet().removeIf(entry -> {
+            Deque<Instant> deque = entry.getValue();
+            synchronized (deque) {
+                while (!deque.isEmpty() && deque.peekFirst().isBefore(cutoff)) {
+                    deque.pollFirst();
+                }
+                return deque.isEmpty();
+            }
+        });
     }
 }

@@ -24,6 +24,15 @@
 
         <button id="checkBtn">Dobierz rozmiar</button>
 
+        <details id="pinDetails" style="margin-top:10px;font-size:12px;">
+            <summary style="cursor:pointer;">Dostęp prywatny (opcjonalny PIN)</summary>
+            <div style="display:flex;gap:6px;margin-top:6px;">
+                <input id="pinInput" type="password" placeholder="Wpisz PIN serwera" style="flex:1;padding:6px;">
+                <button id="savePinBtn" type="button" style="width:auto;margin-top:0;padding:6px 10px;">Zapisz</button>
+            </div>
+            <div id="pinStatus" style="margin-top:4px;font-size:11px;"></div>
+        </details>
+
         <div id="errorBox" class="error"></div>
         <div id="resultBox"></div>
     </div>

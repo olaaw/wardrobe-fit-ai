@@ -1,4 +1,4 @@
-const CACHE_NAME = 'wardrobe-fit-shell-v3';
+const CACHE_NAME = 'wardrobe-fit-shell-v5';
 const SHELL_ASSETS = [
   './',
   './index.html',

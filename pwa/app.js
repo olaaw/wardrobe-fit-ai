@@ -1861,8 +1861,44 @@
     }
   }
 
+  function playWardrobeIntro() {
+    const intro = document.getElementById('wardrobeIntro');
+    if (!intro) return;
+
+    const prefersReduced = Boolean(
+      window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    );
+    let opened = false;
+    let removed = false;
+
+    const cleanup = () => {
+      if (removed) return;
+      removed = true;
+      intro.remove();
+    };
+
+    const openDoors = () => {
+      if (opened) return;
+      opened = true;
+      intro.classList.add('is-open');
+      setTimeout(() => {
+        intro.classList.add('is-done');
+        setTimeout(cleanup, 280);
+      }, prefersReduced ? 160 : 1280);
+    };
+
+    intro.addEventListener('click', openDoors);
+    intro.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        openDoors();
+      }
+    });
+  }
+
   function initApp() {
     applyTheme(localStorage.getItem(THEME_STORAGE_KEY) || 'dark');
+    playWardrobeIntro();
     setupBrandSelector('wBrandSelect', 'wBrandCustom');
     setupBrandSelector('tBrandSelect', 'tBrandCustom');
     bindEvents();

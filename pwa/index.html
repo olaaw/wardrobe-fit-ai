@@ -191,10 +191,14 @@
                                 <line x1="12" y1="3" x2="12" y2="15"/>
                             </svg>
                         </div>
-                        <p><strong>Upuść zrzut ekranu, zdjęcie metki lub wklej (Ctrl+V)</strong></p>
+                        <p><strong>Zrób zdjęcie metki, wybierz zrzut ekranu lub wklej</strong></p>
                         <div class="hint-sub">AI samo rozpozna ubranie, fason i kolor — zdjęcie kompresujemy lokalnie, żeby działało błyskawicznie.</div>
                         <input type="file" id="targetPhotoInput" accept="image/*" class="hidden">
-                        <button type="button" class="secondary" onclick="document.getElementById('targetPhotoInput').click()">Wybierz zdjęcie lub zrzut</button>
+                        <input type="file" id="targetCameraInput" accept="image/*" capture="environment" class="hidden">
+                        <div class="vision-actions">
+                            <button type="button" class="secondary" onclick="document.getElementById('targetPhotoInput').click()">Wybierz zrzut / zdjęcie</button>
+                            <button type="button" class="secondary" onclick="document.getElementById('targetCameraInput').click()">📷 Zrób zdjęcie metki</button>
+                        </div>
                         <img id="targetPhotoThumb" class="vision-thumb hidden" alt="Podgląd produktu">
                         <div id="targetVisionStatus" class="vision-preview hidden"></div>
                     </div>
@@ -552,10 +556,14 @@
             </div>
 
             <div class="vision-drop hidden" id="wardrobeVisionDrop">
-                <p><strong>Skaner metki AI Vision</strong> — przeciągnij lub wybierz zdjęcie metki</p>
+                <p><strong>Skaner metki AI Vision</strong> — zrób zdjęcie lub wybierz z galerii</p>
                 <input type="file" id="wardrobePhotoInput" accept="image/*" class="hidden">
+                <input type="file" id="wardrobeCameraInput" accept="image/*" capture="environment" class="hidden">
                 <input type="text" id="wardrobePhotoHint" placeholder="Opcjonalna podpowiedź, np. Zara sukienka M" style="margin-bottom: 10px;">
-                <button type="button" class="secondary" onclick="document.getElementById('wardrobePhotoInput').click()">Wybierz zdjęcie metki</button>
+                <div class="vision-actions">
+                    <button type="button" class="secondary" onclick="document.getElementById('wardrobePhotoInput').click()">Wybierz zdjęcie metki</button>
+                    <button type="button" class="secondary" onclick="document.getElementById('wardrobeCameraInput').click()">📷 Otwórz aparat</button>
+                </div>
                 <img id="wardrobePhotoThumb" class="vision-thumb hidden" alt="Podgląd metki">
                 <div id="wardrobeVisionStatus" class="vision-preview hidden"></div>
             </div>

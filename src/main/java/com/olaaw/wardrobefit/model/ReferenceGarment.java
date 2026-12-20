@@ -56,6 +56,9 @@ public record ReferenceGarment(
     }
 
     public double effectiveSizeRank() {
+        if (fitArea == FitArea.LENGTH) {
+            return size.getRank();
+        }
         return size.getRank() + fitFeedback.getSizeOffset();
     }
 }

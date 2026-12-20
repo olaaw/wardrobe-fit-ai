@@ -3,8 +3,11 @@ package com.olaaw.wardrobefit.service;
 import com.olaaw.wardrobefit.model.BodyType;
 import com.olaaw.wardrobefit.model.ConfidenceLevel;
 import com.olaaw.wardrobefit.model.FabricStretch;
+import com.olaaw.wardrobefit.model.FitArea;
+import com.olaaw.wardrobefit.model.FitFeedback;
 import com.olaaw.wardrobefit.model.GarmentCategory;
 import com.olaaw.wardrobefit.model.GarmentCut;
+import com.olaaw.wardrobefit.model.GarmentLength;
 import com.olaaw.wardrobefit.model.GarmentSilhouette;
 import com.olaaw.wardrobefit.model.GenderMode;
 import com.olaaw.wardrobefit.model.ReferenceGarment;
@@ -227,7 +230,21 @@ final class FitAdviceFormatter {
         return null;
     }
 
-    String buildLengthAdvice(Integer userHeightCm, TargetProduct target, GenderMode genderMode) {
+    String buildLengthAdvice(
+            Integer userHeightCm,
+            List<ReferenceGarment> wardrobe,
+            TargetProduct target,
+            GenderMode genderMode
+    ) {
+        String heightAdvice = buildHeightLengthAdvice(userHeightCm, target, genderMode);
+        String wardrobeHint = buildWardrobeLengthHint(wardrobe, target, genderMode);
+        if (heightAdvice != null && wardrobeHint != null) {
+            return heightAdvice + " " + wardrobeHint;
+        }
+        return heightAdvice != null ? heightAdvice : wardrobeHint;
+    }
+
+    private String buildHeightLengthAdvice(Integer userHeightCm, TargetProduct target, GenderMode genderMode) {
         if (userHeightCm == null) {
             return null;
         }
@@ -250,6 +267,58 @@ final class FitAdviceFormatter {
         }
         String modelWord = isMen ? "modela" : "modelki";
         return "Twój wzrost (" + userHeightCm + " cm) jest zbliżony do wzrostu " + modelWord + " — długość powinna wypaść podobnie jak na zdjęciu.";
+    }
+
+    private String buildWardrobeLengthHint(
+            List<ReferenceGarment> wardrobe,
+            TargetProduct target,
+            GenderMode genderMode
+    ) {
+        if (wardrobe == null || wardrobe.isEmpty()) {
+            return null;
+        }
+        List<ReferenceGarment> sameCategory = wardrobe.stream()
+                .filter(g -> g.category() == target.category())
+                .toList();
+        List<ReferenceGarment> pool = !sameCategory.isEmpty()
+                ? sameCategory
+                : wardrobe.stream()
+                .filter(g -> g.category().getBodyZone() == target.category().getBodyZone())
+                .toList();
+        if (pool.isEmpty()) {
+            return null;
+        }
+
+        boolean hadTooShort = pool.stream().anyMatch(g ->
+                g.fitArea() == FitArea.LENGTH
+                        && (g.fitFeedback() == FitFeedback.TOO_TIGHT || g.fitFeedback() == FitFeedback.SLIGHTLY_TIGHT));
+        if (hadTooShort) {
+            return "W Twojej szafie podobne ubrania bywały przykrótkie — sprawdź długość rękawów/nogawek (lub szukaj linii Tall).";
+        }
+
+        boolean hadTooLong = pool.stream().anyMatch(g ->
+                g.fitArea() == FitArea.LENGTH
+                        && (g.fitFeedback() == FitFeedback.TOO_LOOSE || g.fitFeedback() == FitFeedback.SLIGHTLY_LOOSE));
+        if (hadTooLong) {
+            return "W Twojej szafie podobne ubrania bywały za długie — sprawdź długość całkowitą lub nogawki (np. Petite, 7/8 lub L30).";
+        }
+
+        long shortCount = pool.stream().filter(g -> g.length() == GarmentLength.SHORT).count();
+        long regularCount = pool.stream().filter(g -> g.length() == GarmentLength.REGULAR).count();
+        long longCount = pool.stream().filter(g -> g.length() == GarmentLength.LONG).count();
+
+        boolean isMen = genderMode == GenderMode.MEN;
+        if (shortCount > 0 && shortCount > longCount && shortCount >= regularCount) {
+            return isMen
+                    ? "W szafie wybierasz w tej strefie krótsze fasony — sprawdź długość nogawki (np. L30) lub korpusu."
+                    : "W szafie wybierasz w tej kategorii głównie krótsze fasony (Krótka / Mini / 7/8) — przy pełnej długości sprawdź wymiary w tabeli.";
+        }
+        if (longCount > 0 && longCount > shortCount && longCount >= regularCount) {
+            return isMen
+                    ? "W szafie nosisz wydłużone fasony (Długa / Tall) — upewnij się, że rękawy lub nogawki (np. L34) nie będą za krótkie."
+                    : "W szafie wybierasz w tej kategorii dłuższe fasony (Długa / Maxi / Tall) — sprawdź długość rękawów lub nogawki, aby nie wypadły za krótko.";
+        }
+        return null;
     }
 
     List<String> buildRiskNotes(
@@ -323,6 +392,23 @@ final class FitAdviceFormatter {
 
         if (wardrobe.size() + historySignals.size() < 3) {
             notes.add("Mała liczba ubrań w profilu — dodaj jeszcze 1–2 sztuki, aby zmniejszyć margines błędu.");
+        }
+
+        if (profile != null && profile.waistCm() != null && profile.hipsCm() != null) {
+            boolean lowerOrFittedDress = target.category() == GarmentCategory.TROUSERS
+                    || target.category() == GarmentCategory.SKIRT
+                    || (target.category() == GarmentCategory.DRESS && target.silhouette() == GarmentSilhouette.FITTED_PENCIL);
+            if (lowerOrFittedDress) {
+                int hipWaistDiff = profile.hipsCm() - profile.waistCm();
+                boolean isMen = profile.genderMode() == GenderMode.MEN;
+                if (!isMen && hipWaistDiff >= 28) {
+                    notes.add("Duża różnica między talią a biodrami (" + hipWaistDiff
+                            + " cm) — dobieraj rozmiar pod biodra, a w sztywnych spodniach/spódnicach szukaj kroju curvy, wyższego stanu z elastanem lub zakładki w pasie.");
+                } else if (target.stretch() == FabricStretch.NONE
+                        && ((!isMen && hipWaistDiff <= 14) || (isMen && hipWaistDiff <= 6))) {
+                    notes.add("Niewielka różnica między talią a biodrami — przy sztywnym pasie bez elastanu sprawdź obwód talii (wygodniejszy będzie średni stan, elastyczny pas lub krój regular/straight).");
+                }
+            }
         }
 
         if (profile != null && profile.hasAnyMeasurements()) {

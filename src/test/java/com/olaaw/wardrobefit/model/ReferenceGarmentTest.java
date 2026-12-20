@@ -26,4 +26,17 @@ class ReferenceGarmentTest {
         assertEquals("Mohito", garment.brand());
         assertEquals(3.5, garment.effectiveSizeRank());
     }
+
+    @Test
+    void doesNotShiftHorizontalSizeRankWhenFitIssueIsLengthOnly() {
+        ReferenceGarment shortTrousers = new ReferenceGarment(
+                "Mohito",
+                GarmentCategory.TROUSERS,
+                StandardSize.M,
+                FitFeedback.TOO_TIGHT,
+                FitArea.LENGTH
+        );
+
+        assertEquals(3.0, shortTrousers.effectiveSizeRank());
+    }
 }

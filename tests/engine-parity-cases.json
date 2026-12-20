@@ -1,0 +1,155 @@
+[
+  {
+    "name": "pear_cross_zone_wardrobe_gets_buy_verdict_on_top_without_false_variance_penalty",
+    "wardrobe": [
+      { "brand": "Mohito", "category": "TOP", "size": "S", "fitFeedback": "PERFECT", "fitArea": "GENERAL" },
+      { "brand": "Reserved", "category": "BLOUSE", "size": "S", "fitFeedback": "PERFECT", "fitArea": "GENERAL" },
+      { "brand": "Mohito", "category": "TROUSERS", "size": "L", "fitFeedback": "PERFECT", "fitArea": "GENERAL" }
+    ],
+    "profile": { "heightCm": 165, "bodyType": "PEAR", "genderMode": "WOMEN" },
+    "preference": "REGULAR",
+    "target": {
+      "brand": "Mohito",
+      "name": "Top z dzianiny",
+      "category": "TOP",
+      "cut": "REGULAR",
+      "stretch": "LOW",
+      "silhouette": "STRAIGHT"
+    },
+    "expected": {
+      "recommendedSize": "S",
+      "alternativeSize": null,
+      "confidenceLevel": "HIGH",
+      "decisionVerdict": "BUY"
+    }
+  },
+  {
+    "name": "pear_cross_zone_wardrobe_flags_variance_on_fitted_pencil_dress",
+    "wardrobe": [
+      { "brand": "Mohito", "category": "TOP", "size": "S", "fitFeedback": "PERFECT", "fitArea": "GENERAL" },
+      { "brand": "Reserved", "category": "BLOUSE", "size": "S", "fitFeedback": "PERFECT", "fitArea": "GENERAL" },
+      { "brand": "Mohito", "category": "TROUSERS", "size": "L", "fitFeedback": "PERFECT", "fitArea": "GENERAL" }
+    ],
+    "profile": { "heightCm": 165, "bodyType": "PEAR", "genderMode": "WOMEN" },
+    "preference": "REGULAR",
+    "target": {
+      "brand": "Mohito",
+      "name": "Sukienka ołówkowa",
+      "category": "DRESS",
+      "cut": "REGULAR",
+      "stretch": "LOW",
+      "silhouette": "FITTED_PENCIL"
+    },
+    "expected": {
+      "recommendedSize": "L",
+      "decisionVerdict": "TRY_TWO_SIZES"
+    }
+  },
+  {
+    "name": "length_feedback_does_not_inflate_horizontal_size_and_enriches_length_advice",
+    "wardrobe": [
+      {
+        "brand": "Mohito",
+        "category": "TROUSERS",
+        "size": "M",
+        "fitFeedback": "TOO_TIGHT",
+        "fitArea": "LENGTH",
+        "length": "LONG"
+      },
+      {
+        "brand": "Reserved",
+        "category": "TROUSERS",
+        "size": "M",
+        "fitFeedback": "PERFECT",
+        "fitArea": "GENERAL",
+        "length": "LONG"
+      },
+      {
+        "brand": "Zara",
+        "category": "TOP",
+        "size": "M",
+        "fitFeedback": "PERFECT",
+        "fitArea": "GENERAL"
+      }
+    ],
+    "profile": { "heightCm": 176, "bodyType": "RECTANGLE", "genderMode": "WOMEN" },
+    "preference": "REGULAR",
+    "target": {
+      "brand": "Mohito",
+      "name": "Spodnie cygaretki",
+      "category": "TROUSERS",
+      "cut": "REGULAR",
+      "stretch": "LOW",
+      "silhouette": "STRAIGHT"
+    },
+    "expected": {
+      "recommendedSize": "M",
+      "alternativeSize": null,
+      "decisionVerdict": "BUY",
+      "lengthAdviceContains": "przykrótkie"
+    }
+  },
+  {
+    "name": "wardrobe_short_length_preference_adds_petite_length_hint_even_without_height",
+    "wardrobe": [
+      {
+        "brand": "Mohito",
+        "category": "DRESS",
+        "size": "S",
+        "fitFeedback": "PERFECT",
+        "fitArea": "GENERAL",
+        "length": "SHORT"
+      },
+      {
+        "brand": "Reserved",
+        "category": "DRESS",
+        "size": "S",
+        "fitFeedback": "PERFECT",
+        "fitArea": "GENERAL",
+        "length": "SHORT"
+      }
+    ],
+    "profile": { "genderMode": "WOMEN" },
+    "preference": "REGULAR",
+    "target": {
+      "brand": "Mohito",
+      "name": "Sukienka wizytowa",
+      "category": "DRESS",
+      "cut": "REGULAR",
+      "stretch": "LOW",
+      "silhouette": "FLARED_A_LINE"
+    },
+    "expected": {
+      "recommendedSize": "S",
+      "lengthAdviceContains": "Krótka / Mini / 7/8"
+    }
+  },
+  {
+    "name": "curvy_waist_hip_gap_warns_and_protects_hips_on_rigid_slim_trousers",
+    "wardrobe": [
+      { "brand": "Mohito", "category": "TROUSERS", "size": "M", "fitFeedback": "PERFECT", "fitArea": "GENERAL" },
+      { "brand": "Reserved", "category": "TROUSERS", "size": "M", "fitFeedback": "PERFECT", "fitArea": "GENERAL" }
+    ],
+    "profile": {
+      "heightCm": 166,
+      "bodyType": "HOURGLASS",
+      "genderMode": "WOMEN",
+      "bustCm": 94,
+      "waistCm": 66,
+      "hipsCm": 98
+    },
+    "preference": "REGULAR",
+    "target": {
+      "brand": "Zara",
+      "name": "Jeansy slim 100% bawełna",
+      "category": "TROUSERS",
+      "cut": "SLIM",
+      "stretch": "NONE",
+      "silhouette": "FITTED_PENCIL"
+    },
+    "expected": {
+      "recommendedSize": "L",
+      "riskNoteContains": "Duża różnica między talią a biodrami (32 cm)"
+    }
+  }
+]

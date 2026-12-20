@@ -504,6 +504,15 @@ document.getElementById('clearSessionBtn').addEventListener('click', async () =>
     await Promise.all([loadBrands(), loadWardrobe(), loadProfile(), loadHistory()]);
 });
 
+function scrollVerdictIntoViewOnMobile(resultBox) {
+    if (!resultBox) return;
+    if (window.innerWidth <= 900) {
+        requestAnimationFrame(() => {
+            resultBox.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        });
+    }
+}
+
 function renderComparisonResult(resultBox, cmp) {
     const verdictShort = {
         BUY: 'Bezpieczny wybór',
@@ -540,6 +549,7 @@ function renderComparisonResult(resultBox, cmp) {
             ${renderOpt('B', cmp.optionB, cmp.winner === 'B')}
         </div>
     `;
+    scrollVerdictIntoViewOnMobile(resultBox);
 }
 
 function resetVerdictCard() {
@@ -1229,6 +1239,7 @@ document.getElementById('recommendForm').addEventListener('submit', async (e) =>
                 <button type="button" class="mirror-btn-primary" onclick="confirmLatestFit(this)">✓ Kupione · potwierdź dopasowanie</button>
             </div>
         `;
+        scrollVerdictIntoViewOnMobile(resultBox);
         await loadHistory();
     } finally {
         setLoading(false);
@@ -1674,9 +1685,20 @@ function bootAppData() {
     Promise.all([loadBrands(), loadWardrobe(), loadProfile(), loadHistory()]);
 }
 
+const INTRO_SEEN_SESSION_KEY = 'wardrobe_intro_opened_v1';
+
 function playWardrobeIntro() {
     const intro = document.getElementById('wardrobeIntro');
     if (!intro) return;
+
+    let alreadySeen = false;
+    try {
+        alreadySeen = sessionStorage.getItem(INTRO_SEEN_SESSION_KEY) === '1';
+    } catch {}
+    if (alreadySeen) {
+        intro.remove();
+        return;
+    }
 
     const prefersReduced = Boolean(
         window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -1693,6 +1715,7 @@ function playWardrobeIntro() {
     const openDoors = () => {
         if (opened) return;
         opened = true;
+        try { sessionStorage.setItem(INTRO_SEEN_SESSION_KEY, '1'); } catch {}
         intro.classList.add('is-open');
         setTimeout(() => {
             intro.classList.add('is-done');

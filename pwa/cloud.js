@@ -108,7 +108,43 @@
       profile: stateObj.profile || {},
       history: Array.isArray(stateObj.history) ? stateObj.history : [],
       customBrands: Array.isArray(stateObj.customBrands) ? stateObj.customBrands : [],
+      deletedWardrobeIds: Array.isArray(stateObj.deletedWardrobeIds) ? stateObj.deletedWardrobeIds.slice(0, 60) : [],
       genderMode: stateObj.genderMode === 'MEN' ? 'MEN' : 'WOMEN'
+    };
+  }
+
+  function mergeItemsById(primaryList, secondaryList, deletedIdsSet = new Set(), maxItems = 200) {
+    const map = new Map();
+    const result = [];
+    for (const item of (Array.isArray(primaryList) ? primaryList : [])) {
+      if (!item || typeof item !== 'object') continue;
+      const key = item.id || `${item.brand}_${item.category}_${item.size}_${item.createdAt || ''}`;
+      if (deletedIdsSet.has(key) || map.has(key)) continue;
+      map.set(key, item);
+      result.push(item);
+    }
+    for (const item of (Array.isArray(secondaryList) ? secondaryList : [])) {
+      if (!item || typeof item !== 'object') continue;
+      const key = item.id || `${item.brand}_${item.category}_${item.size}_${item.createdAt || ''}`;
+      if (deletedIdsSet.has(key) || map.has(key)) continue;
+      map.set(key, item);
+      result.push(item);
+    }
+    return result.slice(0, maxItems);
+  }
+
+  function mergeCloudStates(preferred, other) {
+    const pref = buildCloudState(preferred || {});
+    const alt = buildCloudState(other || {});
+    const deletedWardrobeIds = Array.from(new Set([...pref.deletedWardrobeIds, ...alt.deletedWardrobeIds])).slice(0, 60);
+    const deletedSet = new Set(deletedWardrobeIds);
+    return {
+      wardrobe: mergeItemsById(pref.wardrobe, alt.wardrobe, deletedSet, 250),
+      profile: { ...alt.profile, ...Object.fromEntries(Object.entries(pref.profile).filter(([, v]) => v != null && v !== 'UNKNOWN')) },
+      history: mergeItemsById(pref.history, alt.history, new Set(), 100),
+      customBrands: Array.from(new Set([...pref.customBrands, ...alt.customBrands])),
+      deletedWardrobeIds,
+      genderMode: pref.genderMode || alt.genderMode || 'WOMEN'
     };
   }
 
@@ -197,15 +233,26 @@
         && localUpdatedMs > (Number.isFinite(remoteUpdatedMs) ? remoteUpdatedMs : 0);
 
       if (hasNewerOfflineLocalEdits) {
+        if (data && data.state && hasMeaningfulData(data.state)) {
+          const merged = mergeCloudStates(localState, data.state);
+          callbacks.applyRemoteState(merged);
+        }
         await pushStateNow();
       } else if (data && data.state && (hasMeaningfulData(data.state) || !hasMeaningfulData(localState))) {
-        callbacks.applyRemoteState(data.state);
-        markPendingPush(false);
-        if (data.updated_at) {
-          try { localStorage.setItem(LOCAL_UPDATED_KEY, data.updated_at); } catch {}
+        const nextState = (pendingOfflinePush && hasMeaningfulData(localState))
+          ? mergeCloudStates(data.state, localState)
+          : data.state;
+        callbacks.applyRemoteState(nextState);
+        if (pendingOfflinePush && hasMeaningfulData(localState)) {
+          await pushStateNow();
+        } else {
+          markPendingPush(false);
+          if (data.updated_at) {
+            try { localStorage.setItem(LOCAL_UPDATED_KEY, data.updated_at); } catch {}
+          }
+          lastSyncAt = new Date();
+          setStatus('synced');
         }
-        lastSyncAt = new Date();
-        setStatus('synced');
       } else {
         await pushStateNow();
       }

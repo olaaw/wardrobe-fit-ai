@@ -3,6 +3,7 @@
 
   const STATE_STORAGE_KEY = 'wardrobe_pwa_state_v1';
   const THEME_STORAGE_KEY = 'wardrobeTheme';
+  const INTRO_SEEN_SESSION_KEY = 'wardrobe_intro_opened_v1';
   const CUSTOM_BRAND_VALUE = '__CUSTOM__';
 
   const SIZE_ORDER = ['XS', 'S', 'M', 'L', 'XL', 'XXL'];
@@ -111,6 +112,7 @@
       profile: window.WardrobeEngine.normalizeProfile({ genderMode: 'WOMEN' }),
       history: [],
       customBrands: [],
+      deletedWardrobeIds: [],
       genderMode: 'WOMEN'
     };
   }
@@ -124,6 +126,7 @@
       profile: window.WardrobeEngine.normalizeProfile({ ...(raw.profile || {}), genderMode }),
       history: Array.isArray(raw.history) ? raw.history : [],
       customBrands: Array.isArray(raw.customBrands) ? raw.customBrands.filter(Boolean) : [],
+      deletedWardrobeIds: Array.isArray(raw.deletedWardrobeIds) ? raw.deletedWardrobeIds.filter(Boolean).slice(0, 60) : [],
       genderMode
     };
   }
@@ -805,6 +808,10 @@
 
   function deleteWardrobe(id) {
     state.wardrobe = state.wardrobe.filter(i => i.id !== id);
+    if (id) {
+      const prev = Array.isArray(state.deletedWardrobeIds) ? state.deletedWardrobeIds : [];
+      state.deletedWardrobeIds = [id, ...prev.filter(x => x !== id)].slice(0, 60);
+    }
     saveState();
     renderAll();
   }
@@ -1185,6 +1192,15 @@
     return [shoulders, waist, { label: 'Długość', pct: lenPct, text: lenText, warn: lenWarn }];
   }
 
+  function scrollVerdictIntoViewOnMobile(resultBox) {
+    if (!resultBox) return;
+    if (window.innerWidth <= 900) {
+      requestAnimationFrame(() => {
+        resultBox.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      });
+    }
+  }
+
   function renderComparisonResult(resultBox, cmp) {
     const verdictShort = {
       BUY: 'Bezpieczny wybór',
@@ -1221,6 +1237,7 @@
         ${renderOpt('B', cmp.optionB, cmp.winner === 'B')}
       </div>
     `;
+    scrollVerdictIntoViewOnMobile(resultBox);
   }
 
   function renderRecommendationResult(resultBox, data) {
@@ -1291,6 +1308,7 @@
         <button type="button" class="mirror-btn-primary" onclick="confirmLatestFit(this)">✓ Kupione · potwierdź dopasowanie</button>
       </div>
     `;
+    scrollVerdictIntoViewOnMobile(resultBox);
   }
 
   function resetVerdictCard() {
@@ -1515,6 +1533,7 @@
 
     // Photo inputs & drag-drop
     document.getElementById('wardrobePhotoInput')?.addEventListener('change', e => handleWardrobePhotoFile(e.target.files[0]));
+    document.getElementById('wardrobeCameraInput')?.addEventListener('change', e => handleWardrobePhotoFile(e.target.files[0]));
     const wDrop = document.getElementById('wardrobeVisionDrop');
     if (wDrop) {
       wDrop.addEventListener('dragover', e => { e.preventDefault(); wDrop.classList.add('dragover'); });
@@ -1528,6 +1547,7 @@
     }
 
     document.getElementById('targetPhotoInput')?.addEventListener('change', e => handleTargetPhotoFile(e.target.files[0]));
+    document.getElementById('targetCameraInput')?.addEventListener('change', e => handleTargetPhotoFile(e.target.files[0]));
     const tDrop = document.getElementById('targetVisionDrop');
     if (tDrop) {
       tDrop.addEventListener('dragover', e => { e.preventDefault(); tDrop.classList.add('dragover'); });
@@ -1854,6 +1874,7 @@
       navigator.serviceWorker.addEventListener('controllerchange', () => {
         if (hadController && !refreshing) {
           refreshing = true;
+          try { sessionStorage.setItem(INTRO_SEEN_SESSION_KEY, '1'); } catch {}
           window.location.reload();
         }
       });
@@ -1861,9 +1882,90 @@
     }
   }
 
+  function hasIncomingShareParams() {
+    try {
+      const params = new URLSearchParams(window.location.search);
+      return Boolean(params.get('title') || params.get('text') || params.get('url') || params.get('skipIntro') === '1');
+    } catch {
+      return false;
+    }
+  }
+
+  function extractSlugDescriptionFromUrl(rawUrl) {
+    if (!rawUrl) return '';
+    try {
+      const u = new URL(rawUrl);
+      const hostBrand = u.hostname
+        .replace(/^www\./i, '')
+        .split('.')[0]
+        .replace(/[-_]+/g, ' ');
+      const slug = decodeURIComponent(u.pathname)
+        .replace(/\.(html?|php|aspx?)$/i, '')
+        .split('/')
+        .filter(Boolean)
+        .filter(seg => seg.length > 2 && !/^(pl|en|de|kobieta|mezczyzna|p|product|item|items)$/i.test(seg))
+        .join(' ')
+        .replace(/[-_]+/g, ' ')
+        .replace(/\b[a-z]*\d{3,}[a-z0-9]*\b/gi, ' ')
+        .replace(/\s+/g, ' ')
+        .trim();
+      return [hostBrand, slug].filter(Boolean).join(' ').trim();
+    } catch {
+      return '';
+    }
+  }
+
+  function consumeIncomingShareTarget() {
+    try {
+      const params = new URLSearchParams(window.location.search);
+      const title = (params.get('title') || '').trim();
+      const text = (params.get('text') || '').trim();
+      const directUrl = (params.get('url') || '').trim();
+      if (!title && !text && !directUrl) return;
+
+      const urlMatch = `${text} ${directUrl}`.match(/https?:\/\/\S+/i);
+      const detectedUrl = directUrl || (urlMatch ? urlMatch[0] : '');
+      const cleanText = text.replace(/https?:\/\/\S+/gi, ' ').replace(/\s+/g, ' ').trim();
+      const urlHints = extractSlugDescriptionFromUrl(detectedUrl);
+
+      const parts = [];
+      if (title) parts.push(title);
+      if (cleanText && cleanText.toLowerCase() !== title.toLowerCase()) parts.push(cleanText);
+      if (urlHints && !parts.join(' ').toLowerCase().includes(urlHints.toLowerCase())) {
+        parts.push(urlHints);
+      }
+
+      const combined = parts.join(' · ').trim();
+      if (combined) {
+        switchView('STUDIO');
+        setTab('AI');
+        const descEl = document.getElementById('rawDescription');
+        if (descEl) {
+          descEl.value = combined;
+        }
+      }
+
+      const cleanUrl = window.location.pathname + (window.location.hash || '');
+      window.history.replaceState({}, '', cleanUrl);
+    } catch {
+      // ignore malformed URL params
+    }
+  }
+
   function playWardrobeIntro() {
     const intro = document.getElementById('wardrobeIntro');
     if (!intro) return;
+
+    let alreadySeen = false;
+    try {
+      alreadySeen = sessionStorage.getItem(INTRO_SEEN_SESSION_KEY) === '1';
+    } catch {}
+
+    if (alreadySeen || hasIncomingShareParams()) {
+      try { sessionStorage.setItem(INTRO_SEEN_SESSION_KEY, '1'); } catch {}
+      intro.remove();
+      return;
+    }
 
     const prefersReduced = Boolean(
       window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -1880,6 +1982,7 @@
     const openDoors = () => {
       if (opened) return;
       opened = true;
+      try { sessionStorage.setItem(INTRO_SEEN_SESSION_KEY, '1'); } catch {}
       intro.classList.add('is-open');
       setTimeout(() => {
         intro.classList.add('is-done');
@@ -1904,6 +2007,7 @@
     bindEvents();
     toggleFitAreaVisibility();
     setGenderMode(state.genderMode, false);
+    consumeIncomingShareTarget();
     refreshAiBadge();
     registerServiceWorker();
 

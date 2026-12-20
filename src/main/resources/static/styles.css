@@ -1409,16 +1409,29 @@ textarea {
 
     .brand {
         order: 1;
-        font-size: 1.25rem;
+        font-size: 1.12rem;
+        gap: 7px;
     }
 
     .brand-icon {
-        width: 30px;
-        height: 30px;
+        width: 26px;
+        height: 26px;
     }
 
     .nav-actions {
         order: 2;
+        gap: 5px;
+    }
+
+    .gender-btn {
+        font-size: 0.73rem;
+        padding: 4px 8px;
+    }
+
+    .icon-btn {
+        height: 30px;
+        min-width: 30px;
+        padding: 0 8px;
     }
 
     .nav-pills {
@@ -1436,7 +1449,35 @@ textarea {
     }
 
     .page-shell {
-        padding: 18px 14px 36px;
+        padding: 18px 14px calc(36px + env(safe-area-inset-bottom));
+    }
+
+    input[type="text"],
+    input[type="number"],
+    input[type="email"],
+    input[type="password"],
+    input:not([type]),
+    select,
+    textarea {
+        font-size: 16px;
+    }
+
+    .studio-card > .mode-tabs {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 7px;
+    }
+
+    #viewWardrobe .mode-tabs {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 6px;
+    }
+
+    .mode-tabs .tab-btn {
+        min-height: 38px;
+        text-align: center;
+        padding: 8px 8px;
     }
 
     .studio-card,
@@ -1677,11 +1718,14 @@ textarea {
 .wardrobe-intro {
     position: fixed;
     inset: 0;
+    height: 100dvh;
     z-index: 9999;
     display: flex;
     perspective: 1900px;
     overflow: hidden;
     cursor: pointer;
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
     background: transparent;
     transition: opacity 0.28s ease;
 }

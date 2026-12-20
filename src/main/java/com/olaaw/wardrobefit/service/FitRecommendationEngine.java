@@ -79,6 +79,7 @@ public class FitRecommendationEngine {
         double targetBrandOffset = brandRegistry.getBrandOffset(target.brand());
         double silhouetteOffset = calculateSilhouetteBodyOffset(effectiveBodyType, target);
         double braBustOffset = calculateBraBustOffset(profile, target);
+        double waistHipOffset = calculateWaistHipMeasurementOffset(profile, effectiveBodyType, target);
 
         double adjustedRank = baselineRank
                 + targetBrandOffset
@@ -86,6 +87,7 @@ public class FitRecommendationEngine {
                 + target.stretch().getStretchOffset()
                 + silhouetteOffset
                 + braBustOffset
+                + waistHipOffset
                 + preference.getPreferenceOffset();
 
         int roundedRank = (int) Math.round(adjustedRank);
@@ -106,7 +108,7 @@ public class FitRecommendationEngine {
                 profile.bodyType(), effectiveBodyType, target, profile.genderMode()
         );
         String lengthAdvice = adviceFormatter.buildLengthAdvice(
-                profile.heightCm(), target, profile.genderMode()
+                profile.heightCm(), wardrobe, target, profile.genderMode()
         );
         String colorAdvice = ColorStylistAdvisor.buildColorAdvice(target.color(), profile);
         List<String> riskNotes = adviceFormatter.buildRiskNotes(wardrobe, historySignals, target, tightAreaHint, profile);
@@ -173,7 +175,7 @@ public class FitRecommendationEngine {
         if (confidencePercent < 50 || (rigidFitted && (confidencePercent < 62 || upperConflict || lowerConflict))) {
             return FitDecisionVerdict.SKIP_HIGH_RISK;
         }
-        if (alternativeSize != null || confidenceLevel != ConfidenceLevel.HIGH || hasHighWardrobeVariance(wardrobe)) {
+        if (alternativeSize != null || confidenceLevel != ConfidenceLevel.HIGH || hasHighWardrobeVariance(wardrobe, target)) {
             return FitDecisionVerdict.TRY_TWO_SIZES;
         }
         return FitDecisionVerdict.BUY;
@@ -275,6 +277,33 @@ public class FitRecommendationEngine {
             }
         } else if (cup.isFullBust() && target.stretch() == FabricStretch.NONE && fittedOrRigid) {
             return 0.25;
+        }
+        return 0.0;
+    }
+
+    private double calculateWaistHipMeasurementOffset(
+            UserProfile profile,
+            BodyType effectiveBodyType,
+            TargetProduct target
+    ) {
+        if (profile == null || profile.waistCm() == null || profile.hipsCm() == null) {
+            return 0.0;
+        }
+        boolean lowerOrFittedDress = target.category() == GarmentCategory.TROUSERS
+                || target.category() == GarmentCategory.SKIRT
+                || (target.category() == GarmentCategory.DRESS && target.silhouette() == GarmentSilhouette.FITTED_PENCIL);
+        if (!lowerOrFittedDress || target.stretch() != FabricStretch.NONE) {
+            return 0.0;
+        }
+        boolean fittedLower = target.cut() == GarmentCut.SLIM || target.silhouette() == GarmentSilhouette.FITTED_PENCIL;
+        if (!fittedLower) {
+            return 0.0;
+        }
+        int hipWaistDiff = profile.hipsCm() - profile.waistCm();
+        boolean alreadyAdjustedByPearPencil = effectiveBodyType == BodyType.PEAR
+                && target.silhouette() == GarmentSilhouette.FITTED_PENCIL;
+        if (hipWaistDiff >= 28 && !alreadyAdjustedByPearPencil) {
+            return 0.15;
         }
         return 0.0;
     }
@@ -442,7 +471,7 @@ public class FitRecommendationEngine {
             confidence -= 10;
         }
 
-        if (hasHighWardrobeVariance(wardrobe)) {
+        if (hasHighWardrobeVariance(wardrobe, target)) {
             confidence -= 10;
         }
 
@@ -453,20 +482,68 @@ public class FitRecommendationEngine {
         return Math.clamp(confidence, MIN_CONFIDENCE, MAX_CONFIDENCE);
     }
 
-    private boolean hasHighWardrobeVariance(List<ReferenceGarment> wardrobe) {
+    private boolean hasHighWardrobeVariance(List<ReferenceGarment> wardrobe, TargetProduct target) {
         if (wardrobe.size() < 2) {
             return false;
         }
-        double min = wardrobe.stream().mapToDouble(ReferenceGarment::effectiveSizeRank).min().orElse(0.0);
-        double max = wardrobe.stream().mapToDouble(ReferenceGarment::effectiveSizeRank).max().orElse(0.0);
-        return (max - min) >= 1.5;
+        GarmentCategory.BodyZone targetZone = target.category().getBodyZone();
+        if (targetZone == GarmentCategory.BodyZone.UPPER) {
+            List<ReferenceGarment> upper = wardrobe.stream()
+                    .filter(g -> g.category().getBodyZone() == GarmentCategory.BodyZone.UPPER)
+                    .toList();
+            List<ReferenceGarment> pool = upper.size() >= 2 ? upper : wardrobe.stream()
+                    .filter(g -> g.category().getBodyZone() != GarmentCategory.BodyZone.LOWER)
+                    .toList();
+            return computeNormalizedSpread(pool) >= 1.5;
+        }
+        if (targetZone == GarmentCategory.BodyZone.LOWER) {
+            List<ReferenceGarment> lower = wardrobe.stream()
+                    .filter(g -> g.category().getBodyZone() == GarmentCategory.BodyZone.LOWER)
+                    .toList();
+            List<ReferenceGarment> pool = lower.size() >= 2 ? lower : wardrobe.stream()
+                    .filter(g -> g.category().getBodyZone() != GarmentCategory.BodyZone.UPPER)
+                    .toList();
+            return computeNormalizedSpread(pool) >= 1.5;
+        }
+        if (target.silhouette() == GarmentSilhouette.FITTED_PENCIL) {
+            return computeNormalizedSpread(wardrobe) >= 1.5;
+        }
+        List<ReferenceGarment> fullBody = wardrobe.stream()
+                .filter(g -> g.category().getBodyZone() == GarmentCategory.BodyZone.FULL_BODY)
+                .toList();
+        if (fullBody.size() >= 2) {
+            return computeNormalizedSpread(fullBody) >= 1.5;
+        }
+        List<ReferenceGarment> upper = wardrobe.stream()
+                .filter(g -> g.category().getBodyZone() == GarmentCategory.BodyZone.UPPER)
+                .toList();
+        List<ReferenceGarment> lower = wardrobe.stream()
+                .filter(g -> g.category().getBodyZone() == GarmentCategory.BodyZone.LOWER)
+                .toList();
+        return Math.max(computeNormalizedSpread(upper), computeNormalizedSpread(lower)) >= 1.5;
+    }
+
+    private double computeNormalizedSpread(List<ReferenceGarment> items) {
+        if (items.size() < 2) {
+            return 0.0;
+        }
+        double min = items.stream().mapToDouble(this::normalizedVarianceRank).min().orElse(0.0);
+        double max = items.stream().mapToDouble(this::normalizedVarianceRank).max().orElse(0.0);
+        return max - min;
+    }
+
+    private double normalizedVarianceRank(ReferenceGarment garment) {
+        double trouserOffset = garment.trouserFit() != null
+                ? garment.trouserFit().getBaselineNormalizationOffset()
+                : 0.0;
+        return garment.effectiveSizeRank() - brandRegistry.getBrandOffset(garment.brand()) + trouserOffset;
     }
 
     private String findTightAreaHint(List<ReferenceGarment> wardrobe) {
         return wardrobe.stream()
                 .filter(g -> g.fitFeedback() == FitFeedback.TOO_TIGHT || g.fitFeedback() == FitFeedback.SLIGHTLY_TIGHT)
                 .map(ReferenceGarment::fitArea)
-                .filter(area -> area != null && area != FitArea.GENERAL)
+                .filter(area -> area != null && area != FitArea.GENERAL && area != FitArea.LENGTH)
                 .map(FitArea::getPolishLabel)
                 .distinct()
                 .collect(Collectors.joining(", "));

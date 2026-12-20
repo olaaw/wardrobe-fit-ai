@@ -1,9 +1,13 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { createRequire } from 'node:module';
 
 const require = createRequire(import.meta.url);
 const engine = require('../pwa/engine.js');
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
 test('brand offsets match backend registry', () => {
   assert.equal(engine.getBrandOffset('Zara'), 0.25);
@@ -128,4 +132,39 @@ test('rule-based description parser extracts brand, silhouette, stretch, and mod
   assert.equal(parsed.cut, 'SLIM');
   assert.equal(parsed.stretch, 'LOW');
   assert.equal(parsed.modelHeightCm, 177);
+});
+
+test('matches shared Java <-> PWA golden parity fixtures', () => {
+  const cases = JSON.parse(fs.readFileSync(path.join(__dirname, 'engine-parity-cases.json'), 'utf8'));
+  assert.ok(cases.length > 0);
+
+  for (const tc of cases) {
+    const { recommendation: rec } = engine.recommend({
+      wardrobe: tc.wardrobe,
+      profile: tc.profile,
+      preference: tc.preference || 'REGULAR',
+      target: tc.target
+    });
+    const exp = tc.expected;
+    if (exp.recommendedSize !== undefined) {
+      assert.equal(rec.recommendedSize, exp.recommendedSize, tc.name);
+    }
+    if ('alternativeSize' in exp) {
+      assert.equal(rec.alternativeSize, exp.alternativeSize, tc.name);
+    }
+    if (exp.confidenceLevel !== undefined) {
+      assert.equal(rec.confidenceLevel, exp.confidenceLevel, tc.name);
+    }
+    if (exp.decisionVerdict !== undefined) {
+      assert.equal(rec.decisionVerdict, exp.decisionVerdict, tc.name);
+    }
+    if (exp.lengthAdviceContains !== undefined) {
+      assert.ok(rec.lengthAdvice && rec.lengthAdvice.includes(exp.lengthAdviceContains),
+        `${tc.name}: expected lengthAdvice to include "${exp.lengthAdviceContains}", got "${rec.lengthAdvice}"`);
+    }
+    if (exp.riskNoteContains !== undefined) {
+      assert.ok(rec.riskNotes.some(n => n.includes(exp.riskNoteContains)),
+        `${tc.name}: expected riskNotes to include "${exp.riskNoteContains}", got ${JSON.stringify(rec.riskNotes)}`);
+    }
+  }
 });

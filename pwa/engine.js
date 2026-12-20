@@ -593,7 +593,7 @@
     return null;
   }
 
-  function buildLengthAdvice(userHeightCm, target, genderMode) {
+  function buildHeightLengthAdvice(userHeightCm, target, genderMode) {
     if (userHeightCm == null) return null;
     const isMen = genderMode === 'MEN';
     const defaultModelHeight = isMen ? 183 : 175;
@@ -613,6 +613,53 @@
     }
     const modelWord = isMen ? 'modela' : 'modelki';
     return `Twój wzrost (${userHeightCm} cm) jest zbliżony do wzrostu ${modelWord} — długość powinna wypaść podobnie jak na zdjęciu.`;
+  }
+
+  function buildWardrobeLengthHint(wardrobe, target, genderMode) {
+    if (!Array.isArray(wardrobe) || wardrobe.length === 0) return null;
+    const sameCategory = wardrobe.filter(g => g.category === target.category);
+    const pool = sameCategory.length > 0
+      ? sameCategory
+      : wardrobe.filter(g => getBodyZone(g.category) === getBodyZone(target.category));
+    if (pool.length === 0) return null;
+
+    const hadTooShort = pool.some(g =>
+      g.fitArea === 'LENGTH' && (g.fitFeedback === 'TOO_TIGHT' || g.fitFeedback === 'SLIGHTLY_TIGHT')
+    );
+    if (hadTooShort) {
+      return 'W Twojej szafie podobne ubrania bywały przykrótkie — sprawdź długość rękawów/nogawek (lub szukaj linii Tall).';
+    }
+
+    const hadTooLong = pool.some(g =>
+      g.fitArea === 'LENGTH' && (g.fitFeedback === 'TOO_LOOSE' || g.fitFeedback === 'SLIGHTLY_LOOSE')
+    );
+    if (hadTooLong) {
+      return 'W Twojej szafie podobne ubrania bywały za długie — sprawdź długość całkowitą lub nogawki (np. Petite, 7/8 lub L30).';
+    }
+
+    const shortCount = pool.filter(g => g.length === 'SHORT').length;
+    const regularCount = pool.filter(g => g.length === 'REGULAR').length;
+    const longCount = pool.filter(g => g.length === 'LONG').length;
+    const isMen = genderMode === 'MEN';
+
+    if (shortCount > 0 && shortCount > longCount && shortCount >= regularCount) {
+      return isMen
+        ? 'W szafie wybierasz w tej strefie krótsze fasony — sprawdź długość nogawki (np. L30) lub korpusu.'
+        : 'W szafie wybierasz w tej kategorii głównie krótsze fasony (Krótka / Mini / 7/8) — przy pełnej długości sprawdź wymiary w tabeli.';
+    }
+    if (longCount > 0 && longCount > shortCount && longCount >= regularCount) {
+      return isMen
+        ? 'W szafie nosisz wydłużone fasony (Długa / Tall) — upewnij się, że rękawy lub nogawki (np. L34) nie będą za krótkie.'
+        : 'W szafie wybierasz w tej kategorii dłuższe fasony (Długa / Maxi / Tall) — sprawdź długość rękawów lub nogawki, aby nie wypadły za krótko.';
+    }
+    return null;
+  }
+
+  function buildLengthAdvice(userHeightCm, wardrobe, target, genderMode) {
+    const heightAdvice = buildHeightLengthAdvice(userHeightCm, target, genderMode);
+    const wardrobeHint = buildWardrobeLengthHint(wardrobe, target, genderMode);
+    if (heightAdvice && wardrobeHint) return `${heightAdvice} ${wardrobeHint}`;
+    return heightAdvice || wardrobeHint || null;
   }
 
   function buildRiskNotes(wardrobe, historySignals, target, tightAreaHint, profile) {
@@ -671,6 +718,21 @@
       notes.push('Mała liczba ubrań w profilu — dodaj jeszcze 1–2 sztuki, aby zmniejszyć margines błędu.');
     }
 
+    if (profile && profile.waistCm != null && profile.hipsCm != null) {
+      const lowerOrFittedDress = target.category === 'TROUSERS'
+        || target.category === 'SKIRT'
+        || (target.category === 'DRESS' && target.silhouette === 'FITTED_PENCIL');
+      if (lowerOrFittedDress) {
+        const hipWaistDiff = profile.hipsCm - profile.waistCm;
+        const isMen = profile.genderMode === 'MEN';
+        if (!isMen && hipWaistDiff >= 28) {
+          notes.push(`Duża różnica między talią a biodrami (${hipWaistDiff} cm) — dobieraj rozmiar pod biodra, a w sztywnych spodniach/spódnicach szukaj kroju curvy, wyższego stanu z elastanem lub zakładki w pasie.`);
+        } else if (target.stretch === 'NONE' && ((!isMen && hipWaistDiff <= 14) || (isMen && hipWaistDiff <= 6))) {
+          notes.push('Niewielka różnica między talią a biodrami — przy sztywnym pasie bez elastanu sprawdź obwód talii (wygodniejszy będzie średni stan, elastyczny pas lub krój regular/straight).');
+        }
+      }
+    }
+
     if (profile && hasAnyMeasurements(profile)) {
       const dims = [];
       if (profile.bustCm != null) dims.push(`${profile.genderMode === 'MEN' ? 'klatka' : 'biust'} ${profile.bustCm} cm`);
@@ -704,6 +766,9 @@
 
   function effectiveSizeRank(garment) {
     const sizeObj = getSize(garment.size);
+    if (garment.fitArea === 'LENGTH') {
+      return sizeObj.rank;
+    }
     const fb = FIT_FEEDBACK[garment.fitFeedback] || FIT_FEEDBACK.PERFECT;
     return sizeObj.rank + fb.sizeOffset;
   }
@@ -818,6 +883,28 @@
     return 0.0;
   }
 
+  function calculateWaistHipMeasurementOffset(profile, effectiveBodyType, target) {
+    if (!profile || profile.waistCm == null || profile.hipsCm == null) {
+      return 0.0;
+    }
+    const lowerOrFittedDress = target.category === 'TROUSERS'
+      || target.category === 'SKIRT'
+      || (target.category === 'DRESS' && target.silhouette === 'FITTED_PENCIL');
+    if (!lowerOrFittedDress || target.stretch !== 'NONE') {
+      return 0.0;
+    }
+    const fittedLower = target.cut === 'SLIM' || target.silhouette === 'FITTED_PENCIL';
+    if (!fittedLower) {
+      return 0.0;
+    }
+    const hipWaistDiff = profile.hipsCm - profile.waistCm;
+    const alreadyAdjustedByPearPencil = effectiveBodyType === 'PEAR' && target.silhouette === 'FITTED_PENCIL';
+    if (hipWaistDiff >= 28 && !alreadyAdjustedByPearPencil) {
+      return 0.15;
+    }
+    return 0.0;
+  }
+
   function computeZoneFactor(garmentZone, targetZone, hasMatchingZoneOrDress) {
     if (!hasMatchingZoneOrDress) return 1.0;
     if (targetZone === BODY_ZONE.FULL_BODY) {
@@ -921,10 +1008,46 @@
     return candidate.name === recommendedSize.name ? null : candidate;
   }
 
-  function hasHighWardrobeVariance(wardrobe) {
+  function normalizedVarianceRank(garment) {
+    const trouserOffset = garment.trouserFit && TROUSER_FIT[garment.trouserFit]
+      ? TROUSER_FIT[garment.trouserFit].baselineOffset
+      : 0.0;
+    return effectiveSizeRank(garment) - getBrandOffset(garment.brand) + trouserOffset;
+  }
+
+  function computeNormalizedSpread(items) {
+    if (items.length < 2) return 0.0;
+    const ranks = items.map(normalizedVarianceRank);
+    return Math.max(...ranks) - Math.min(...ranks);
+  }
+
+  function hasHighWardrobeVariance(wardrobe, target) {
     if (wardrobe.length < 2) return false;
-    const ranks = wardrobe.map(effectiveSizeRank);
-    return (Math.max(...ranks) - Math.min(...ranks)) >= 1.5;
+    const targetZone = getBodyZone(target.category);
+    if (targetZone === BODY_ZONE.UPPER) {
+      const upper = wardrobe.filter(g => getBodyZone(g.category) === BODY_ZONE.UPPER);
+      const pool = upper.length >= 2
+        ? upper
+        : wardrobe.filter(g => getBodyZone(g.category) !== BODY_ZONE.LOWER);
+      return computeNormalizedSpread(pool) >= 1.5;
+    }
+    if (targetZone === BODY_ZONE.LOWER) {
+      const lower = wardrobe.filter(g => getBodyZone(g.category) === BODY_ZONE.LOWER);
+      const pool = lower.length >= 2
+        ? lower
+        : wardrobe.filter(g => getBodyZone(g.category) !== BODY_ZONE.UPPER);
+      return computeNormalizedSpread(pool) >= 1.5;
+    }
+    if (target.silhouette === 'FITTED_PENCIL') {
+      return computeNormalizedSpread(wardrobe) >= 1.5;
+    }
+    const fullBody = wardrobe.filter(g => getBodyZone(g.category) === BODY_ZONE.FULL_BODY);
+    if (fullBody.length >= 2) {
+      return computeNormalizedSpread(fullBody) >= 1.5;
+    }
+    const upper = wardrobe.filter(g => getBodyZone(g.category) === BODY_ZONE.UPPER);
+    const lower = wardrobe.filter(g => getBodyZone(g.category) === BODY_ZONE.LOWER);
+    return Math.max(computeNormalizedSpread(upper), computeNormalizedSpread(lower)) >= 1.5;
   }
 
   function calculateConfidence(wardrobe, historySignals, target, adjustedRank, recommendedSize) {
@@ -946,7 +1069,7 @@
       confidence -= 10;
     }
 
-    if (hasHighWardrobeVariance(wardrobe)) confidence -= 10;
+    if (hasHighWardrobeVariance(wardrobe, target)) confidence -= 10;
 
     if (historySignals.length > 0) {
       confidence += Math.min(6, historySignals.length * 2);
@@ -960,7 +1083,7 @@
     const parts = [];
     for (const g of wardrobe) {
       if ((g.fitFeedback === 'TOO_TIGHT' || g.fitFeedback === 'SLIGHTLY_TIGHT')
-          && g.fitArea && g.fitArea !== 'GENERAL' && FIT_AREAS[g.fitArea]) {
+          && g.fitArea && g.fitArea !== 'GENERAL' && g.fitArea !== 'LENGTH' && FIT_AREAS[g.fitArea]) {
         const label = FIT_AREAS[g.fitArea].polishLabel;
         if (!seen.has(label)) {
           seen.add(label);
@@ -990,7 +1113,7 @@
     if (confidencePercent < 50 || (rigidFitted && (confidencePercent < 62 || upperConflict || lowerConflict))) {
       return 'SKIP_HIGH_RISK';
     }
-    if (alternativeSize != null || confidenceLevel !== 'HIGH' || hasHighWardrobeVariance(wardrobe)) {
+    if (alternativeSize != null || confidenceLevel !== 'HIGH' || hasHighWardrobeVariance(wardrobe, target)) {
       return 'TRY_TWO_SIZES';
     }
     return 'BUY';
@@ -1022,6 +1145,7 @@
     const targetBrandOffset = getBrandOffset(normTarget.brand);
     const silhouetteOffset = calculateSilhouetteBodyOffset(effectiveBodyType, normTarget);
     const braBustOffset = calculateBraBustOffset(normProfile, normTarget);
+    const waistHipOffset = calculateWaistHipMeasurementOffset(normProfile, effectiveBodyType, normTarget);
 
     const adjustedRank = baselineRank
       + targetBrandOffset
@@ -1029,6 +1153,7 @@
       + (FABRIC_STRETCH[normTarget.stretch] || FABRIC_STRETCH.LOW).stretchOffset
       + silhouetteOffset
       + braBustOffset
+      + waistHipOffset
       + prefObj.preferenceOffset;
 
     const roundedRank = Math.round(adjustedRank);
@@ -1048,7 +1173,7 @@
     const styleMatchAdvice = buildStyleMatchAdvice(
       normProfile.bodyType, effectiveBodyType, normTarget, normProfile.genderMode
     );
-    const lengthAdvice = buildLengthAdvice(normProfile.heightCm, normTarget, normProfile.genderMode);
+    const lengthAdvice = buildLengthAdvice(normProfile.heightCm, normWardrobe, normTarget, normProfile.genderMode);
     const colorAdvice = buildColorAdvice(normTarget.color, normProfile);
     const riskNotes = buildRiskNotes(normWardrobe, historySignals, normTarget, tightAreaHint, normProfile);
     const decisionVerdict = resolveDecisionVerdict(

@@ -23,10 +23,22 @@ Online shoppers return a large share of clothing orders because:
 - **Database & Migrations:** PostgreSQL (production) + H2 file-based (local dev), Flyway migrations (`V1`–`V8`)
 - **AI Integration:** `java.net.http.HttpClient` + Jackson — OpenAI-compatible Chat Completions & Vision API (works with OpenAI or Gemini OpenAI-compatible endpoints) + offline rule-based fallback
 - **API Docs & Quality:** Springdoc OpenAPI / Swagger UI (`/swagger-ui.html`), JUnit 5, Spring MockMvc integration tests, GitHub Actions CI
-- **Frontend & Distribution:** Vanilla HTML/CSS/JS PWA (`index.html`, `styles.css`, `app.js`), Chrome Extension (Manifest V3), embeddable `widget.js`
-- **Deployment:** Docker + Render (`Dockerfile`, `render.yaml`)
+- **Frontend & Distribution:**
+  - Instant-launch **Mobile PWA** (`pwa/`: `index.html`, `styles.css`, `engine.js`, `cloud.js`, `ai.js`, `app.js`, `sw.js`, `manifest.webmanifest`, `icons/`) deployed to **GitHub Pages** (`https://olaaw.github.io/wardrobe-fit-ai/`) with **Supabase** (Auth + RLS + Realtime) and client-side Gemini Vision AI (zero server cold start!)
+  - Spring Boot web UI (`src/main/resources/static/`), Chrome Extension (Manifest V3), and embeddable `widget.js`
+- **Deployment:** GitHub Pages (`.github/workflows/deploy-pwa.yml`) for the instant PWA; Docker + Render (`Dockerfile`, `render.yaml`) for the Java backend API
 
-## Running Locally
+## Instant Mobile PWA (GitHub Pages + Supabase)
+The `pwa/` directory contains a zero-backend-latency Progressive Web App (modeled after an offline-first cache + Supabase Realtime architecture) that runs the complete sizing engine locally in the browser:
+```powershell
+python -m http.server 8095 --directory pwa
+```
+- **Offline-first cache:** `pwa/sw.js` (*stale-while-revalidate*) + instant `localStorage` boot.
+- **Cloud sync:** Supabase Auth (e-mail + password) with `public.wardrobe_state` (RLS + Realtime).
+- **AI Vision & Description Parsing:** Optional Gemini API key stored locally in browser settings (`wardrobe_gemini_key`, never synced or exported) with automatic multi-model retry/fallback.
+- **Auto-deploy:** `.github/workflows/deploy-pwa.yml` publishes `pwa/` to GitHub Pages on push to `main`.
+
+## Running Locally (Java Backend)
 ```bash
 mvn spring-boot:run
 ```

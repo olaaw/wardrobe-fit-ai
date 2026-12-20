@@ -1,0 +1,27 @@
+{
+  "id": "./",
+  "name": "Wardrobe Fit — Twoja asystentka dopasowania",
+  "short_name": "Wardrobe Fit",
+  "description": "Osobista asystentka rozmiaru i fasonu — bez mierzenia się centymetrem.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#1A1715",
+  "theme_color": "#1A1715",
+  "lang": "pl",
+  "icons": [
+    {
+      "src": "icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

@@ -1,0 +1,855 @@
+<!DOCTYPE html>
+<html lang="pl" data-theme="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="theme-color" content="#1A1715">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="Wardrobe Fit">
+    <link rel="icon" type="image/png" href="./icons/icon-192.png">
+    <link rel="apple-touch-icon" href="./icons/icon-192.png">
+    <link rel="manifest" href="./manifest.webmanifest">
+    <title>Wardrobe Fit — Twoja asystentka rozmiaru i fasonu</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,600;0,700;1,600&family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+
+<nav class="topbar">
+    <div class="topbar-inner">
+        <a href="#" class="brand" onclick="switchView('STUDIO'); return false;">
+            <span class="brand-icon" aria-hidden="true">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M12 6a2 2 0 1 0-2-2c0 1.2 2 2 2 3.5V9l8.5 5.2A1.5 1.5 0 0 1 19.7 17H4.3a1.5 1.5 0 0 1-.8-2.8L12 9"/>
+                </svg>
+            </span>
+            Wardrobe Fit
+        </a>
+
+        <div class="nav-pills" role="tablist" aria-label="Widoki aplikacji">
+            <button type="button" id="navStudio" class="nav-pill active" onclick="switchView('STUDIO')">Doradca</button>
+            <button type="button" id="navWardrobe" class="nav-pill" onclick="switchView('WARDROBE')">Moja szafa (0)</button>
+            <button type="button" id="navHistory" class="nav-pill" onclick="switchView('HISTORY')">Profil i historia</button>
+        </div>
+
+        <div class="nav-actions">
+            <div class="gender-toggle" role="group" aria-label="Tryb rozmiarówki">
+                <button type="button" id="genderWomenBtn" class="gender-btn active" onclick="setGenderMode('WOMEN', true)">Damska</button>
+                <button type="button" id="genderMenBtn" class="gender-btn" onclick="setGenderMode('MEN', true)">Męska</button>
+            </div>
+            <button type="button" id="cloudSettingsBtn" class="icon-btn cloud-pill-btn" onclick="openSettingsModal()" title="Chmura Supabase, klucz AI i ustawienia" aria-label="Chmura i ustawienia">
+                <span id="cloudStatusDot" class="cloud-dot local"></span>
+                <span class="cloud-btn-text" id="cloudBtnText">☁️</span>
+            </button>
+            <button type="button" id="themeToggleBtn" class="icon-btn" onclick="toggleTheme()" title="Przełącz motyw">☀️</button>
+        </div>
+    </div>
+</nav>
+
+<div class="page-shell">
+
+    <!-- Concierge Greeting (visible on main Doradca view) -->
+    <header id="conciergeHero" class="concierge-hero">
+        <div class="concierge-intro">
+            <span class="assistant-badge">✦ Twoja asystentka dopasowania</span>
+            <h1>Pokaż mi, co wpadło Ci w oko</h1>
+            <p class="concierge-sub">Na podstawie ubrań z Twojej szafy dobiorę odpowiedni rozmiar i szczerze powiem, czy ten fason ma sens — bez mierzenia się centymetrem.</p>
+        </div>
+    </header>
+
+    <!-- DNA Twojej Szafy Strip (visible on main Studio view) -->
+    <section id="dnaStrip" class="dna-bar" aria-label="Twoja szafa odniesienia">
+        <div class="dna-left">
+            <div class="dna-title">
+                <span>Twoja szafa</span>
+                <span class="dna-subtitle" id="dnaSubtitle">Baza odniesienia:</span>
+            </div>
+            <div class="dna-chips" id="dnaChips"></div>
+        </div>
+        <div class="dna-actions">
+            <button type="button" id="seedDemoBtn" class="secondary">Załaduj przykład</button>
+            <button type="button" class="secondary" onclick="switchView('WARDROBE')">+ Dodaj ubranie</button>
+        </div>
+    </section>
+
+    <!-- VIEW 1: STUDIO ROZMIARU -->
+    <section id="viewStudio" class="studio-grid">
+        <!-- Left Column: Input -->
+        <div class="studio-card">
+            <span class="eyebrow">Krok 1 · Co chcesz przymierzyć?</span>
+            <h2 class="panel-heading">Pokaż ubranie ze sklepu</h2>
+            <p class="studio-sub">Wrzuć zrzut ekranu, wklej opis ze sklepu albo porównaj dwie opcje — sprawdzę rozmiarówkę marki i materiał.</p>
+
+            <div class="mode-tabs">
+                <button type="button" id="tabVision" class="tab-btn active">Zrzut ekranu</button>
+                <button type="button" id="tabAi" class="tab-btn">Wklej opis</button>
+                <button type="button" id="tabManual" class="tab-btn">Wpisz ręcznie</button>
+                <button type="button" id="tabCompare" class="tab-btn">Porównaj A vs B</button>
+            </div>
+
+            <form id="recommendForm">
+                <div id="visionFields">
+                    <div class="vision-drop" id="targetVisionDrop">
+                        <div class="drop-icon">
+                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                                <polyline points="17 8 12 3 7 8"/>
+                                <line x1="12" y1="3" x2="12" y2="15"/>
+                            </svg>
+                        </div>
+                        <p><strong>Upuść zrzut ekranu, zdjęcie metki lub wklej (Ctrl+V)</strong></p>
+                        <div class="hint-sub">AI samo rozpozna ubranie, fason i kolor — zdjęcie kompresujemy lokalnie, żeby działało błyskawicznie.</div>
+                        <input type="file" id="targetPhotoInput" accept="image/*" class="hidden">
+                        <button type="button" class="secondary" onclick="document.getElementById('targetPhotoInput').click()">Wybierz zdjęcie lub zrzut</button>
+                        <img id="targetPhotoThumb" class="vision-thumb hidden" alt="Podgląd produktu">
+                        <div id="targetVisionStatus" class="vision-preview hidden"></div>
+                    </div>
+
+                    <div class="row" style="margin-top: 10px;">
+                        <div>
+                            <label>Sklep / marka (opcjonalnie)</label>
+                            <input type="text" id="targetPhotoBrand" list="brandSuggestionsList" placeholder="np. Zara, Mango, COS">
+                        </div>
+                        <div>
+                            <label>Kolor (opcjonalnie)</label>
+                            <input type="text" id="targetPhotoColor" list="colorSuggestionsList" placeholder="np. beżowy, granatowy">
+                        </div>
+                    </div>
+                    <input type="hidden" id="targetPhotoHint">
+
+                    <details id="targetVisionDetails" class="details-expander">
+                        <summary>Dopasuj szczegóły (kategoria, fason, materiał)</summary>
+                        <div class="details-expander-body">
+                            <div class="row">
+                                <div>
+                                    <label>Kategoria</label>
+                                    <select id="vCategory">
+                                        <option value="DRESS">Sukienka</option>
+                                        <option value="TOP">T-shirt / Top</option>
+                                        <option value="BLOUSE">Bluzka</option>
+                                        <option value="SHIRT">Koszula</option>
+                                        <option value="BLAZER">Marynarka</option>
+                                        <option value="TROUSERS">Spodnie</option>
+                                        <option value="SKIRT">Spódnica</option>
+                                        <option value="COAT">Płaszcz</option>
+                                    </select>
+                                </div>
+                                <div>
+                                    <label>Fason</label>
+                                    <select id="vSilhouette">
+                                        <option value="STRAIGHT" selected>Prosty / klasyczny</option>
+                                        <option value="FITTED_PENCIL">Dopasowany / ołówkowy</option>
+                                        <option value="FLARED_A_LINE">Rozkloszowany / trapezowy</option>
+                                        <option value="WRAP">Kopertowy / wiązany</option>
+                                        <option value="OVERSIZE">Oversize / luźny</option>
+                                    </select>
+                                </div>
+                            </div>
+                            <div class="row">
+                                <div>
+                                    <label>Krój</label>
+                                    <select id="vCut">
+                                        <option value="SLIM">Dopasowany</option>
+                                        <option value="REGULAR" selected>Standardowy</option>
+                                        <option value="OVERSIZE">Luźny</option>
+                                    </select>
+                                </div>
+                                <div>
+                                    <label>Elastyczność</label>
+                                    <select id="vStretch">
+                                        <option value="NONE">Brak elastanu (sztywny)</option>
+                                        <option value="LOW" selected>Niska (1–4% elastanu)</option>
+                                        <option value="HIGH">Wysoka (dzianina / stretch)</option>
+                                    </select>
+                                </div>
+                            </div>
+                        </div>
+                    </details>
+                </div>
+
+                <div id="aiFields" class="hidden">
+                    <label>Opis produktu ze sklepu</label>
+                    <textarea id="rawDescription" rows="4" placeholder="np. Mohito sukienka rozkloszowana, 98% bawełna, 2% elastan, modelka ma 176 cm i nosi S"></textarea>
+                </div>
+
+                <div id="compareFields" class="hidden">
+                    <div class="compare-inputs-grid">
+                        <!-- Slot A -->
+                        <div class="compare-slot-card" id="compareSlotA">
+                            <div class="compare-slot-header">
+                                <span class="compare-slot-badge">Opcja A</span>
+                                <span id="compareModeTagA" class="muted" style="font-size:0.76rem;">Zdjęcie lub opis</span>
+                            </div>
+                            <div class="compare-drop-mini" id="compareDropA">
+                                <input type="file" id="comparePhotoA" accept="image/*" class="hidden">
+                                <img id="compareThumbA" class="compare-thumb hidden" alt="Podgląd Opcji A">
+                                <button type="button" class="secondary" onclick="document.getElementById('comparePhotoA').click()">+ Dodaj zdjęcie / zrzut A</button>
+                                <div id="compareStatusA" class="vision-preview hidden"></div>
+                            </div>
+                            <div class="row" style="margin-top:8px;">
+                                <div>
+                                    <label>Sklep / marka</label>
+                                    <input type="text" id="compareBrandA" list="brandSuggestionsList" placeholder="np. Zara">
+                                </div>
+                                <div>
+                                    <label>Kolor</label>
+                                    <input type="text" id="compareColorA" list="colorSuggestionsList" placeholder="np. beżowy">
+                                </div>
+                            </div>
+                            <details id="compareDetailsA" class="details-expander">
+                                <summary>Opis i szczegóły (opcjonalnie)</summary>
+                                <div class="details-expander-body">
+                                    <div class="row">
+                                        <div>
+                                            <label>Kategoria</label>
+                                            <select id="compareCategoryA">
+                                                <option value="">Auto (z AI/opisu)</option>
+                                                <option value="DRESS">Sukienka</option>
+                                                <option value="TOP">Bluzka / Top</option>
+                                                <option value="BLOUSE">Bluzka</option>
+                                                <option value="SHIRT">Koszula</option>
+                                                <option value="BLAZER">Marynarka</option>
+                                                <option value="TROUSERS">Spodnie</option>
+                                                <option value="SKIRT">Spódnica</option>
+                                                <option value="COAT">Płaszcz</option>
+                                            </select>
+                                        </div>
+                                        <div>
+                                            <label>Fason</label>
+                                            <select id="compareSilhouetteA">
+                                                <option value="STRAIGHT" selected>Prosty / klasyczny</option>
+                                                <option value="FITTED_PENCIL">Dopasowany / ołówkowy</option>
+                                                <option value="FLARED_A_LINE">Rozkloszowany / linia A</option>
+                                                <option value="WRAP">Kopertowy / wiązany</option>
+                                                <option value="OVERSIZE">Luźny / oversize</option>
+                                            </select>
+                                        </div>
+                                    </div>
+                                    <div class="row">
+                                        <div>
+                                            <label>Krój</label>
+                                            <select id="compareCutA">
+                                                <option value="SLIM">Dopasowany</option>
+                                                <option value="REGULAR" selected>Standardowy</option>
+                                                <option value="OVERSIZE">Luźny</option>
+                                            </select>
+                                        </div>
+                                        <div>
+                                            <label>Materiał</label>
+                                            <select id="compareStretchA">
+                                                <option value="NONE">Sztywny (bez elastanu)</option>
+                                                <option value="LOW" selected>Lekki stretch</option>
+                                                <option value="HIGH">Elastyczny / dzianina</option>
+                                            </select>
+                                        </div>
+                                    </div>
+                                    <label>Dodatkowy opis ze sklepu (opcjonalnie)</label>
+                                    <textarea id="compareDescA" rows="2" placeholder="np. marynarka slim fit, 100% len"></textarea>
+                                </div>
+                            </details>
+                        </div>
+
+                        <!-- Slot B -->
+                        <div class="compare-slot-card" id="compareSlotB">
+                            <div class="compare-slot-header">
+                                <span class="compare-slot-badge">Opcja B</span>
+                                <span id="compareModeTagB" class="muted" style="font-size:0.76rem;">Zdjęcie lub opis</span>
+                            </div>
+                            <div class="compare-drop-mini" id="compareDropB">
+                                <input type="file" id="comparePhotoB" accept="image/*" class="hidden">
+                                <img id="compareThumbB" class="compare-thumb hidden" alt="Podgląd Opcji B">
+                                <button type="button" class="secondary" onclick="document.getElementById('comparePhotoB').click()">+ Dodaj zdjęcie / zrzut B</button>
+                                <div id="compareStatusB" class="vision-preview hidden"></div>
+                            </div>
+                            <div class="row" style="margin-top:8px;">
+                                <div>
+                                    <label>Sklep / marka</label>
+                                    <input type="text" id="compareBrandB" list="brandSuggestionsList" placeholder="np. Mango">
+                                </div>
+                                <div>
+                                    <label>Kolor</label>
+                                    <input type="text" id="compareColorB" list="colorSuggestionsList" placeholder="np. granatowy">
+                                </div>
+                            </div>
+                            <details id="compareDetailsB" class="details-expander">
+                                <summary>Opis i szczegóły (opcjonalnie)</summary>
+                                <div class="details-expander-body">
+                                    <div class="row">
+                                        <div>
+                                            <label>Kategoria</label>
+                                            <select id="compareCategoryB">
+                                                <option value="">Auto (z AI/opisu)</option>
+                                                <option value="DRESS">Sukienka</option>
+                                                <option value="TOP">Bluzka / Top</option>
+                                                <option value="BLOUSE">Bluzka</option>
+                                                <option value="SHIRT">Koszula</option>
+                                                <option value="BLAZER">Marynarka</option>
+                                                <option value="TROUSERS">Spodnie</option>
+                                                <option value="SKIRT">Spódnica</option>
+                                                <option value="COAT">Płaszcz</option>
+                                            </select>
+                                        </div>
+                                        <div>
+                                            <label>Fason</label>
+                                            <select id="compareSilhouetteB">
+                                                <option value="STRAIGHT" selected>Prosty / klasyczny</option>
+                                                <option value="FITTED_PENCIL">Dopasowany / ołówkowy</option>
+                                                <option value="FLARED_A_LINE">Rozkloszowany / linia A</option>
+                                                <option value="WRAP">Kopertowy / wiązany</option>
+                                                <option value="OVERSIZE">Luźny / oversize</option>
+                                            </select>
+                                        </div>
+                                    </div>
+                                    <div class="row">
+                                        <div>
+                                            <label>Krój</label>
+                                            <select id="compareCutB">
+                                                <option value="SLIM">Dopasowany</option>
+                                                <option value="REGULAR" selected>Standardowy</option>
+                                                <option value="OVERSIZE">Luźny</option>
+                                            </select>
+                                        </div>
+                                        <div>
+                                            <label>Materiał</label>
+                                            <select id="compareStretchB">
+                                                <option value="NONE">Sztywny (bez elastanu)</option>
+                                                <option value="LOW" selected>Lekki stretch</option>
+                                                <option value="HIGH">Elastyczny / dzianina</option>
+                                            </select>
+                                        </div>
+                                    </div>
+                                    <label>Dodatkowy opis ze sklepu (opcjonalnie)</label>
+                                    <textarea id="compareDescB" rows="2" placeholder="np. marynarka regular, 97% bawełna, 3% elastan"></textarea>
+                                </div>
+                            </details>
+                        </div>
+                    </div>
+                </div>
+
+                <datalist id="brandSuggestionsList"></datalist>
+                <datalist id="colorSuggestionsList">
+                    <option value="beżowy">
+                    <option value="karmelowy">
+                    <option value="czekoladowy brąz">
+                    <option value="oliwkowy">
+                    <option value="ecru">
+                    <option value="czarny">
+                    <option value="biały">
+                    <option value="granatowy">
+                    <option value="szary">
+                    <option value="bordo">
+                    <option value="pudrowy róż">
+                    <option value="butelkowa zieleń">
+                    <option value="błękitny">
+                </datalist>
+
+                <div id="manualFields" class="hidden">
+                    <div class="row">
+                        <div>
+                            <label>Marka sklepu</label>
+                            <select id="tBrandSelect">
+                                <option value="__CUSTOM__">+ Dodaj swoją markę...</option>
+                            </select>
+                            <input id="tBrandCustom" class="hidden" placeholder="Wpisz nazwę marki" style="margin-top: 8px;">
+                        </div>
+                        <div>
+                            <label>Nazwa produktu (opcjonalnie)</label>
+                            <input id="tName" placeholder="np. Marynarka wełniana">
+                        </div>
+                    </div>
+                    <div class="row">
+                        <div>
+                            <label>Kategoria</label>
+                            <select id="tCategory">
+                                <option value="DRESS">Sukienka</option>
+                                <option value="TOP">T-shirt / Top</option>
+                                <option value="BLOUSE">Bluzka</option>
+                                <option value="SHIRT">Koszula</option>
+                                <option value="BLAZER">Marynarka</option>
+                                <option value="TROUSERS">Spodnie</option>
+                                <option value="SKIRT">Spódnica</option>
+                                <option value="COAT">Płaszcz</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label>Fason</label>
+                            <select id="tSilhouette">
+                                <option value="FITTED_PENCIL">Ołówkowy / dopasowany</option>
+                                <option value="FLARED_A_LINE">Rozkloszowany / trapezowy</option>
+                                <option value="WRAP">Kopertowy / wiązany</option>
+                                <option value="STRAIGHT" selected>Prosty</option>
+                                <option value="OVERSIZE">Oversize / luźny</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="row">
+                        <div>
+                            <label>Krój</label>
+                            <select id="tCut">
+                                <option value="SLIM">Dopasowany</option>
+                                <option value="REGULAR" selected>Standardowy</option>
+                                <option value="OVERSIZE">Luźny</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label>Elastyczność materiału</label>
+                            <select id="tStretch">
+                                <option value="NONE">Brak elastanu (sztywny)</option>
+                                <option value="LOW" selected>Niska (1–4% elastanu)</option>
+                                <option value="HIGH">Wysoka (dzianina / stretch)</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="row">
+                        <div>
+                            <label>Kolor (opcjonalnie)</label>
+                            <input id="tColor" list="colorSuggestionsList" placeholder="np. karmelowy, granatowy">
+                        </div>
+                        <div>
+                            <label>Wzrost modelki w cm (opcjonalnie)</label>
+                            <input id="tModelHeight" type="number" min="145" max="200" placeholder="np. 176">
+                        </div>
+                    </div>
+                </div>
+
+                <div class="quick-try">
+                    <span class="quick-try-label">Nie masz zdjęcia pod ręką? Wypróbuj 1 kliknięciem:</span>
+                    <div class="chip-row" id="quickExampleChips"></div>
+                </div>
+
+                <label>Jak lubisz nosić ubrania?</label>
+                <select id="preference">
+                    <option value="FITTED">Bardziej dopasowane</option>
+                    <option value="REGULAR" selected>Standardowo</option>
+                    <option value="RELAXED">Luźniejsze</option>
+                </select>
+
+                <button type="submit" id="recommendSubmitBtn" class="primary-btn">Sprawdź, czy będzie pasować →</button>
+            </form>
+            <div id="recommendError" class="error"></div>
+        </div>
+
+        <!-- Right Column: Stylist Consultation Card -->
+        <div class="verdict-card" id="recommendResult">
+            <div class="verdict-empty">
+                <span class="stylist-note-tag">✦ Notatka doradczyni</span>
+                <h3>Czekam na pierwszą rzecz do sprawdzenia</h3>
+                <p>Pokaż mi produkt po lewej, a przygotuję dla Ciebie krótką konsultację — jak z osobistą stylistką przed kliknięciem „Kup”.</p>
+                <ul class="concierge-steps">
+                    <li><span class="concierge-step-num">1</span><span>Przeliczę rozmiarówkę marki na podstawie ubrań z Twojej szafy.</span></li>
+                    <li><span class="concierge-step-num">2</span><span>Sprawdzę materiał, krój i potencjalne ryzyko zwrotu.</span></li>
+                    <li><span class="concierge-step-num">3</span><span>Powiem wprost: brać jeden rozmiar, przymierzyć dwa czy lepiej odpuścić.</span></li>
+                </ul>
+                <button type="button" class="mirror-btn-primary" onclick="runQuickExample(0)">Zobacz przykładową konsultację →</button>
+            </div>
+        </div>
+    </section>
+
+    <!-- VIEW 2: MOJA SZAFA -->
+    <section id="viewWardrobe" class="view-grid hidden">
+        <div class="card">
+            <h2>Dodaj ubranie ze swojej szafy</h2>
+            <p class="muted">Dodaj 2–3 rzeczy, które już masz (lub które odesłałaś) — na ich podstawie przeliczymy rozmiary w innych sklepach.</p>
+
+            <div class="mode-tabs" style="margin: 14px 0;">
+                <button type="button" id="wTabManual" class="tab-btn active" onclick="setWardrobeInputTab('MANUAL')">Ręcznie</button>
+                <button type="button" id="wTabScan" class="tab-btn" onclick="setWardrobeInputTab('SCAN')">Ze zdjęcia metki</button>
+                <button type="button" id="wTabImport" class="tab-btn" onclick="setWardrobeInputTab('IMPORT')">Z opisu / maila</button>
+            </div>
+
+            <div class="vision-drop hidden" id="wardrobeVisionDrop">
+                <p><strong>Skaner metki AI Vision</strong> — przeciągnij lub wybierz zdjęcie metki</p>
+                <input type="file" id="wardrobePhotoInput" accept="image/*" class="hidden">
+                <input type="text" id="wardrobePhotoHint" placeholder="Opcjonalna podpowiedź, np. Zara sukienka M" style="margin-bottom: 10px;">
+                <button type="button" class="secondary" onclick="document.getElementById('wardrobePhotoInput').click()">Wybierz zdjęcie metki</button>
+                <img id="wardrobePhotoThumb" class="vision-thumb hidden" alt="Podgląd metki">
+                <div id="wardrobeVisionStatus" class="vision-preview hidden"></div>
+            </div>
+
+            <div id="wardrobeImportBox" class="vision-drop hidden" style="text-align: left;">
+                <p style="margin-bottom: 6px;"><strong>Szybki import z maila / zamówienia</strong> — każda pozycja w nowej linii:</p>
+                <textarea id="wardrobeImportText" rows="3" placeholder="np. Zara marynarka M&#10;H&M jeansy 38&#10;Mohito sukienka S (odesłane, za ciasne)"></textarea>
+                <button type="button" class="primary-btn" style="margin-top: 10px;" onclick="importWardrobeOrder()">Importuj do szafy</button>
+                <div id="wardrobeImportStatus" class="vision-preview hidden"></div>
+            </div>
+
+            <form id="wardrobeForm">
+                <div class="row">
+                    <div>
+                        <label>1. Marka</label>
+                        <select id="wBrandSelect" required>
+                            <option value="" disabled selected>Wybierz markę...</option>
+                            <option value="__CUSTOM__">+ Inna marka (wpisz ręcznie)</option>
+                        </select>
+                        <input id="wBrandCustom" class="hidden" placeholder="Wpisz nazwę marki" style="margin-top: 8px;">
+                        <div id="wBrandBadge" class="brand-hint"></div>
+                    </div>
+                    <div>
+                        <label>2. Rodzaj ubrania</label>
+                        <select id="wCategory">
+                            <option value="DRESS">Sukienka</option>
+                            <option value="TOP">T-shirt / Top</option>
+                            <option value="BLOUSE">Bluzka</option>
+                            <option value="SHIRT">Koszula</option>
+                            <option value="BLAZER">Marynarka</option>
+                            <option value="TROUSERS">Spodnie</option>
+                            <option value="SKIRT">Spódnica</option>
+                            <option value="COAT">Płaszcz</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div id="wDetailsRow" class="row" style="margin-top: 4px;">
+                    <div id="wTrouserFitGroup" class="hidden">
+                        <label>Krój spodni</label>
+                        <select id="wTrouserFit">
+                            <option value="STRAIGHT">Proste (Straight / Regular)</option>
+                            <option value="SKINNY">Skinny / Rurki</option>
+                            <option value="SLIM">Slim / Tapered</option>
+                            <option value="MOM_CARROT">Mom fit / Carrot</option>
+                            <option value="WIDE_LEG">Wide-leg / Relaxed</option>
+                            <option value="CHINO_TAILORED">Chino / Garniturowe</option>
+                        </select>
+                    </div>
+                    <div id="wSilhouetteGroup">
+                        <label>Fason / krój</label>
+                        <select id="wSilhouette">
+                            <option value="STRAIGHT">Klasyczny / prosty</option>
+                            <option value="FITTED_PENCIL">Dopasowany / ołówkowy</option>
+                            <option value="FLARED_A_LINE">Rozkloszowany / linia A</option>
+                            <option value="WRAP">Kopertowy / wiązany</option>
+                            <option value="OVERSIZE">Luźny / oversize</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label>Materiał</label>
+                        <select id="wFabricType">
+                            <option value="">Nie wiem (pomiń)</option>
+                            <option value="POLYESTER_BLEND">Mieszanka z elastanem (lekki stretch)</option>
+                            <option value="COTTON_RIGID">Bawełna / koszulowa (sztywna)</option>
+                            <option value="LINEN">Len (sztywny, bez elastanu)</option>
+                            <option value="DENIM_RIGID">Jeans / denim sztywny (100% bawełna)</option>
+                            <option value="DENIM_STRETCH">Jeans / denim ze stretchem</option>
+                            <option value="VISCOSE_FLOWY">Wiskoza / satyna / lejąca</option>
+                            <option value="WOOL_STRUCTURED">Wełna / garniturowa / płaszczowa</option>
+                            <option value="KNIT_ELASTIC">Dzianina / jersey / prążek (elastyczna)</option>
+                            <option value="LEATHER_FAUX">Skóra / eko-skóra</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div id="wLengthGroup">
+                    <label>Długość</label>
+                    <select id="wLength">
+                        <option value="REGULAR">Standardowa / Midi</option>
+                        <option value="SHORT">Krótka / Mini / 7/8</option>
+                        <option value="LONG">Długa / Maxi / Tall</option>
+                    </select>
+                </div>
+
+                <label>3. Rozmiar z metki</label>
+                <input type="hidden" id="wSize" value="M">
+                <div class="size-pills" id="wSizePills">
+                    <button type="button" class="size-pill" data-size="XS">XS (34)</button>
+                    <button type="button" class="size-pill" data-size="S">S (36)</button>
+                    <button type="button" class="size-pill active" data-size="M">M (38)</button>
+                    <button type="button" class="size-pill" data-size="L">L (40)</button>
+                    <button type="button" class="size-pill" data-size="XL">XL (42)</button>
+                    <button type="button" class="size-pill" data-size="XXL">XXL (44)</button>
+                </div>
+
+                <label>4. Jak na Tobie leży?</label>
+                <input type="hidden" id="wFeedback" value="PERFECT">
+                <div class="feedback-pills" id="wFeedbackPills">
+                    <button type="button" class="feedback-pill active" data-feedback="PERFECT">Idealne</button>
+                    <button type="button" class="feedback-pill" data-feedback="SLIGHTLY_TIGHT">Lekko ciasne</button>
+                    <button type="button" class="feedback-pill" data-feedback="TOO_TIGHT">Za ciasne (zwrot)</button>
+                    <button type="button" class="feedback-pill" data-feedback="SLIGHTLY_LOOSE">Lekko luźne</button>
+                    <button type="button" class="feedback-pill" data-feedback="TOO_LOOSE">Za luźne (zwrot)</button>
+                </div>
+
+                <div id="wFitAreaWrapper" class="hidden">
+                    <label>Gdzie ubranie najbardziej przylega lub ma luz? (opcjonalnie)</label>
+                    <select id="wFitArea">
+                        <option value="GENERAL" selected>Równomiernie na całej sylwetce</option>
+                        <option value="BUST" id="wFitAreaBustOption">W biuście</option>
+                        <option value="SHOULDERS">W ramionach / barkach</option>
+                        <option value="WAIST">W talii</option>
+                        <option value="HIPS">W biodrach</option>
+                        <option value="LENGTH">Na długość</option>
+                    </select>
+                    <label class="checkbox-inline">
+                        <input type="checkbox" id="wReturnedDueToFit">
+                        Odesłane / zwrot z powodu rozmiaru
+                    </label>
+                </div>
+
+                <button type="submit" class="primary-btn">Dodaj do szafy</button>
+                <div id="wardrobeAddedToast" class="saved-toast hidden"></div>
+            </form>
+        </div>
+
+        <div class="card">
+            <h2>Zapisane ubrania</h2>
+            <p class="muted">Tutaj widzisz swoją bazę i automatyczne przeliczniki dla innych marek.</p>
+            <div id="wardrobeCoverage" class="wardrobe-coverage"></div>
+            <div id="wardrobeList" class="list"></div>
+
+            <div id="wProfileCard" style="margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--border);">
+                <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; margin-bottom:8px;">
+                    <strong style="font-size:0.9rem;">Twój profil sylwetki i wymiary</strong>
+                    <button type="button" class="secondary" onclick="switchView('HISTORY')">Edytuj wymiary i profil →</button>
+                </div>
+                <div id="wardrobeProfileSummary" class="profile-summary-pill">
+                    Uzupełnij profil, aby zwiększyć trafność
+                </div>
+            </div>
+
+            <button type="button" id="goToStudioBtn" class="primary-btn hidden" style="margin-top: 14px;" onclick="switchView('STUDIO')">Sprawdź rozmiar nowego ubrania →</button>
+        </div>
+    </section>
+
+    <!-- VIEW 3: HISTORIA I PROFIL -->
+    <section id="viewHistory" class="view-grid hidden">
+        <div class="card">
+            <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; margin-bottom:6px;">
+                <h2 style="margin:0;">Twój profil sylwetki i wymiary</h2>
+                <span id="pProfileSaved" class="muted" style="font-size:0.8rem;">Zapisuje się automatycznie</span>
+            </div>
+            <p class="muted">Wszystkie pola są opcjonalne. Jeśli znasz swoje wymiary lub tonację urody, wpisz je tutaj — doradczyni jeszcze dokładniej dobierze rozmiar, fason i kolor.</p>
+
+            <div class="row">
+                <div>
+                    <label>Wzrost (cm)</label>
+                    <input id="pHeight" type="number" min="130" max="220" placeholder="np. 164">
+                </div>
+                <div>
+                    <label>Typ sylwetki</label>
+                    <select id="pBodyType">
+                        <option value="UNKNOWN">Nie znam (z szafy / wymiarów)</option>
+                        <option value="HOURGLASS">Klepsydra</option>
+                        <option value="PEAR">Gruszka</option>
+                        <option value="APPLE">Jabłko</option>
+                        <option value="INVERTED_TRIANGLE">Szersze ramiona / biust</option>
+                        <option value="RECTANGLE">Prosta / atletyczna</option>
+                    </select>
+                </div>
+            </div>
+
+            <div id="pBraCard" class="row" style="margin-top: 8px; align-items:end;">
+                <div>
+                    <label>Obwód pod biustem</label>
+                    <select id="pBraBand">
+                        <option value="">Nie podaję</option>
+                        <option value="60">60</option>
+                        <option value="65">65</option>
+                        <option value="70">70</option>
+                        <option value="75">75</option>
+                        <option value="80">80</option>
+                        <option value="85">85</option>
+                        <option value="90">90</option>
+                        <option value="95">95</option>
+                        <option value="100">100</option>
+                        <option value="105">105</option>
+                    </select>
+                </div>
+                <div>
+                    <label>Miseczka</label>
+                    <select id="pBraCup">
+                        <option value="">Nie podaję</option>
+                        <option value="A">A</option>
+                        <option value="B">B</option>
+                        <option value="C">C</option>
+                        <option value="D">D</option>
+                        <option value="E">E</option>
+                        <option value="F">F</option>
+                        <option value="G">G</option>
+                        <option value="H">H</option>
+                        <option value="I">I</option>
+                        <option value="J">J</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="profile-sub-section">
+                <div class="profile-sub-title">Wymiary w cm <span class="muted">(opcjonalnie — jeśli je znasz)</span></div>
+                <div class="row-3">
+                    <div>
+                        <label id="pBustLabel">Biust (cm)</label>
+                        <input id="pBust" type="number" min="60" max="170" placeholder="np. 92">
+                    </div>
+                    <div>
+                        <label>Talia (cm)</label>
+                        <input id="pWaist" type="number" min="45" max="160" placeholder="np. 70">
+                    </div>
+                    <div>
+                        <label>Biodra (cm)</label>
+                        <input id="pHips" type="number" min="65" max="180" placeholder="np. 98">
+                    </div>
+                </div>
+            </div>
+
+            <div class="profile-sub-section">
+                <div class="profile-sub-title">Kolorystyka i typ urody <span class="muted">(do oceny kolorów w A vs B i na zdjęciach)</span></div>
+                <div class="row">
+                    <div>
+                        <label>Tonacja</label>
+                        <select id="pColorUndertone">
+                            <option value="UNKNOWN">Nie wiem</option>
+                            <option value="WARM">Ciepła (złoto, beże, oliwka)</option>
+                            <option value="COOL">Chłodna (srebro, granat, bordo)</option>
+                            <option value="NEUTRAL">Neutralna (większość tonów)</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label>Typ urody (opcjonalnie)</label>
+                        <select id="pColorSeason">
+                            <option value="UNKNOWN">Nie znam</option>
+                            <option value="SPRING">Wiosna (ciepła, jasna)</option>
+                            <option value="SUMMER">Lato (chłodna, delikatna)</option>
+                            <option value="AUTUMN">Jesień (ciepła, głęboka)</option>
+                            <option value="WINTER">Zima (chłodna, kontrastowa)</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+
+            <button type="button" class="secondary" style="margin-top: 12px; width: 100%;" onclick="saveProfile()">Zapisz profil</button>
+
+            <div style="margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--border); display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap;">
+                <span class="muted" id="profileCloudSummary" style="font-size:0.84rem;">Zaloguj się w chmurze, aby mieć tę samą szafę na telefonie i komputerze.</span>
+                <button type="button" class="secondary" onclick="openSettingsModal()">☁️ Chmura i AI</button>
+            </div>
+
+            <div class="best-cuts-box">
+                <h3>Jakich ubrań warto szukać w sklepie?</h3>
+                <ul id="bestCutsList"></ul>
+            </div>
+        </div>
+
+        <div class="card">
+            <h2>Historia rekomendacji</h2>
+            <p class="muted">Oznacz, jak leżał zakup — aplikacja uczy się na Twoich zwrotach i trafieniach.</p>
+            <div id="historyList" class="list"></div>
+        </div>
+    </section>
+
+    <footer class="site-footer">
+        <span>Wardrobe Fit · Osobista asystentka dopasowania (PWA)</span>
+        <div class="footer-links">
+            <button type="button" class="footer-link" onclick="openSettingsModal()">Chmura, AI i kopia zapasowa</button>
+            <button type="button" id="clearSessionBtn" class="footer-link" title="Wyczyść zapisane dane">Wyczyść zapisane dane</button>
+        </div>
+    </footer>
+</div>
+
+<!-- Cloud & Settings Modal -->
+<div id="settingsModal" class="modal-backdrop hidden" onclick="if (event.target === this) closeSettingsModal()">
+    <div class="modal-card settings-modal-card" role="dialog" aria-modal="true" aria-labelledby="settingsModalTitle">
+        <div class="card-header-row">
+            <h2 id="settingsModalTitle">☁️ Chmura, AI i kopia zapasowa</h2>
+            <button type="button" class="secondary" onclick="closeSettingsModal()">Zamknij</button>
+        </div>
+
+        <!-- Section 1: Supabase Cloud Sync -->
+        <div class="settings-section">
+            <div class="settings-section-head">
+                <strong>Synchronizacja w chmurze (Supabase)</strong>
+                <span id="cloudModalStatusBadge" class="cloud-badge local">Tylko lokalnie</span>
+            </div>
+            <p class="muted" style="font-size:0.84rem; margin-bottom:12px;">
+                Zaloguj się raz na telefonie i komputerze — Twoja szafa, profil i historia będą się synchronizować automatycznie na żywo, a aplikacja uruchomi się natychmiast.
+            </p>
+
+            <div id="cloudLoggedOutBox">
+                <form id="cloudAuthForm" class="cloud-auth-form">
+                    <div class="row">
+                        <div>
+                            <label for="cloudEmail">Adres e-mail</label>
+                            <input type="email" id="cloudEmail" autocomplete="email" placeholder="twoj@email.pl" required>
+                        </div>
+                        <div>
+                            <label for="cloudPassword">Hasło</label>
+                            <input type="password" id="cloudPassword" autocomplete="current-password" placeholder="min. 6 znaków" minlength="6" required>
+                        </div>
+                    </div>
+                    <div class="cloud-auth-actions">
+                        <button type="submit" id="cloudSignInBtn" class="primary-btn" style="margin-top:0;">Zaloguj się</button>
+                        <button type="button" id="cloudSignUpBtn" class="secondary">Utwórz nowe konto</button>
+                    </div>
+                </form>
+                <div id="cloudAuthMsg" class="muted" style="margin-top:8px; font-size:0.84rem;"></div>
+            </div>
+
+            <div id="cloudLoggedInBox" class="hidden">
+                <div class="cloud-user-box">
+                    <div>
+                        <div style="font-weight:600;" id="cloudUserEmail"></div>
+                        <div class="muted" style="font-size:0.8rem;" id="cloudLastSyncText">Zsynchronizowano</div>
+                    </div>
+                    <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                        <button type="button" class="secondary" onclick="forceCloudSync()">🔄 Synchronizuj</button>
+                        <button type="button" class="danger-btn" onclick="handleCloudSignOut()">Wyloguj</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Section 2: Gemini AI Key -->
+        <div class="settings-section">
+            <div class="settings-section-head">
+                <strong>✨ Analiza zdjęć i opisów (Gemini AI)</strong>
+                <span id="aiKeyStatusBadge" class="cloud-badge local">Brak klucza</span>
+            </div>
+            <p class="muted" style="font-size:0.84rem; margin-bottom:10px;">
+                Klucz zapisywany jest wyłącznie w pamięci tego urządzenia (nigdy nie trafia do chmury ani kopii JSON). Możesz użyć tego samego klucza Google AI Studio co w Spiżarni.
+            </p>
+            <div class="row">
+                <div>
+                    <label for="geminiApiKeyInput">Klucz Gemini API</label>
+                    <input type="password" id="geminiApiKeyInput" autocomplete="off" placeholder="AIzaSy...">
+                </div>
+                <div>
+                    <label for="geminiModelSelect">Preferowany model (z automatycznym fallbackiem)</label>
+                    <select id="geminiModelSelect">
+                        <option value="gemini-2.5-flash">gemini-2.5-flash (zalecany)</option>
+                        <option value="gemini-2.5-flash-lite">gemini-2.5-flash-lite (najszybszy)</option>
+                        <option value="gemini-2.0-flash">gemini-2.0-flash</option>
+                        <option value="gemini-flash-latest">gemini-flash-latest</option>
+                    </select>
+                </div>
+            </div>
+            <div style="display:flex; gap:8px; margin-top:10px; flex-wrap:wrap; align-items:center;">
+                <button type="button" class="secondary" onclick="saveAiSettings()">Zapisz ustawienia AI</button>
+                <button type="button" class="danger-btn" onclick="clearAiKey()">Usuń klucz</button>
+                <span id="aiSettingsToast" class="muted" style="font-size:0.82rem;"></span>
+            </div>
+        </div>
+
+        <!-- Section 3: Backup JSON -->
+        <div class="settings-section" style="border-bottom:none; padding-bottom:0; margin-bottom:0;">
+            <div class="settings-section-head">
+                <strong>Kopia zapasowa (JSON)</strong>
+            </div>
+            <p class="muted" style="font-size:0.84rem; margin-bottom:10px;">
+                Wyeksportuj swoją szafę, profil i historię do pliku (bez klucza Gemini API) lub wczytaj kopię zapasową.
+            </p>
+            <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                <button type="button" class="secondary" onclick="exportBackupJson()">⬇️ Eksportuj JSON</button>
+                <button type="button" class="secondary" onclick="document.getElementById('importBackupInput').click()">⬆️ Importuj JSON</button>
+                <input type="file" id="importBackupInput" accept="application/json,.json" class="hidden">
+            </div>
+            <div id="backupStatusMsg" class="muted" style="margin-top:8px; font-size:0.82rem;"></div>
+        </div>
+    </div>
+</div>
+
+<script src="./engine.js"></script>
+<script src="./cloud.js"></script>
+<script src="./ai.js"></script>
+<script src="./app.js"></script>
+</body>
+</html>

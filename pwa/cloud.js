@@ -1,0 +1,331 @@
+(() => {
+  'use strict';
+
+  const SUPABASE_URL = 'https://hrnegzivbzauotbgvxaj.supabase.co';
+  const SUPABASE_KEY = 'sb_publishable_XmGlmCnXmgRu4XjlgCeJ-A_WcE19OlV';
+  const SUPABASE_SDK_URL = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js';
+  const TABLE_NAME = 'wardrobe_state';
+
+  let client = null;
+  let sdkLoadPromise = null;
+
+  function ensureSupabaseSdk() {
+    if (typeof window.supabase !== 'undefined' && typeof window.supabase.createClient === 'function') {
+      return Promise.resolve(true);
+    }
+    if (!navigator.onLine) {
+      return Promise.resolve(false);
+    }
+    if (sdkLoadPromise) return sdkLoadPromise;
+    sdkLoadPromise = new Promise((resolve) => {
+      const script = document.createElement('script');
+      script.src = SUPABASE_SDK_URL;
+      script.async = true;
+      const timer = setTimeout(() => resolve(false), 8000);
+      script.onload = () => {
+        clearTimeout(timer);
+        resolve(typeof window.supabase !== 'undefined');
+      };
+      script.onerror = () => {
+        clearTimeout(timer);
+        sdkLoadPromise = null;
+        resolve(false);
+      };
+      document.head.appendChild(script);
+    });
+    return sdkLoadPromise;
+  }
+  let currentUser = null;
+  let realtimeChannel = null;
+  let pushTimer = null;
+  let lastSyncAt = null;
+  let syncStatus = 'local'; // local | syncing | synced | offline | error
+  let pendingOfflinePush = false;
+  let lastSentSyncId = null;
+
+  let callbacks = {
+    getState: () => null,
+    applyRemoteState: () => {},
+    onStatusChange: () => {}
+  };
+
+  function getClient() {
+    if (client) return client;
+    if (typeof window.supabase !== 'undefined' && typeof window.supabase.createClient === 'function') {
+      client = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY, {
+        auth: {
+          persistSession: true,
+          autoRefreshToken: true,
+          detectSessionInUrl: true
+        }
+      });
+    }
+    return client;
+  }
+
+  function setStatus(status, extra = '') {
+    syncStatus = status;
+    callbacks.onStatusChange({
+      status,
+      user: currentUser,
+      lastSyncAt,
+      extra
+    });
+  }
+
+  function buildCloudState(stateObj) {
+    return {
+      wardrobe: Array.isArray(stateObj.wardrobe) ? stateObj.wardrobe : [],
+      profile: stateObj.profile || {},
+      history: Array.isArray(stateObj.history) ? stateObj.history : [],
+      customBrands: Array.isArray(stateObj.customBrands) ? stateObj.customBrands : [],
+      genderMode: stateObj.genderMode === 'MEN' ? 'MEN' : 'WOMEN'
+    };
+  }
+
+  function hasMeaningfulData(cloudState) {
+    if (!cloudState || typeof cloudState !== 'object') return false;
+    if (Array.isArray(cloudState.wardrobe) && cloudState.wardrobe.length > 0) return true;
+    if (Array.isArray(cloudState.history) && cloudState.history.length > 0) return true;
+    const p = cloudState.profile || {};
+    return Boolean(
+      p.heightCm || p.braBandEu || p.bustCm || p.waistCm || p.hipsCm ||
+      (p.bodyType && p.bodyType !== 'UNKNOWN') ||
+      (p.colorUndertone && p.colorUndertone !== 'UNKNOWN') ||
+      (p.colorSeason && p.colorSeason !== 'UNKNOWN')
+    );
+  }
+
+  async function pushStateNow() {
+    const sb = getClient();
+    if (!sb || !currentUser) return;
+    if (!navigator.onLine) {
+      pendingOfflinePush = true;
+      setStatus('offline');
+      return;
+    }
+    const stateObj = callbacks.getState();
+    if (!stateObj) return;
+
+    setStatus('syncing');
+    try {
+      const syncId = `${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 7)}`;
+      lastSentSyncId = syncId;
+      const payload = buildCloudState(stateObj);
+      const { error } = await sb.from(TABLE_NAME).upsert(
+        {
+          user_id: currentUser.id,
+          state: payload,
+          last_sync_id: syncId,
+          updated_at: new Date().toISOString()
+        },
+        { onConflict: 'user_id' }
+      );
+      if (error) throw error;
+      pendingOfflinePush = false;
+      lastSyncAt = new Date();
+      setStatus('synced');
+    } catch (err) {
+      console.error('WardrobeCloud push error:', err);
+      pendingOfflinePush = true;
+      setStatus('error', err.message || 'Błąd synchronizacji');
+    }
+  }
+
+  function schedulePush() {
+    if (!currentUser) return;
+    if (!navigator.onLine) {
+      pendingOfflinePush = true;
+      setStatus('offline');
+      return;
+    }
+    clearTimeout(pushTimer);
+    pushTimer = setTimeout(() => {
+      pushStateNow();
+    }, 650);
+  }
+
+  async function pullOrInitCloudState() {
+    const sb = getClient();
+    if (!sb || !currentUser) return;
+    setStatus('syncing');
+    try {
+      const { data, error } = await sb
+        .from(TABLE_NAME)
+        .select('state, last_sync_id, updated_at')
+        .eq('user_id', currentUser.id)
+        .maybeSingle();
+
+      if (error) throw error;
+
+      const localState = callbacks.getState();
+      if (data && data.state && (hasMeaningfulData(data.state) || !hasMeaningfulData(localState))) {
+        callbacks.applyRemoteState(data.state);
+        lastSyncAt = new Date();
+        setStatus('synced');
+      } else {
+        await pushStateNow();
+      }
+    } catch (err) {
+      console.error('WardrobeCloud pull error:', err);
+      setStatus('error', err.message || 'Nie udało się pobrać danych');
+    }
+  }
+
+  function unsubscribeRealtime() {
+    const sb = getClient();
+    if (realtimeChannel && sb) {
+      sb.removeChannel(realtimeChannel);
+    }
+    realtimeChannel = null;
+  }
+
+  function subscribeRealtime() {
+    const sb = getClient();
+    if (!sb || !currentUser) return;
+    unsubscribeRealtime();
+    realtimeChannel = sb
+      .channel(`wardrobe_state_${currentUser.id}`)
+      .on(
+        'postgres_changes',
+        {
+          event: '*',
+          schema: 'public',
+          table: TABLE_NAME,
+          filter: `user_id=eq.${currentUser.id}`
+        },
+        (payload) => {
+          const row = payload?.new;
+          if (!row || !row.state) return;
+          if (row.last_sync_id && row.last_sync_id === lastSentSyncId) return;
+          callbacks.applyRemoteState(row.state);
+          lastSyncAt = new Date();
+          setStatus('synced');
+        }
+      )
+      .subscribe();
+  }
+
+  async function handleSignedIn(user) {
+    currentUser = user;
+    await pullOrInitCloudState();
+    subscribeRealtime();
+  }
+
+  function handleSignedOut() {
+    currentUser = null;
+    unsubscribeRealtime();
+    lastSyncAt = null;
+    pendingOfflinePush = false;
+    setStatus('local');
+  }
+
+  async function init(cbs) {
+    callbacks = { ...callbacks, ...cbs };
+    setStatus('local');
+
+    window.addEventListener('online', async () => {
+      await connectClientAndAuth();
+      if (currentUser) {
+        if (pendingOfflinePush) {
+          pushStateNow();
+        } else {
+          pullOrInitCloudState();
+        }
+      }
+    });
+
+    window.addEventListener('offline', () => {
+      if (currentUser) setStatus('offline');
+    });
+
+    await connectClientAndAuth();
+  }
+
+  let authListenerAttached = false;
+
+  async function connectClientAndAuth() {
+    const ok = await ensureSupabaseSdk();
+    if (!ok) {
+      setStatus(navigator.onLine ? 'local' : 'offline');
+      return null;
+    }
+    const sb = getClient();
+    if (!sb) {
+      setStatus('local');
+      return null;
+    }
+
+    try {
+      const { data } = await sb.auth.getSession();
+      if (data?.session?.user) {
+        if (!currentUser || currentUser.id !== data.session.user.id) {
+          await handleSignedIn(data.session.user);
+        }
+      } else {
+        setStatus('local');
+      }
+    } catch (err) {
+      console.error('WardrobeCloud init error:', err);
+      setStatus('offline');
+    }
+
+    if (!authListenerAttached) {
+      authListenerAttached = true;
+      sb.auth.onAuthStateChange(async (event, session) => {
+        if (event === 'SIGNED_IN' && session?.user) {
+          if (!currentUser || currentUser.id !== session.user.id) {
+            await handleSignedIn(session.user);
+          }
+        } else if (event === 'SIGNED_OUT') {
+          handleSignedOut();
+        }
+      });
+    }
+    return sb;
+  }
+
+  async function signIn(email, password) {
+    await ensureSupabaseSdk();
+    const sb = getClient();
+    if (!sb) throw new Error('Brak połączenia z chmurą (sprawdź internet)');
+    const { data, error } = await sb.auth.signInWithPassword({ email, password });
+    if (error) throw error;
+    if (data?.user) {
+      await handleSignedIn(data.user);
+    }
+    return data;
+  }
+
+  async function signUp(email, password) {
+    await ensureSupabaseSdk();
+    const sb = getClient();
+    if (!sb) throw new Error('Brak połączenia z chmurą (sprawdź internet)');
+    const { data, error } = await sb.auth.signUp({ email, password });
+    if (error) throw error;
+    if (data?.session?.user) {
+      await handleSignedIn(data.session.user);
+      return { needsEmailConfirm: false };
+    }
+    return { needsEmailConfirm: true };
+  }
+
+  async function signOut() {
+    const sb = getClient();
+    if (!sb) return;
+    await sb.auth.signOut();
+    handleSignedOut();
+  }
+
+  window.WardrobeCloud = {
+    init,
+    signIn,
+    signUp,
+    signOut,
+    schedulePush,
+    pushStateNow,
+    pullOrInitCloudState,
+    getUser: () => currentUser,
+    getStatus: () => ({ status: syncStatus, user: currentUser, lastSyncAt })
+  };
+})();

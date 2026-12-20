@@ -15,21 +15,86 @@
 </head>
 <body>
 
-<!-- Wardrobe Opening Intro Overlay -->
+<!-- Wardrobe Opening Intro Overlay (Boutique Fluted-Glass Wardrobe) -->
 <div id="wardrobeIntro" class="wardrobe-intro" role="button" tabindex="0" aria-label="Otwórz swoją szafę">
-    <div class="wardrobe-seam-glow"></div>
+    <div class="wardrobe-crown" aria-hidden="true"></div>
+    <div class="wardrobe-plinth" aria-hidden="true"></div>
+    <div class="wardrobe-seam-glow" aria-hidden="true"></div>
+
     <div class="wardrobe-door wardrobe-door-left">
-        <div class="wardrobe-door-frame">
-            <div class="wardrobe-door-inset"></div>
+        <span class="wardrobe-hinge wardrobe-hinge-top" aria-hidden="true"></span>
+        <span class="wardrobe-hinge wardrobe-hinge-bottom" aria-hidden="true"></span>
+        <div class="wardrobe-door-inner">
+            <div class="wardrobe-glass-pane">
+                <div class="wardrobe-interior-glow" aria-hidden="true"></div>
+                <div class="wardrobe-rail" aria-hidden="true"></div>
+                <svg class="wardrobe-silhouettes" viewBox="0 0 260 360" preserveAspectRatio="xMidYMin slice" aria-hidden="true">
+                    <!-- Tailored Coat on Hanger -->
+                    <g class="garment-item">
+                        <path d="M58 20 C58 14 66 14 66 20 C66 24 62 25 62 29" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>
+                        <path d="M62 29 L28 48 L96 48 Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>
+                        <path d="M32 48 L22 152 L34 154 L41 88 L42 295 L82 295 L83 88 L90 154 L102 152 L92 48 L72 44 L62 58 L52 44 Z" fill="currentColor"/>
+                    </g>
+                    <!-- Blazer on Hanger -->
+                    <g class="garment-item">
+                        <path d="M138 20 C138 14 146 14 146 20 C146 24 142 25 142 29" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>
+                        <path d="M142 29 L110 47 L174 47 Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>
+                        <path d="M114 47 L106 144 L118 146 L123 86 L121 215 L163 215 L161 86 L166 146 L178 144 L170 47 L151 44 L142 62 L133 44 Z" fill="currentColor"/>
+                    </g>
+                    <!-- Silk Blouse / Shirt on Hanger -->
+                    <g class="garment-item">
+                        <path d="M208 20 C208 14 216 14 216 20 C216 24 212 25 212 29" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>
+                        <path d="M212 29 L184 46 L240 46 Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>
+                        <path d="M188 46 L181 128 L192 130 L196 84 L195 190 L229 190 L228 84 L232 130 L243 128 L236 46 Z" fill="currentColor"/>
+                    </g>
+                </svg>
+                <div class="wardrobe-fluted-glass" aria-hidden="true"></div>
+                <div class="wardrobe-mullion" aria-hidden="true"></div>
+            </div>
+            <div class="wardrobe-lower-panel" aria-hidden="true">
+                <div class="wardrobe-lower-inset"></div>
+            </div>
         </div>
-        <div class="wardrobe-handle"></div>
+        <div class="wardrobe-handle" aria-hidden="true"></div>
     </div>
+
     <div class="wardrobe-door wardrobe-door-right">
-        <div class="wardrobe-door-frame">
-            <div class="wardrobe-door-inset"></div>
+        <span class="wardrobe-hinge wardrobe-hinge-top" aria-hidden="true"></span>
+        <span class="wardrobe-hinge wardrobe-hinge-bottom" aria-hidden="true"></span>
+        <div class="wardrobe-door-inner">
+            <div class="wardrobe-glass-pane">
+                <div class="wardrobe-interior-glow" aria-hidden="true"></div>
+                <div class="wardrobe-rail" aria-hidden="true"></div>
+                <svg class="wardrobe-silhouettes" viewBox="0 0 260 360" preserveAspectRatio="xMidYMin slice" aria-hidden="true">
+                    <!-- Flared Midi Dress on Hanger -->
+                    <g class="garment-item">
+                        <path d="M56 20 C56 14 64 14 64 20 C64 24 60 25 60 29" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>
+                        <path d="M60 29 L36 46 L84 46 Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>
+                        <path d="M44 46 L42 112 L22 288 L98 288 L78 112 L76 46 L68 46 L60 58 L52 46 Z" fill="currentColor"/>
+                    </g>
+                    <!-- Tailored Trousers on Clip Hanger -->
+                    <g class="garment-item">
+                        <path d="M134 20 C134 14 142 14 142 20 C142 24 138 25 138 29" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>
+                        <line x1="112" y1="38" x2="164" y2="38" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/>
+                        <path d="M116 38 L160 38 L162 276 L142 276 L138 118 L134 276 L114 276 Z" fill="currentColor"/>
+                    </g>
+                    <!-- Cashmere Knit Sweater on Hanger -->
+                    <g class="garment-item">
+                        <path d="M204 20 C204 14 212 14 212 20 C212 24 208 25 208 29" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>
+                        <path d="M208 29 L180 47 L236 47 Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>
+                        <path d="M184 47 L176 138 L188 140 L192 88 L191 200 L225 200 L224 88 L228 140 L240 138 L232 47 Z" fill="currentColor"/>
+                    </g>
+                </svg>
+                <div class="wardrobe-fluted-glass" aria-hidden="true"></div>
+                <div class="wardrobe-mullion" aria-hidden="true"></div>
+            </div>
+            <div class="wardrobe-lower-panel" aria-hidden="true">
+                <div class="wardrobe-lower-inset"></div>
+            </div>
         </div>
-        <div class="wardrobe-handle"></div>
+        <div class="wardrobe-handle" aria-hidden="true"></div>
     </div>
+
     <div class="wardrobe-intro-emblem">
         <span class="wardrobe-intro-icon" aria-hidden="true">
             <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">

@@ -1658,7 +1658,7 @@ textarea {
 }
 
 /* ==========================================================================
-   Wardrobe Opening Doors Intro (Editorial Espresso Atelier)
+   Wardrobe Opening Doors Intro (Boutique Fluted-Glass Wardrobe)
    ========================================================================== */
 
 .wardrobe-intro {
@@ -1666,11 +1666,11 @@ textarea {
     inset: 0;
     z-index: 9999;
     display: flex;
-    perspective: 1800px;
+    perspective: 1900px;
     overflow: hidden;
     cursor: pointer;
     background: transparent;
-    transition: opacity 0.24s ease;
+    transition: opacity 0.28s ease;
 }
 
 .wardrobe-intro.is-open {
@@ -1681,11 +1681,66 @@ textarea {
     opacity: 0;
 }
 
+/* Top crown molding & bottom plinth (real cabinet framing) */
+.wardrobe-crown,
+.wardrobe-plinth {
+    position: absolute;
+    left: 0;
+    right: 0;
+    z-index: 4;
+    pointer-events: none;
+    transition: opacity 0.55s ease, transform 0.65s ease;
+}
+
+.wardrobe-crown {
+    top: 0;
+    height: 24px;
+    background: linear-gradient(180deg, #BFAEA0 0%, #D4C6B2 68%, #B7A590 100%);
+    border-bottom: 2px solid rgba(59, 47, 39, 0.28);
+}
+
+.wardrobe-plinth {
+    bottom: 0;
+    height: 22px;
+    background: linear-gradient(180deg, #B5A38D 0%, #C9B9A3 45%, #B09D87 100%);
+    border-top: 2px solid rgba(59, 47, 39, 0.26);
+}
+
+[data-theme="dark"] .wardrobe-crown {
+    background: linear-gradient(180deg, #120F0D 0%, #241E1A 65%, #16120F 100%);
+    border-bottom: 1px solid rgba(214, 181, 136, 0.34);
+}
+
+[data-theme="dark"] .wardrobe-plinth {
+    background: linear-gradient(180deg, #16120F 0%, #221C18 55%, #110E0C 100%);
+    border-top: 1px solid rgba(214, 181, 136, 0.28);
+}
+
+.wardrobe-intro.is-open .wardrobe-crown {
+    opacity: 0;
+    transform: translateY(-100%);
+}
+
+.wardrobe-intro.is-open .wardrobe-plinth {
+    opacity: 0;
+    transform: translateY(100%);
+}
+
+/* Wardrobe Door Panels */
 .wardrobe-door {
     position: relative;
     width: 50%;
     height: 100%;
-    background: linear-gradient(180deg, #DDD3C1 0%, #D3C6B2 55%, #C7B8A1 100%);
+    padding: 34px 26px 32px;
+    background:
+        repeating-linear-gradient(
+            90deg,
+            rgba(255, 255, 255, 0.03) 0px,
+            rgba(255, 255, 255, 0.03) 2px,
+            transparent 2px,
+            transparent 9px
+        ),
+        linear-gradient(180deg, #D9CEBC 0%, #CFC1AC 52%, #C3B39B 100%);
     transform-style: preserve-3d;
     backface-visibility: hidden;
     will-change: transform;
@@ -1693,25 +1748,35 @@ textarea {
 }
 
 [data-theme="dark"] .wardrobe-door {
-    background: linear-gradient(180deg, #241F1B 0%, #1C1815 55%, #161310 100%);
+    background:
+        repeating-linear-gradient(
+            90deg,
+            rgba(214, 181, 136, 0.025) 0px,
+            rgba(214, 181, 136, 0.025) 2px,
+            transparent 2px,
+            transparent 11px
+        ),
+        linear-gradient(180deg, #27211C 0%, #1E1915 55%, #171310 100%);
 }
 
 .wardrobe-door-left {
     transform-origin: left center;
-    border-right: 1px solid rgba(59, 47, 39, 0.24);
+    padding-right: 34px;
+    border-right: 1px solid rgba(59, 47, 39, 0.34);
 }
 
 .wardrobe-door-right {
     transform-origin: right center;
-    border-left: 1px solid rgba(255, 255, 255, 0.28);
+    padding-left: 34px;
+    border-left: 1px solid rgba(255, 255, 255, 0.32);
 }
 
 [data-theme="dark"] .wardrobe-door-left {
-    border-right: 1px solid rgba(214, 181, 136, 0.26);
+    border-right: 1px solid rgba(214, 181, 136, 0.28);
 }
 
 [data-theme="dark"] .wardrobe-door-right {
-    border-left: 1px solid rgba(0, 0, 0, 0.55);
+    border-left: 1px solid rgba(0, 0, 0, 0.65);
 }
 
 .wardrobe-intro.is-open .wardrobe-door-left {
@@ -1722,54 +1787,225 @@ textarea {
     transform: rotateY(108deg);
 }
 
-.wardrobe-door-frame {
+/* Brass Hinges on outer edges */
+.wardrobe-hinge {
     position: absolute;
-    inset: 28px 26px;
-    border: 1px solid rgba(59, 47, 39, 0.16);
-    border-radius: 6px;
-    padding: 16px;
+    width: 7px;
+    height: 36px;
+    border-radius: 3px;
+    background: linear-gradient(180deg, #524237 0%, #3B2F27 55%, #261D17 100%);
+    opacity: 0.72;
     pointer-events: none;
 }
 
-[data-theme="dark"] .wardrobe-door-frame {
-    border-color: rgba(214, 181, 136, 0.16);
+[data-theme="dark"] .wardrobe-hinge {
+    background: linear-gradient(180deg, #E3C69E 0%, #C8A270 55%, #8F6F47 100%);
+    opacity: 0.62;
 }
 
-.wardrobe-door-inset {
+.wardrobe-door-left .wardrobe-hinge {
+    left: 6px;
+}
+
+.wardrobe-door-right .wardrobe-hinge {
+    right: 6px;
+}
+
+.wardrobe-hinge-top {
+    top: 15%;
+}
+
+.wardrobe-hinge-bottom {
+    bottom: 16%;
+}
+
+/* Door Inner Layout: Tall Fluted-Glass Window + Solid Lower Kick Panel */
+.wardrobe-door-inner {
     width: 100%;
     height: 100%;
-    border: 1px solid rgba(59, 47, 39, 0.11);
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    pointer-events: none;
+}
+
+.wardrobe-glass-pane {
+    position: relative;
+    flex: 1 1 auto;
+    overflow: hidden;
+    border-radius: 6px;
+    border: 2px solid rgba(59, 47, 39, 0.24);
+    background: linear-gradient(180deg, #C9B9A2 0%, #B8A58C 55%, #A7937A 100%);
+}
+
+[data-theme="dark"] .wardrobe-glass-pane {
+    border-color: rgba(214, 181, 136, 0.24);
+    background: linear-gradient(180deg, #2D251E 0%, #1F1914 50%, #15110E 100%);
+}
+
+/* Warm backlit boutique LED glow inside the closet */
+.wardrobe-interior-glow {
+    position: absolute;
+    inset: 0;
+    background:
+        radial-gradient(ellipse 90% 42% at 50% 4%, rgba(255, 241, 214, 0.58) 0%, rgba(214, 181, 136, 0.14) 55%, transparent 82%),
+        radial-gradient(ellipse 70% 50% at 50% 60%, rgba(212, 137, 106, 0.12) 0%, transparent 75%);
+    pointer-events: none;
+}
+
+[data-theme="dark"] .wardrobe-interior-glow {
+    background:
+        radial-gradient(ellipse 92% 45% at 50% 3%, rgba(235, 198, 144, 0.34) 0%, rgba(214, 181, 136, 0.11) 52%, transparent 80%),
+        radial-gradient(ellipse 75% 55% at 50% 62%, rgba(212, 137, 106, 0.10) 0%, transparent 78%);
+}
+
+/* Interior hanging rail */
+.wardrobe-rail {
+    position: absolute;
+    top: 26px;
+    left: 0;
+    right: 0;
+    height: 4px;
+    background: linear-gradient(180deg, #8F7659 0%, #5B483A 100%);
+    opacity: 0.65;
+    z-index: 1;
+}
+
+[data-theme="dark"] .wardrobe-rail {
+    background: linear-gradient(180deg, #E8CEAA 0%, #A98659 100%);
+    opacity: 0.55;
+}
+
+/* Garment silhouettes behind fluted glass */
+.wardrobe-silhouettes {
+    position: absolute;
+    top: 10px;
+    left: 4%;
+    width: 92%;
+    height: calc(100% - 14px);
+    color: #3E3027;
+    opacity: 0.30;
+    filter: blur(1.2px);
+    z-index: 2;
+    transition: opacity 0.35s ease;
+}
+
+[data-theme="dark"] .wardrobe-silhouettes {
+    color: #0E0B09;
+    opacity: 0.56;
+    filter: blur(1.3px);
+}
+
+.wardrobe-intro:hover .wardrobe-silhouettes {
+    opacity: 0.38;
+}
+
+[data-theme="dark"] .wardrobe-intro:hover .wardrobe-silhouettes {
+    opacity: 0.64;
+}
+
+/* Fluted / reeded glass texture overlay */
+.wardrobe-fluted-glass {
+    position: absolute;
+    inset: 0;
+    z-index: 3;
+    background:
+        repeating-linear-gradient(
+            90deg,
+            rgba(255, 250, 242, 0.16) 0px,
+            rgba(255, 250, 242, 0.04) 4px,
+            rgba(59, 47, 39, 0.09) 7px,
+            rgba(255, 250, 242, 0.12) 10px
+        ),
+        linear-gradient(135deg, rgba(255, 252, 245, 0.22) 0%, transparent 38%, rgba(255, 252, 245, 0.07) 68%, transparent 100%);
+}
+
+[data-theme="dark"] .wardrobe-fluted-glass {
+    background:
+        repeating-linear-gradient(
+            90deg,
+            rgba(235, 210, 175, 0.09) 0px,
+            rgba(235, 210, 175, 0.02) 4px,
+            rgba(0, 0, 0, 0.28) 7px,
+            rgba(235, 210, 175, 0.06) 10px
+        ),
+        linear-gradient(135deg, rgba(242, 224, 198, 0.11) 0%, transparent 38%, rgba(214, 181, 136, 0.05) 70%, transparent 100%);
+}
+
+/* Horizontal architectural glass mullion bar */
+.wardrobe-mullion {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 38%;
+    height: 8px;
+    z-index: 4;
+    background: linear-gradient(180deg, #D5C8B5 0%, #BFAEA0 100%);
+    border-top: 1px solid rgba(59, 47, 39, 0.2);
+    border-bottom: 1px solid rgba(59, 47, 39, 0.25);
+}
+
+[data-theme="dark"] .wardrobe-mullion {
+    background: linear-gradient(180deg, #27211C 0%, #181411 100%);
+    border-top: 1px solid rgba(214, 181, 136, 0.22);
+    border-bottom: 1px solid rgba(0, 0, 0, 0.55);
+}
+
+/* Solid lower wooden panel */
+.wardrobe-lower-panel {
+    height: 18%;
+    min-height: 76px;
+    max-height: 150px;
+    border-radius: 5px;
+    border: 1px solid rgba(59, 47, 39, 0.22);
+    background: linear-gradient(180deg, rgba(59, 47, 39, 0.06) 0%, rgba(59, 47, 39, 0.13) 100%);
+    padding: 10px;
+}
+
+[data-theme="dark"] .wardrobe-lower-panel {
+    border-color: rgba(214, 181, 136, 0.18);
+    background: linear-gradient(180deg, rgba(255, 255, 255, 0.02) 0%, rgba(0, 0, 0, 0.22) 100%);
+}
+
+.wardrobe-lower-inset {
+    width: 100%;
+    height: 100%;
     border-radius: 3px;
-    background: linear-gradient(180deg, rgba(255, 255, 255, 0.08) 0%, rgba(59, 47, 39, 0.04) 100%);
+    border: 1px solid rgba(59, 47, 39, 0.15);
 }
 
-[data-theme="dark"] .wardrobe-door-inset {
-    border-color: rgba(214, 181, 136, 0.09);
-    background: linear-gradient(180deg, rgba(255, 255, 255, 0.02) 0%, rgba(0, 0, 0, 0.16) 100%);
+[data-theme="dark"] .wardrobe-lower-inset {
+    border-color: rgba(214, 181, 136, 0.12);
 }
 
+/* Brushed-brass / espresso vertical handles */
 .wardrobe-handle {
     position: absolute;
     top: 50%;
-    width: 6px;
-    height: 86px;
+    width: 7px;
+    height: 92px;
     border-radius: 999px;
     transform: translateY(-50%);
-    background: linear-gradient(180deg, #4E3E33 0%, #3B2F27 55%, #281F19 100%);
-    border: 1px solid rgba(255, 255, 255, 0.14);
+    background: linear-gradient(180deg, #524237 0%, #3B2F27 55%, #261D17 100%);
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    transition: transform 0.25s ease, filter 0.25s ease;
 }
 
 [data-theme="dark"] .wardrobe-handle {
-    background: linear-gradient(180deg, #E3C69E 0%, #D6B588 55%, #AD895B 100%);
-    border-color: rgba(255, 245, 230, 0.28);
+    background: linear-gradient(180deg, #EDD5B2 0%, #D6B588 52%, #A68255 100%);
+    border-color: rgba(255, 248, 236, 0.35);
+}
+
+.wardrobe-intro:hover .wardrobe-handle {
+    filter: brightness(1.1);
 }
 
 .wardrobe-door-left .wardrobe-handle {
-    right: 18px;
+    right: 12px;
 }
 
 .wardrobe-door-right .wardrobe-handle {
-    left: 18px;
+    left: 12px;
 }
 
 .wardrobe-seam-glow {
@@ -1782,17 +2018,17 @@ textarea {
     background: linear-gradient(180deg, transparent 5%, var(--accent) 50%, transparent 95%);
     opacity: 0;
     pointer-events: none;
-    z-index: 2;
+    z-index: 3;
     transition: opacity 0.35s ease;
 }
 
 .wardrobe-intro.is-open .wardrobe-seam-glow {
-    opacity: 0.55;
-    animation: wardrobeSeamFade 0.6s ease forwards;
+    opacity: 0.65;
+    animation: wardrobeSeamFade 0.65s ease forwards;
 }
 
 @keyframes wardrobeSeamFade {
-    0% { opacity: 0.65; }
+    0% { opacity: 0.7; }
     100% { opacity: 0; }
 }
 
@@ -1801,7 +2037,7 @@ textarea {
     top: 50%;
     left: 50%;
     transform: translate(-50%, -50%);
-    z-index: 3;
+    z-index: 5;
     display: flex;
     flex-direction: column;
     align-items: center;
@@ -1858,22 +2094,59 @@ textarea {
 }
 
 @media (max-width: 640px) {
-    .wardrobe-door-frame {
-        inset: 18px 14px;
-        padding: 10px;
+    .wardrobe-crown {
+        height: 18px;
+    }
+
+    .wardrobe-plinth {
+        height: 16px;
+    }
+
+    .wardrobe-door {
+        padding: 24px 12px 22px;
+    }
+
+    .wardrobe-door-left {
+        padding-right: 22px;
+    }
+
+    .wardrobe-door-right {
+        padding-left: 22px;
+    }
+
+    .wardrobe-door-inner {
+        gap: 10px;
+    }
+
+    .wardrobe-hinge {
+        width: 5px;
+        height: 26px;
+    }
+
+    .wardrobe-door-left .wardrobe-hinge {
+        left: 3px;
+    }
+
+    .wardrobe-door-right .wardrobe-hinge {
+        right: 3px;
+    }
+
+    .wardrobe-lower-panel {
+        min-height: 62px;
+        padding: 7px;
     }
 
     .wardrobe-handle {
-        height: 68px;
+        height: 72px;
         width: 5px;
     }
 
     .wardrobe-door-left .wardrobe-handle {
-        right: 12px;
+        right: 8px;
     }
 
     .wardrobe-door-right .wardrobe-handle {
-        left: 12px;
+        left: 8px;
     }
 
     .wardrobe-intro-emblem {

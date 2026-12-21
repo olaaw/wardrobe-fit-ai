@@ -5,6 +5,9 @@
   const SUPABASE_KEY = 'sb_publishable_XmGlmCnXmgRu4XjlgCeJ-A_WcE19OlV';
   const SUPABASE_SDK_URL = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js';
   const TABLE_NAME = 'wardrobe_state';
+  const SIGNALS_TABLE_NAME = 'brand_fit_signals';
+  const CALIBRATION_SUMMARY_TABLE = 'brand_calibration_summary';
+  const CALIBRATION_CACHE_KEY = 'wardrobe_global_calibration_v1';
   const PENDING_PUSH_KEY = 'wardrobe_cloud_pending_push';
   const LOCAL_UPDATED_KEY = 'wardrobe_local_updated_at';
 
@@ -75,7 +78,8 @@
   let callbacks = {
     getState: () => null,
     applyRemoteState: () => {},
-    onStatusChange: () => {}
+    onStatusChange: () => {},
+    onGlobalCalibrationLoaded: () => {}
   };
 
   function getClient() {
@@ -355,6 +359,7 @@
       } else {
         setStatus('local');
       }
+      fetchGlobalBrandCalibration().catch(() => {});
     } catch (err) {
       console.error('WardrobeCloud init error:', err);
       setStatus('offline');
@@ -407,6 +412,83 @@
     handleSignedOut();
   }
 
+  function getCachedGlobalCalibration() {
+    try {
+      const raw = localStorage.getItem(CALIBRATION_CACHE_KEY);
+      if (!raw) return [];
+      const parsed = JSON.parse(raw);
+      return Array.isArray(parsed) ? parsed : [];
+    } catch {
+      return [];
+    }
+  }
+
+  async function fetchGlobalBrandCalibration() {
+    if (!navigator.onLine) return getCachedGlobalCalibration();
+    const ok = await ensureSupabaseSdk();
+    if (!ok) return getCachedGlobalCalibration();
+    const sb = getClient();
+    if (!sb) return getCachedGlobalCalibration();
+    try {
+      const { data, error } = await sb
+        .from(CALIBRATION_SUMMARY_TABLE)
+        .select('brand_key, signals_count, returns_count, calibrated_delta');
+      if (error) throw error;
+      const rows = Array.isArray(data) ? data : [];
+      try { localStorage.setItem(CALIBRATION_CACHE_KEY, JSON.stringify(rows)); } catch {}
+      callbacks.onGlobalCalibrationLoaded(rows);
+      return rows;
+    } catch (err) {
+      console.warn('WardrobeCloud calibration fetch skipped:', err?.message || err);
+      return getCachedGlobalCalibration();
+    }
+  }
+
+  async function submitBrandFitSignal({ sourceEntryId, brand, category, size, outcome, returned = false }) {
+    if (!navigator.onLine || !currentUser) return false;
+    const cleanBrand = String(brand || '').trim();
+    const cleanEntryId = String(sourceEntryId || '').trim();
+    const cleanOutcome = String(outcome || '').trim().toUpperCase();
+    const cleanCategory = String(category || '').trim().toUpperCase();
+    const cleanSize = String(size || '').trim().toUpperCase();
+    if (!cleanBrand || cleanBrand.toUpperCase() === 'UNKNOWN' || !cleanEntryId) return false;
+    if (!['PASUJE', 'ZA_CIASNE', 'ZA_LUZNE'].includes(cleanOutcome)) return false;
+
+    const sb = getClient();
+    if (!sb) return false;
+    try {
+      const { error } = await sb.from(SIGNALS_TABLE_NAME).upsert(
+        {
+          user_id: currentUser.id,
+          source_entry_id: cleanEntryId,
+          brand: cleanBrand.slice(0, 80),
+          category: cleanCategory,
+          size: cleanSize,
+          outcome: cleanOutcome,
+          returned: Boolean(returned),
+          updated_at: new Date().toISOString()
+        },
+        { onConflict: 'user_id,source_entry_id' }
+      );
+      if (error) throw error;
+      fetchGlobalBrandCalibration().catch(() => {});
+      return true;
+    } catch (err) {
+      console.warn('WardrobeCloud signal submit error:', err?.message || err);
+      return false;
+    }
+  }
+
+  async function deleteOwnBrandFitSignals() {
+    if (!navigator.onLine || !currentUser) return false;
+    const sb = getClient();
+    if (!sb) return false;
+    const { error } = await sb.from(SIGNALS_TABLE_NAME).delete().eq('user_id', currentUser.id);
+    if (error) throw error;
+    fetchGlobalBrandCalibration().catch(() => {});
+    return true;
+  }
+
   window.WardrobeCloud = {
     init,
     signIn,
@@ -415,6 +497,10 @@
     schedulePush,
     pushStateNow,
     pullOrInitCloudState,
+    getCachedGlobalCalibration,
+    fetchGlobalBrandCalibration,
+    submitBrandFitSignal,
+    deleteOwnBrandFitSignals,
     getUser: () => currentUser,
     getStatus: () => ({ status: syncStatus, user: currentUser, lastSyncAt })
   };

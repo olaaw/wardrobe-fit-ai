@@ -40,15 +40,18 @@ public class WardrobeController {
     private final WardrobeItemRepository repository;
     private final UserProfileRepository profileRepository;
     private final RuleBasedProductDescriptionParser descriptionParser;
+    private final GlobalBrandCalibrationService globalBrandCalibrationService;
 
     public WardrobeController(
             WardrobeItemRepository repository,
             UserProfileRepository profileRepository,
-            RuleBasedProductDescriptionParser descriptionParser
+            RuleBasedProductDescriptionParser descriptionParser,
+            GlobalBrandCalibrationService globalBrandCalibrationService
     ) {
         this.repository = repository;
         this.profileRepository = profileRepository;
         this.descriptionParser = descriptionParser;
+        this.globalBrandCalibrationService = globalBrandCalibrationService;
     }
 
     @GetMapping
@@ -82,7 +85,9 @@ public class WardrobeController {
                 : (request.fabricType() != null ? request.fabricType().getStretch() : null));
         entity.setFabricType(request.fabricType());
         entity.setLength(request.length());
-        return repository.save(entity);
+        WardrobeItemEntity saved = repository.save(entity);
+        globalBrandCalibrationService.refresh();
+        return saved;
     }
 
     @PostMapping("/import")
@@ -131,6 +136,7 @@ public class WardrobeController {
         if (saved.isEmpty()) {
             throw new IllegalArgumentException("Nie rozpoznano żadnej marki ani rozmiaru. Wpisz np. „Zara marynarka M”.");
         }
+        globalBrandCalibrationService.refresh();
         return saved;
     }
 
@@ -145,6 +151,7 @@ public class WardrobeController {
             throw new EntityNotFoundException("Wardrobe item not found: " + id);
         }
         repository.deleteById(id);
+        globalBrandCalibrationService.refresh();
     }
 
     @PatchMapping("/{id}")
@@ -158,7 +165,9 @@ public class WardrobeController {
                 .filter(item -> visitorId.equals(item.getVisitorId()))
                 .orElseThrow(() -> new EntityNotFoundException("Wardrobe item not found: " + id));
         entity.updateFit(request.fitFeedback(), request.fitArea(), request.returnedDueToFit());
-        return repository.save(entity);
+        WardrobeItemEntity saved = repository.save(entity);
+        globalBrandCalibrationService.refresh();
+        return saved;
     }
 
     private static StandardSize extractSize(String text, GenderMode genderMode) {

@@ -45,19 +45,22 @@ public class RecommendationController {
     private final UserProfileRepository profileRepository;
     private final FitRecommendationEngine engine;
     private final ProductDescriptionParser descriptionParser;
+    private final GlobalBrandCalibrationService globalBrandCalibrationService;
 
     public RecommendationController(
             WardrobeItemRepository wardrobeRepository,
             RecommendationHistoryRepository historyRepository,
             UserProfileRepository profileRepository,
             FitRecommendationEngine engine,
-            ProductDescriptionParser descriptionParser
+            ProductDescriptionParser descriptionParser,
+            GlobalBrandCalibrationService globalBrandCalibrationService
     ) {
         this.wardrobeRepository = wardrobeRepository;
         this.historyRepository = historyRepository;
         this.profileRepository = profileRepository;
         this.engine = engine;
         this.descriptionParser = descriptionParser;
+        this.globalBrandCalibrationService = globalBrandCalibrationService;
     }
 
     @PostMapping
@@ -242,7 +245,9 @@ public class RecommendationController {
         RecommendationHistoryEntity entity = historyRepository.findByIdAndVisitorId(id, visitorId)
                 .orElseThrow(() -> new EntityNotFoundException("Recommendation not found: " + id));
         entity.setActualOutcome(request.outcome().trim());
-        return historyRepository.save(entity);
+        RecommendationHistoryEntity saved = historyRepository.save(entity);
+        globalBrandCalibrationService.refresh();
+        return saved;
     }
 
     private ReferenceGarment toLearnedSignal(RecommendationHistoryEntity entry) {

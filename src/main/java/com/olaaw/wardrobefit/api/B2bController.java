@@ -59,7 +59,7 @@ public class B2bController {
         }
 
         List<BrandInsight> insights = statsByBrand.values().stream()
-                .map(acc -> acc.toInsight(brandSizingRegistry.getBrandOffset(acc.brand)))
+                .map(acc -> acc.toInsight(brandSizingRegistry.getBaseBrandOffset(acc.brand)))
                 .sorted(Comparator.comparingInt(BrandInsight::returnsCount).reversed()
                         .thenComparingInt(BrandInsight::signalsCount).reversed())
                 .limit(10)

@@ -31,7 +31,7 @@ description: >-
 - [x] **Etap 8 — Data Flywheel i tryb B2B:** Dynamiczna kalibracja rozmiarówek marek na podstawie potwierdzonych zakupów/zwrotów oraz lekki widget JS dla sklepów e-commerce.
 - [ ] **Etap 9 — Przymierzalnia Live (AI Vision w sklepie stacjonarnym):** Analiza zdjęcia z przymierzalni (wybór sklepu lub wykrycie z lokalizacji GPS / zdjęcia metki) zwracająca werdykt (`PASUJE` / `NA GRANICY` / `ZMIEŃ`), konkretny docelowy rozmiar (`L` zamiast `M`), rekomendację koloru oraz alternatywnego fasonu/modelu (z opcjonalnym kontekstem miasta/województwa).
 - [ ] **Etap 10 — Ulepszenia silnika dopasowania (Data Flywheel & precyzja):**
-  - [ ] Globalne uczenie się przesunięć rozmiarówek (`BrandSizingRegistry`) na podstawie zbiorczych, anonimowych zwrotów wszystkich użytkowników.
+  - [x] Globalne uczenie się przesunięć rozmiarówek (`BrandSizingRegistry` + `pwa/engine.js` + Supabase `brand_fit_signals` / `brand_calibration_summary`, opt-in zgoda w Ustawieniach, wygładzanie bayesowskie `prior = 6.0`, próg `>= 3` zgłoszeń, limit `±0.35`).
   - [x] Wykorzystanie długości z szafy (`GarmentLength`: `SHORT`/`REGULAR`/`LONG`) w `FitAdviceFormatter.buildLengthAdvice` (commit `5c93c85`).
   - [~] Lepsze rozróżnienie talia vs biodra/uda — zrobione: offset i notatki z różnicy talia–biodra z profilu; zostało: stan spodni (wysoki stan / biodrówki / gumka w pasie).
 - [ ] **Etap 11 — Styl codzienny i Szafa Kapsułowa (Personal Stylist):**

@@ -225,16 +225,121 @@
     return out;
   }
 
+  const MIN_GLOBAL_SIGNALS = 3;
+  const GLOBAL_PRIOR_WEIGHT = 6.0;
+  const MAX_LEARNED_DELTA = 0.35;
+  const MAX_TOTAL_OFFSET = 0.60;
+
+  let learnedBrandCalibration = {};
+
+  function round2(value) {
+    return Math.round(value * 100.0) / 100.0;
+  }
+
   function normalizeBrandKey(brand) {
     return String(brand || '').trim().toUpperCase();
   }
 
-  function isKnownBrand(brand) {
-    if (!brand) return false;
-    return Object.prototype.hasOwnProperty.call(DEFAULT_BRAND_OFFSETS, normalizeBrandKey(brand));
+  /**
+   * Computes Bayesian-shrunk global calibration deltas from anonymized fit signals.
+   * Matches Java BrandSizingRegistry.computeGlobalCalibration and Postgres trigger 1:1.
+   */
+  function computeGlobalBrandCalibration(signals) {
+    if (!Array.isArray(signals) || signals.length === 0) return {};
+    const accByBrand = {};
+    for (const signal of signals) {
+      if (!signal || !signal.brand || !signal.outcome) continue;
+      const key = normalizeBrandKey(signal.brand);
+      if (!key || key === 'UNKNOWN') continue;
+      const out = String(signal.outcome).trim().toUpperCase();
+      let score;
+      if (out === 'ZA_CIASNE') score = 1.0;
+      else if (out === 'ZA_LUZNE') score = -1.0;
+      else if (out === 'PASUJE') score = 0.0;
+      else continue;
+
+      const weight = signal.returned ? 1.5 : 1.0;
+      if (!accByBrand[key]) {
+        accByBrand[key] = { signalsCount: 0, returnsCount: 0, weightedScoreSum: 0.0, totalWeight: 0.0 };
+      }
+      const acc = accByBrand[key];
+      acc.signalsCount += 1;
+      if (signal.returned) acc.returnsCount += 1;
+      acc.weightedScoreSum += score * weight;
+      acc.totalWeight += weight;
+    }
+
+    const result = {};
+    Object.keys(accByBrand)
+      .filter(k => accByBrand[k].signalsCount >= MIN_GLOBAL_SIGNALS)
+      .sort((a, b) => a.localeCompare(b, 'en', { sensitivity: 'base' }))
+      .forEach(key => {
+        const acc = accByBrand[key];
+        const rawDelta = acc.weightedScoreSum / (acc.totalWeight + GLOBAL_PRIOR_WEIGHT);
+        const clampedDelta = round2(Math.max(-MAX_LEARNED_DELTA, Math.min(MAX_LEARNED_DELTA, rawDelta)));
+        result[key] = {
+          brand: formatBrandName(key),
+          signalsCount: acc.signalsCount,
+          returnsCount: acc.returnsCount,
+          learnedDelta: clampedDelta
+        };
+      });
+    return result;
   }
 
-  function getBrandOffset(brand) {
+  function applyGlobalBrandCalibration(entriesOrRows) {
+    const next = {};
+    if (Array.isArray(entriesOrRows)) {
+      for (const row of entriesOrRows) {
+        if (!row) continue;
+        const key = normalizeBrandKey(row.brand_key || row.brand);
+        const signalsCount = Number(row.signals_count ?? row.signalsCount ?? 0);
+        const returnsCount = Number(row.returns_count ?? row.returnsCount ?? 0);
+        const delta = Number(row.calibrated_delta ?? row.learnedDelta ?? 0);
+        if (!key || key === 'UNKNOWN' || !Number.isFinite(delta) || signalsCount < MIN_GLOBAL_SIGNALS) continue;
+        next[key] = {
+          brand: formatBrandName(key),
+          signalsCount,
+          returnsCount,
+          learnedDelta: round2(Math.max(-MAX_LEARNED_DELTA, Math.min(MAX_LEARNED_DELTA, delta)))
+        };
+      }
+    } else if (entriesOrRows && typeof entriesOrRows === 'object') {
+      Object.entries(entriesOrRows).forEach(([rawKey, val]) => {
+        if (!val) return;
+        const key = normalizeBrandKey(rawKey);
+        const signalsCount = Number(val.signalsCount ?? val.signals_count ?? 0);
+        const returnsCount = Number(val.returnsCount ?? val.returns_count ?? 0);
+        const delta = Number(val.learnedDelta ?? val.calibrated_delta ?? 0);
+        if (!key || key === 'UNKNOWN' || !Number.isFinite(delta) || signalsCount < MIN_GLOBAL_SIGNALS) return;
+        next[key] = {
+          brand: formatBrandName(key),
+          signalsCount,
+          returnsCount,
+          learnedDelta: round2(Math.max(-MAX_LEARNED_DELTA, Math.min(MAX_LEARNED_DELTA, delta)))
+        };
+      });
+    }
+    learnedBrandCalibration = next;
+    return getGlobalCalibrationSummary();
+  }
+
+  function clearGlobalBrandCalibration() {
+    learnedBrandCalibration = {};
+  }
+
+  function getGlobalCalibrationSummary() {
+    return { ...learnedBrandCalibration };
+  }
+
+  function isKnownBrand(brand) {
+    if (!brand) return false;
+    const key = normalizeBrandKey(brand);
+    return Object.prototype.hasOwnProperty.call(DEFAULT_BRAND_OFFSETS, key)
+      || Object.prototype.hasOwnProperty.call(learnedBrandCalibration, key);
+  }
+
+  function getBaseBrandOffset(brand) {
     if (!brand) return 0.0;
     const key = normalizeBrandKey(brand);
     return Object.prototype.hasOwnProperty.call(DEFAULT_BRAND_OFFSETS, key)
@@ -242,18 +347,38 @@
       : 0.0;
   }
 
+  function getLearnedBrandDelta(brand) {
+    if (!brand) return 0.0;
+    const key = normalizeBrandKey(brand);
+    const entry = learnedBrandCalibration[key];
+    return entry ? entry.learnedDelta : 0.0;
+  }
+
+  function getBrandOffset(brand) {
+    if (!brand) return 0.0;
+    const key = normalizeBrandKey(brand);
+    const base = Object.prototype.hasOwnProperty.call(DEFAULT_BRAND_OFFSETS, key)
+      ? DEFAULT_BRAND_OFFSETS[key]
+      : 0.0;
+    const entry = learnedBrandCalibration[key];
+    if (!entry) return base;
+    return round2(Math.max(-MAX_TOTAL_OFFSET, Math.min(MAX_TOTAL_OFFSET, base + entry.learnedDelta)));
+  }
+
   function getKnownBrands() {
-    return Object.keys(DEFAULT_BRAND_OFFSETS)
+    const allKeys = new Set([...Object.keys(DEFAULT_BRAND_OFFSETS), ...Object.keys(learnedBrandCalibration)]);
+    return Array.from(allKeys)
       .map(formatBrandName)
       .sort((a, b) => a.localeCompare(b, 'en', { sensitivity: 'base' }));
   }
 
   function getBrandOffsetsMap() {
+    const allKeys = new Set([...Object.keys(DEFAULT_BRAND_OFFSETS), ...Object.keys(learnedBrandCalibration)]);
     const result = {};
-    Object.keys(DEFAULT_BRAND_OFFSETS)
+    Array.from(allKeys)
       .sort((a, b) => a.localeCompare(b, 'en', { sensitivity: 'base' }))
       .forEach(k => {
-        result[formatBrandName(k)] = DEFAULT_BRAND_OFFSETS[k];
+        result[formatBrandName(k)] = getBrandOffset(k);
       });
     return result;
   }
@@ -1393,7 +1518,13 @@
     getKnownBrands,
     getBrandOffsetsMap,
     getBrandOffset,
+    getBaseBrandOffset,
+    getLearnedBrandDelta,
     isKnownBrand,
+    computeGlobalBrandCalibration,
+    applyGlobalBrandCalibration,
+    clearGlobalBrandCalibration,
+    getGlobalCalibrationSummary,
     normalizeProfile,
     inferBodyTypeFromMeasurements,
     sizeDisplayLabel,

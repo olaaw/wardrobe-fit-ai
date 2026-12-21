@@ -30,4 +30,9 @@ public class BrandController {
     public Map<String, Double> listBrandOffsets() {
         return brandSizingRegistry.getBrandOffsets();
     }
+
+    @GetMapping("/calibration")
+    public Map<String, BrandSizingRegistry.BrandCalibrationEntry> listGlobalCalibration() {
+        return brandSizingRegistry.getGlobalCalibrationSummary();
+    }
 }

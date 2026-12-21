@@ -897,7 +897,23 @@
             </div>
         </div>
 
-        <!-- Section 2: Gemini AI Key -->
+        <!-- Section 2: Global Brand Calibration (Opt-in Data Flywheel) -->
+        <div class="settings-section">
+            <div class="settings-section-head">
+                <strong>🌍 Wspólna kalibracja rozmiarówek marek</strong>
+                <span id="globalCalibrationBadge" class="cloud-badge local">Baza startowa</span>
+            </div>
+            <p class="muted" style="font-size:0.84rem; margin-bottom:10px;">
+                Aplikacja automatycznie korzysta z anonimowych statystyk rozmiarówek (gdy marka zbierze min. 3 zgłoszenia). Możesz dobrowolnie pomagać je ulepszać po oznaczeniu dopasowania w historii.
+            </p>
+            <label class="checkbox-inline" style="margin-top:0; align-items:flex-start;">
+                <input type="checkbox" id="shareBrandSignalsToggle" onchange="toggleShareBrandSignals(this.checked)">
+                <span><strong>Pomóż ulepszyć rozmiarówki (anonimowo)</strong> — wysyłamy tylko markę, kategorię, rozmiar i wynik (pasuje / za ciasne / za luźne), bez Twoich wymiarów ani profilu.</span>
+            </label>
+            <div id="shareSignalsStatusMsg" class="muted" style="margin-top:6px; font-size:0.8rem;"></div>
+        </div>
+
+        <!-- Section 3: Gemini AI Key -->
         <div class="settings-section">
             <div class="settings-section-head">
                 <strong>✨ Analiza zdjęć i opisów (Gemini AI)</strong>

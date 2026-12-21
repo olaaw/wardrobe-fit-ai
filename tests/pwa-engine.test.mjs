@@ -168,3 +168,41 @@ test('matches shared Java <-> PWA golden parity fixtures', () => {
     }
   }
 });
+
+test('global brand calibration uses identical Bayesian shrinkage, threshold, and clamping as Java', () => {
+  try {
+    engine.clearGlobalBrandCalibration();
+    const belowThreshold = engine.computeGlobalBrandCalibration([
+      { brand: 'NewBoutique', outcome: 'ZA_CIASNE', returned: true },
+      { brand: 'NewBoutique', outcome: 'ZA_CIASNE', returned: true }
+    ]);
+    assert.deepEqual(belowThreshold, {});
+
+    const computed = engine.computeGlobalBrandCalibration([
+      { brand: 'NewBoutique', outcome: 'ZA_CIASNE', returned: false },
+      { brand: 'newboutique', outcome: 'ZA_CIASNE', returned: false },
+      { brand: 'NewBoutique', outcome: 'ZA_CIASNE', returned: false },
+      { brand: 'Zara', outcome: 'ZA_CIASNE', returned: true },
+      { brand: 'Zara', outcome: 'ZA_CIASNE', returned: true },
+      { brand: 'Zara', outcome: 'ZA_CIASNE', returned: true },
+      { brand: 'Mohito', outcome: 'ZA_CIASNE', returned: false },
+      { brand: 'Mohito', outcome: 'PASUJE', returned: false },
+      { brand: 'Mohito', outcome: 'PASUJE', returned: false },
+      { brand: 'Mohito', outcome: 'PASUJE', returned: false }
+    ]);
+
+    engine.applyGlobalBrandCalibration(computed);
+    assert.equal(engine.isKnownBrand('NewBoutique'), true);
+    assert.equal(engine.getLearnedBrandDelta('NewBoutique'), 0.33);
+    assert.equal(engine.getBrandOffset('NewBoutique'), 0.33);
+
+    assert.equal(engine.getBaseBrandOffset('Zara'), 0.25);
+    assert.equal(engine.getLearnedBrandDelta('Zara'), 0.35);
+    assert.equal(engine.getBrandOffset('Zara'), 0.60);
+
+    assert.equal(engine.getLearnedBrandDelta('Mohito'), 0.10);
+    assert.equal(engine.getBrandOffset('Mohito'), 0.10);
+  } finally {
+    engine.clearGlobalBrandCalibration();
+  }
+});

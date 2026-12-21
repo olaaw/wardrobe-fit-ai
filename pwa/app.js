@@ -4,6 +4,7 @@
   const STATE_STORAGE_KEY = 'wardrobe_pwa_state_v1';
   const THEME_STORAGE_KEY = 'wardrobeTheme';
   const INTRO_SEEN_SESSION_KEY = 'wardrobe_intro_opened_v1';
+  const SHARE_SIGNALS_STORAGE_KEY = 'wardrobe_share_signals_v1';
   const CUSTOM_BRAND_VALUE = '__CUSTOM__';
 
   const SIZE_ORDER = ['XS', 'S', 'M', 'L', 'XL', 'XXL'];
@@ -932,12 +933,64 @@
     }
   }
 
+  function isShareBrandSignalsEnabled() {
+    try {
+      return localStorage.getItem(SHARE_SIGNALS_STORAGE_KEY) === '1';
+    } catch {
+      return false;
+    }
+  }
+
+  function refreshGlobalCalibrationUi() {
+    const toggle = document.getElementById('shareBrandSignalsToggle');
+    if (toggle) toggle.checked = isShareBrandSignalsEnabled();
+    const badge = document.getElementById('globalCalibrationBadge');
+    if (badge && window.WardrobeEngine?.getGlobalCalibrationSummary) {
+      const count = Object.keys(window.WardrobeEngine.getGlobalCalibrationSummary()).length;
+      if (count > 0) {
+        badge.textContent = `Kalibracja: ${count} ${count === 1 ? 'marka' : (count < 5 ? 'marki' : 'marek')}`;
+        badge.className = 'cloud-badge synced';
+      } else {
+        badge.textContent = 'Baza startowa';
+        badge.className = 'cloud-badge local';
+      }
+    }
+  }
+
+  function toggleShareBrandSignals(enabled) {
+    try {
+      if (enabled) localStorage.setItem(SHARE_SIGNALS_STORAGE_KEY, '1');
+      else localStorage.removeItem(SHARE_SIGNALS_STORAGE_KEY);
+    } catch {}
+    refreshGlobalCalibrationUi();
+    const msg = document.getElementById('shareSignalsStatusMsg');
+    if (msg) {
+      const signedIn = Boolean(window.WardrobeCloud && window.WardrobeCloud.getUser());
+      msg.textContent = enabled
+        ? (signedIn
+            ? '✓ Włączono — kolejne potwierdzenia w historii pomogą skalibrować marki.'
+            : '✓ Włączono — zaloguj się wyżej w chmurze, aby przesyłać anonimowe wyniki.')
+        : 'Wyłączono — Twoje potwierdzenia zostają wyłącznie prywatne.';
+    }
+  }
+
   function markOutcome(id, outcome) {
     const entry = state.history.find(h => h.id === id);
     if (!entry) return;
     entry.actualOutcome = outcome;
     saveState();
     renderHistory();
+
+    if (isShareBrandSignalsEnabled() && window.WardrobeCloud?.submitBrandFitSignal) {
+      window.WardrobeCloud.submitBrandFitSignal({
+        sourceEntryId: entry.id,
+        brand: entry.targetBrand,
+        category: entry.category,
+        size: entry.recommendedSize,
+        outcome,
+        returned: outcome !== 'PASUJE'
+      });
+    }
   }
 
   function confirmLatestFit(btn) {
@@ -1431,11 +1484,14 @@
 
   function openSettingsModal() {
     refreshAiBadge();
+    refreshGlobalCalibrationUi();
     if (window.WardrobeCloud) updateCloudUi(window.WardrobeCloud.getStatus());
     const authMsg = document.getElementById('cloudAuthMsg');
     if (authMsg) authMsg.textContent = '';
     const backupMsg = document.getElementById('backupStatusMsg');
     if (backupMsg) backupMsg.textContent = '';
+    const shareMsg = document.getElementById('shareSignalsStatusMsg');
+    if (shareMsg) shareMsg.textContent = '';
     document.getElementById('settingsModal')?.classList.remove('hidden');
   }
 
@@ -2011,6 +2067,12 @@
     refreshAiBadge();
     registerServiceWorker();
 
+    // Hydrate cached global brand calibration instantly before first paint/interaction
+    if (window.WardrobeCloud?.getCachedGlobalCalibration && window.WardrobeEngine?.applyGlobalBrandCalibration) {
+      window.WardrobeEngine.applyGlobalBrandCalibration(window.WardrobeCloud.getCachedGlobalCalibration());
+    }
+    refreshGlobalCalibrationUi();
+
     // Non-blocking background cloud sync (app is already interactive!)
     if (window.WardrobeCloud) {
       window.WardrobeCloud.init({
@@ -2020,7 +2082,14 @@
           saveState({ syncCloud: false });
           setGenderMode(state.genderMode, false);
         },
-        onStatusChange: (info) => updateCloudUi(info)
+        onStatusChange: (info) => updateCloudUi(info),
+        onGlobalCalibrationLoaded: (rows) => {
+          if (window.WardrobeEngine?.applyGlobalBrandCalibration) {
+            window.WardrobeEngine.applyGlobalBrandCalibration(rows);
+            refreshBrandDropdowns();
+            refreshGlobalCalibrationUi();
+          }
+        }
       });
     }
   }
@@ -2044,6 +2113,7 @@
   window.clearAiKey = clearAiKey;
   window.forceCloudSync = forceCloudSync;
   window.handleCloudSignOut = handleCloudSignOut;
+  window.toggleShareBrandSignals = toggleShareBrandSignals;
   window.exportBackupJson = exportBackupJson;
 
   initApp();
